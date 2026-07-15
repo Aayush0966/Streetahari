@@ -1,0 +1,34 @@
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Pipeline data (large, regenerable; never commit raw downloads or built tiles)
+pipeline/data/
+pipeline/out/
+survey/data/
+client/public/tiles/
+
+# Large binary assets (add Git LFS or object storage before committing these)
+assets/splats/*
+!assets/splats/.gitkeep
+assets/audio/raw/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

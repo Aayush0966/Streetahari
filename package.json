@@ -1,0 +1,37 @@
+{
+  "name": "itahari-alive",
+  "private": true,
+  "description": "A living, explorable 3D copy of Itahari in the browser.",
+  "type": "module",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -n client,server -c yellow,cyan \"npm:dev -w client\" \"npm:dev -w server\"",
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d db redis",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run migrate -w server"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^9.1.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.4.0",
+    "prettier": "^3.8.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.58.0"
+  }
+}
