@@ -1,0 +1,36 @@
+# Phase 0 area: ~1 km x 1 km around Itahari Chowk (plan §25).
+# NOTE: origin is approximate — confirm the chowk node in OSM and update here,
+# in client/src/world/geo.ts and in .env.example (ORIGIN_LAT / ORIGIN_LON).
+
+origin:            # local ENU origin (metres), Itahari Chowk
+  lat: 26.6630
+  lon: 87.2745
+
+bbox:              # WGS84, ±500 m around the origin
+  west: 87.2695
+  south: 26.6585
+  east: 87.2795
+  north: 26.6675
+
+tiles:
+  size_m: 250
+  near_lod_m: 300
+  mid_lod_m: 1200
+
+buildings:
+  floor_height_m: 3.0
+  min_floors: 1
+  max_floors: 12
+  footprint_priority: [osm, overture]   # prefer OSM > Overture when deduping
+
+heights:
+  source: google_open_buildings_2_5d_temporal
+  year: 2023
+  years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]
+
+overture:
+  release: null    # pin a release, e.g. "2026-11-19.0", before the first run
+
+paths:
+  data: data       # raw downloads (git-ignored)
+  out: out         # built tiles (git-ignored)
