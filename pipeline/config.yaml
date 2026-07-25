@@ -1,6 +1,7 @@
 # Phase 0 area: ~1 km x 1 km around Itahari Chowk (plan §25).
-# NOTE: origin is approximate — confirm the chowk node in OSM and update here,
-# in client/src/world/geo.ts and in .env.example (ORIGIN_LAT / ORIGIN_LON).
+# Origin checked against the Mahendra × Koshi Highway junction in OSM/Overture data
+# (within ~10 m, inside the roundabout). If it ever changes, update it here, in
+# client/src/world/geo.ts and in .env.example (ORIGIN_LAT / ORIGIN_LON).
 
 origin:            # local ENU origin (metres), Itahari Chowk
   lat: 26.6630
@@ -29,7 +30,7 @@ heights:
   years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]
 
 overture:
-  release: null    # pin a release, e.g. "2026-11-19.0", before the first run
+  release: "2026-11-18.0"   # Overture release, pinned for reproducible builds
 
 paths:
   data: data       # raw downloads (git-ignored)
