@@ -32,3 +32,6 @@ assets/audio/raw/
 Thumbs.db
 .idea/
 *.swp
+
+# Local reference photos (attribution in docs/reference-board.md)
+reference/
