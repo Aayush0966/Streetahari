@@ -55,7 +55,15 @@ The client runs on http://localhost:5173 and proxies `/api` to the server on por
 cd pipeline && uv sync && uv run pytest
 ```
 
-Step scripts `01_…` to `07_…` are stubs for now; see plan §7.
+| Step                   | Status | Output (git-ignored, `pipeline/data/`)                             |
+| ---------------------- | ------ | ------------------------------------------------------------------ |
+| `01_fetch_osm.py`      | ready  | OSM buildings + roads via Overpass (`osm_*.geojson`)               |
+| `02_fetch_overture.py` | works  | Overture buildings (OSM + ML footprints) and roads (`overture_*`)  |
+| `preview_map.py`       | works  | `pipeline/out/preview.svg`, buildings coloured by footprint source |
+| `03_…` to `07_…`       | stubs  | see plan §7                                                        |
+
+Overture buildings include every OSM building (with its OSM way ID), so step 02 alone is
+enough to start Phase 0. Step 01 is there for fresher OSM tags once Overpass is reachable.
 
 ## Scripts
 
@@ -72,7 +80,7 @@ Step scripts `01_…` to `07_…` are stubs for now; see plan §7.
 
 Everything is in metres, local east-north-up, origin at Itahari Chowk. The origin is set in
 `pipeline/config.yaml`, `client/src/world/geo.ts` and `.env.example` — keep them in sync.
-The current value is approximate and needs checking against OSM.
+It sits inside the chowk roundabout (checked against the highway junction in OSM, within ~10 m).
 
 ## Attribution
 

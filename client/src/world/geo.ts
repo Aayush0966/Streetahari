@@ -6,7 +6,7 @@
  * geo.json next to the tiles; switch to loading that instead of this constant.
  */
 export const ORIGIN = {
-  // Approximate — verify against OSM before Phase 0 tiles are built.
+  // Checked against the Mahendra × Koshi Highway junction in OSM (within ~10 m).
   lat: 26.663,
   lon: 87.2745,
 } as const;
