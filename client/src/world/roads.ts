@@ -1,0 +1,105 @@
+import * as THREE from 'three';
+import type { RoadRecord } from './phase0';
+
+/**
+ * Phase 0 roads: flat ribbons along each centre line, with round joints so bends
+ * and junctions have no gaps. One merged mesh, coloured by road class. Proper
+ * lanes, markings and footpaths come in Phase 1.
+ */
+
+const STYLE: Record<string, { colour: string; rank: number }> = {
+  trunk: { colour: '#3A3936', rank: 6 },
+  primary: { colour: '#403F3B', rank: 5 },
+  secondary: { colour: '#4A4843', rank: 4 },
+  tertiary: { colour: '#4F4D47', rank: 4 },
+  residential: { colour: '#6A665D', rank: 3 },
+  unclassified: { colour: '#6E695F', rank: 3 },
+  living_street: { colour: '#6E695F', rank: 3 },
+  service: { colour: '#7A7468', rank: 2 },
+  pedestrian: { colour: '#8C8577', rank: 2 },
+  track: { colour: '#9A8566', rank: 1 },
+  path: { colour: '#A08C6C', rank: 1 },
+  footway: { colour: '#A08C6C', rank: 1 },
+};
+const DEFAULT_STYLE = { colour: '#6E695F', rank: 2 };
+const JOINT_SEGMENTS = 10;
+
+class Builder {
+  positions: number[] = [];
+  colours: number[] = [];
+  private c = new THREE.Color();
+
+  setColour(hex: string) {
+    this.c.set(hex);
+  }
+
+  vertex(x: number, y: number, z: number) {
+    this.positions.push(x, y, z);
+    this.colours.push(this.c.r, this.c.g, this.c.b);
+  }
+
+  /** Quad from a→b, `half` metres either side, facing up. */
+  segment(ax: number, az: number, bx: number, bz: number, half: number, y: number) {
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-6) return;
+    const nx = (-dz / len) * half;
+    const nz = (dx / len) * half;
+    // Two triangles, counter-clockwise seen from above (+y).
+    this.vertex(ax - nx, y, az - nz);
+    this.vertex(ax + nx, y, az + nz);
+    this.vertex(bx + nx, y, bz + nz);
+    this.vertex(ax - nx, y, az - nz);
+    this.vertex(bx + nx, y, bz + nz);
+    this.vertex(bx - nx, y, bz - nz);
+  }
+
+  disc(x: number, z: number, r: number, y: number) {
+    for (let i = 0; i < JOINT_SEGMENTS; i++) {
+      const a0 = (i / JOINT_SEGMENTS) * Math.PI * 2;
+      const a1 = ((i + 1) / JOINT_SEGMENTS) * Math.PI * 2;
+      // Counter-clockwise seen from above: angles run east → north (−z).
+      this.vertex(x, y, z);
+      this.vertex(x + Math.cos(a0) * r, y, z - Math.sin(a0) * r);
+      this.vertex(x + Math.cos(a1) * r, y, z - Math.sin(a1) * r);
+    }
+  }
+}
+
+export function buildRoadsMesh(roads: RoadRecord[]): THREE.Mesh {
+  const b = new Builder();
+  // Draw minor roads first and lift major ones slightly so junctions don't z-fight.
+  const sorted = [...roads].sort(
+    (r1, r2) => (STYLE[r1.cls] ?? DEFAULT_STYLE).rank - (STYLE[r2.cls] ?? DEFAULT_STYLE).rank,
+  );
+  for (const road of sorted) {
+    const style = STYLE[road.cls] ?? DEFAULT_STYLE;
+    const y = 0.02 + style.rank * 0.005; // tiny lift: major roads win at junctions
+    const half = road.w / 2;
+    b.setColour(style.colour);
+    const p = road.pts;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      b.segment(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, half, y);
+    }
+    for (let i = 0; i + 1 < p.length; i += 2) b.disc(p[i]!, p[i + 1]!, half, y);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(b.positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(b.colours, 3));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+
+  const material = new THREE.MeshLambertMaterial({
+    vertexColors: true,
+    // Drawn over the ground layers (see World.buildEnvironment).
+    polygonOffset: true,
+    polygonOffsetFactor: 0,
+    polygonOffsetUnits: -4,
+  });
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.name = 'roads';
+  mesh.receiveShadow = true;
+  return mesh;
+}
