@@ -69,6 +69,19 @@ body,
   font-size: 0.95rem;
 }
 
+.hud-title {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cream) 82%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.hud-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .hud-top button {
   font: inherit;
   padding: 6px 14px;
@@ -79,6 +92,11 @@ body,
   cursor: pointer;
 }
 
+.hud-top button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--cream);
+}
+
 .hud-top button:focus-visible {
   outline: 3px solid var(--sign-red);
   outline-offset: 2px;
@@ -87,7 +105,35 @@ body,
 .hud-bottom {
   bottom: 8px;
   font-size: 0.75rem;
-  opacity: 0.8;
+  opacity: 0.85;
+  text-shadow: 0 0 4px var(--cream);
+}
+
+.hud-hint {
+  bottom: 40px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  color: var(--cream);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.crosshair {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 0 0 1.5px var(--ink);
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

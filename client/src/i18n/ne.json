@@ -1,7 +1,14 @@
 {
   "app.title": "जीवित इटहरी",
   "app.tagline": "तपाईंको ब्राउजरमा जीवित इटहरी।",
-  "app.status": "प्रोजेक्ट सेटअप — शहर अझै बनेको छैन।",
+  "status.loading": "शहर लोड हुँदैछ…",
+  "status.ready": "फेज ० झलक · इटहरी चोक वरपर {buildings} भवन · {placeholder} को उचाइ अनुमानित",
+  "status.missing": "शहरको डाटा अझै बनेको छैन। पाइपलाइन चलाउनुहोस् (README → Pipeline हेर्नुहोस्)।",
+  "status.error": "शहरको डाटा लोड हुन सकेन।",
+  "mode.walk": "हिँड्नुहोस्",
+  "mode.orbit": "माथिबाट हेर्नुहोस्",
+  "walk.hint.click": "वरिपरि हेर्न दृश्यमा क्लिक गर्नुहोस्",
+  "walk.hint.locked": "W A S D हिँड्न · Shift दौडिन · Esc माउस छुटाउन",
   "lang.switch": "English",
   "attribution": "नक्सा डाटा © OpenStreetMap योगदानकर्ताहरू। भवन डाटा Overture Maps र Google Open Buildings बाट।"
 }

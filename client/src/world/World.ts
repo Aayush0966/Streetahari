@@ -1,75 +1,201 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildBuildingsMesh } from './buildings';
+import { MissingCityDataError, loadPhase0 } from './phase0';
+import { buildRoadsMesh } from './roads';
+import { WalkControls } from './WalkControls';
+
+export type CameraMode = 'orbit' | 'walk';
+
+export type WorldStatus =
+  | { state: 'loading' }
+  | { state: 'ready'; buildings: number; roads: number; placeholderHeights: number }
+  | { state: 'missing' }
+  | { state: 'error'; message: string };
+
+export interface WorldCallbacks {
+  onStatus?: (status: WorldStatus) => void;
+  onPointerLock?: (locked: boolean) => void;
+}
+
+const SKY = new THREE.Color('#F3D9A4'); // golden-hour haze
+const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
+// Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
+const WALK_START = new THREE.Vector3(9, 0, 70);
 
 /**
- * Owns the Three.js renderer, scene and camera. React only mounts and unmounts it.
- * Placeholder scene for now: flat Terai ground and a marker at Itahari Chowk (0,0).
+ * Owns the Three.js renderer, scene and cameras. React only mounts it, switches the
+ * camera mode and listens for status. Phase 0: flat Terai ground, extruded buildings
+ * and road ribbons from /tiles/phase0.json, an orbit view and a first-person walk.
  */
 export class World {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
-  private readonly controls: OrbitControls;
+  private readonly orbit: OrbitControls;
+  private readonly walk: WalkControls;
   private readonly resizeObserver: ResizeObserver;
+  private readonly timer = new THREE.Timer();
+  private readonly abort = new AbortController();
+  private mode: CameraMode = 'orbit';
+  private placeholder = new THREE.Group();
 
-  constructor(private readonly container: HTMLElement) {
+  constructor(
+    private readonly container: HTMLElement,
+    private readonly callbacks: WorldCallbacks = {},
+  ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.5, 5000);
-    this.camera.position.set(220, 180, 220);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
+    this.camera.position.set(190, 170, 270);
 
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.maxPolarAngle = Math.PI * 0.48;
+    this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
+    this.orbit.enableDamping = true;
+    this.orbit.maxPolarAngle = Math.PI * 0.47;
+    this.orbit.minDistance = 15;
+    this.orbit.maxDistance = 1800;
+    this.orbit.target.set(0, 0, 0);
 
-    this.buildPlaceholderScene();
+    this.walk = new WalkControls(this.camera, this.renderer.domElement);
+    this.walk.onLockChange((locked) => this.callbacks.onPointerLock?.(locked));
+
+    this.buildEnvironment();
+    void this.loadCity();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
 
-    this.renderer.setAnimationLoop(() => {
-      this.controls.update();
-      this.renderer.render(this.scene, this.camera);
-    });
+    this.timer.connect(document);
+    this.renderer.setAnimationLoop((t) => this.frame(t));
   }
 
-  private buildPlaceholderScene() {
-    const sky = new THREE.Color('#F3D9A4'); // golden-hour haze
-    this.scene.background = sky;
-    this.scene.fog = new THREE.Fog(sky, 600, 2500);
+  setMode(mode: CameraMode) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
 
-    this.scene.add(new THREE.HemisphereLight('#FFF4DC', '#5B6B3A', 1.2));
-    const sun = new THREE.DirectionalLight('#FFD9A0', 2);
-    sun.position.set(-300, 200, 100);
-    this.scene.add(sun);
+    if (mode === 'walk') {
+      // Stand where the orbit view was looking, facing the same way.
+      this.orbit.enabled = false;
+      const { x, z } = this.orbit.target;
+      if (Math.hypot(x, z) < 20) {
+        this.walk.enable(WALK_START.x, WALK_START.z, new THREE.Vector3(0, 0, 0));
+      } else {
+        this.walk.enable(x, z, new THREE.Vector3(x + forward.x, 0, z + forward.z));
+      }
+    } else {
+      // Rise up behind where we were standing.
+      this.walk.disable();
+      const here = this.camera.position.clone().setY(0);
+      forward.setY(0).normalize();
+      this.orbit.target.copy(here);
+      this.camera.position.copy(here).addScaledVector(forward, -120).setY(90);
+      this.orbit.enabled = true;
+      this.orbit.update();
+    }
+  }
+
+  private buildEnvironment() {
+    this.scene.background = SKY;
+    this.scene.fog = new THREE.Fog(SKY, 700, 3200);
+
+    this.scene.add(new THREE.HemisphereLight('#FFF4DC', '#6B7A45', 1.4));
+
+    // Late-afternoon sun from the west-south-west.
+    const sun = new THREE.DirectionalLight('#FFD9A0', 2.4);
+    sun.position.set(-420, 260, 220);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(4096, 4096);
+    const cam = sun.shadow.camera;
+    cam.left = cam.bottom = -AREA_HALF * 1.2;
+    cam.right = cam.top = AREA_HALF * 1.2;
+    cam.near = 10;
+    cam.far = 1500;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.6;
+    this.scene.add(sun, sun.target);
 
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(5000, 5000),
+      new THREE.PlaneGeometry(8000, 8000, 64, 64),
       new THREE.MeshLambertMaterial({ color: '#7E8F4E' }),
     );
     ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.05;
+    ground.receiveShadow = true;
+    ground.name = 'ground';
     this.scene.add(ground);
 
-    // Rough crossroads stand-in: Mahendra Highway (E–W) and Koshi Highway (N–S).
+    // Built-up area: dusty earth under the city so it reads apart from the fields.
+    const town = new THREE.Mesh(
+      // Flat layers: fields at y = -0.05, town at 0, roads just above with a polygon
+      // offset. Both planes are subdivided: depth interpolated across one huge
+      // triangle is too imprecise near the walk camera, and the fields below show
+      // through. Offsets use constant units only; a slope factor pushes near,
+      // grazing pixels past the near plane.
+      new THREE.PlaneGeometry(AREA_HALF * 2, AREA_HALF * 2, 36, 36),
+      new THREE.MeshLambertMaterial({
+        color: '#B9AE8C',
+        polygonOffset: true,
+        polygonOffsetFactor: 0,
+        polygonOffsetUnits: -2,
+      }),
+    );
+    town.rotation.x = -Math.PI / 2;
+    town.receiveShadow = true;
+    town.name = 'town-ground';
+    this.scene.add(town);
+
+    // Shown until the city data loads (or if it is missing): the chowk crossroads.
     const road = new THREE.MeshLambertMaterial({ color: '#3B3B3B' });
-    const ew = new THREE.Mesh(new THREE.PlaneGeometry(2000, 14), road);
-    const ns = new THREE.Mesh(new THREE.PlaneGeometry(14, 2000), road);
-    for (const m of [ew, ns]) {
+    for (const [w, d] of [
+      [1000, 12],
+      [12, 1000],
+    ] as const) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), road);
       m.rotation.x = -Math.PI / 2;
       m.position.y = 0.05;
-      this.scene.add(m);
+      this.placeholder.add(m);
     }
+    this.scene.add(this.placeholder);
+  }
 
-    const marker = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 12, 10),
-      new THREE.MeshLambertMaterial({ color: '#E8B23A' }),
-    );
-    marker.position.set(20, 6, -20);
-    this.scene.add(marker);
+  private async loadCity() {
+    this.callbacks.onStatus?.({ state: 'loading' });
+    try {
+      const data = await loadPhase0(undefined, this.abort.signal);
+      if (this.abort.signal.aborted) return;
+      this.scene.add(buildRoadsMesh(data.roads), buildBuildingsMesh(data.buildings));
+      this.disposeObject(this.placeholder);
+      this.callbacks.onStatus?.({
+        state: 'ready',
+        buildings: data.buildings.length,
+        roads: data.roads.length,
+        placeholderHeights: data.buildings.filter((b) => b.hs === 'placeholder').length,
+      });
+    } catch (err) {
+      if (this.abort.signal.aborted) return;
+      if (err instanceof MissingCityDataError) {
+        this.callbacks.onStatus?.({ state: 'missing' });
+      } else {
+        console.error(err);
+        this.callbacks.onStatus?.({ state: 'error', message: String(err) });
+      }
+    }
+  }
+
+  private frame(time: number) {
+    this.timer.update(time);
+    const dt = Math.min(this.timer.getDelta(), 0.1);
+    if (this.mode === 'walk') this.walk.update(dt);
+    else this.orbit.update();
+    this.renderer.render(this.scene, this.camera);
   }
 
   private resize() {
@@ -80,16 +206,24 @@ export class World {
     this.camera.updateProjectionMatrix();
   }
 
-  dispose() {
-    this.renderer.setAnimationLoop(null);
-    this.resizeObserver.disconnect();
-    this.controls.dispose();
-    this.scene.traverse((obj) => {
+  private disposeObject(root: THREE.Object3D) {
+    root.removeFromParent();
+    root.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
         obj.geometry.dispose();
         (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach((m) => m.dispose());
       }
     });
+  }
+
+  dispose() {
+    this.abort.abort();
+    this.renderer.setAnimationLoop(null);
+    this.timer.dispose();
+    this.resizeObserver.disconnect();
+    this.orbit.dispose();
+    this.walk.dispose();
+    this.disposeObject(this.scene);
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
