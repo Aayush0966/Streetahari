@@ -55,15 +55,36 @@ The client runs on http://localhost:5173 and proxies `/api` to the server on por
 cd pipeline && uv sync && uv run pytest
 ```
 
-| Step                   | Status | Output (git-ignored, `pipeline/data/`)                             |
-| ---------------------- | ------ | ------------------------------------------------------------------ |
-| `01_fetch_osm.py`      | ready  | OSM buildings + roads via Overpass (`osm_*.geojson`)               |
-| `02_fetch_overture.py` | works  | Overture buildings (OSM + ML footprints) and roads (`overture_*`)  |
-| `preview_map.py`       | works  | `pipeline/out/preview.svg`, buildings coloured by footprint source |
-| `03_…` to `07_…`       | stubs  | see plan §7                                                        |
+The city data is generated, not committed. To build the Phase 0 area (±500 m around the
+chowk) and see it in the client:
+
+```bash
+cd pipeline && uv run python 02_fetch_overture.py && uv run python 04_merge_buildings.py && uv run python export_phase0.py
+```
+
+That writes `client/public/tiles/phase0.json` (~500 KB, ~160 KB gzipped); reload the client.
+
+| Step                    | Status  | Output (git-ignored)                                                    |
+| ----------------------- | ------- | ----------------------------------------------------------------------- |
+| `01_fetch_osm.py`       | ready   | OSM buildings + roads via Overpass (`data/osm_*.geojson`)               |
+| `02_fetch_overture.py`  | works   | Overture buildings (OSM + ML footprints) and roads (`data/overture_*`)  |
+| `04_merge_buildings.py` | Phase 0 | `data/buildings.geojson` with floors and **placeholder** heights        |
+| `export_phase0.py`      | Phase 0 | `client/public/tiles/phase0.json` for the client (stand-in for step 07) |
+| `preview_map.py`        | works   | `out/preview.svg`, buildings coloured by footprint source               |
+| `03`, `05`–`07`         | stubs   | see plan §7                                                             |
 
 Overture buildings include every OSM building (with its OSM way ID), so step 02 alone is
 enough to start Phase 0. Step 01 is there for fresher OSM tags once Overpass is reachable.
+
+Heights are placeholders until the Google 2.5D export (step 03) exists: the mapped floor
+count where OSM has one, otherwise a seeded 2–4 floors (1 for footprints under 25 m²). Each
+building carries `height_source`, so they are easy to find and replace.
+
+### Client controls
+
+- **Fly over** (default): drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom.
+- **Walk** (desktop): click the view to look around, W A S D / arrow keys to walk, Shift to
+  run, Esc to free the mouse. No collisions yet. The touch joystick is still to do.
 
 ## Scripts
 

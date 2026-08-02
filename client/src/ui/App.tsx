@@ -1,21 +1,69 @@
+import { useState } from 'react';
 import { useI18n } from '../i18n';
+import type { CameraMode, WorldStatus } from '../world/World';
 import { WorldCanvas } from './WorldCanvas';
+
+// Walk mode needs a mouse (pointer lock); the touch joystick is a later P0 item.
+const canWalk = typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+
+// Chromium ignores a `-u-nu-deva` tag on `ne-NP`, but honours the option.
+const nepaliNumber = new Intl.NumberFormat('ne', { numberingSystem: 'deva' });
+const englishNumber = new Intl.NumberFormat('en');
 
 export function App() {
   const { t, lang, setLang } = useI18n();
+  const [status, setStatus] = useState<WorldStatus>({ state: 'loading' });
+  const [mode, setMode] = useState<CameraMode>('orbit');
+  const [locked, setLocked] = useState(false);
+  const fmt = (n: number) => (lang === 'ne' ? nepaliNumber : englishNumber).format(n);
+
+  let statusText: string;
+  switch (status.state) {
+    case 'loading':
+      statusText = t('status.loading');
+      break;
+    case 'ready':
+      statusText = t('status.ready')
+        .replace('{buildings}', fmt(status.buildings))
+        .replace('{placeholder}', fmt(status.placeholderHeights));
+      break;
+    case 'missing':
+      statusText = t('status.missing');
+      break;
+    case 'error':
+      statusText = t('status.error');
+      break;
+  }
 
   return (
     <>
-      <WorldCanvas />
+      <WorldCanvas mode={mode} onStatus={setStatus} onPointerLock={setLocked} />
       <header className="hud hud-top">
-        <div>
+        <div className="hud-title">
           <h1>{t('app.title')}</h1>
-          <p>{t('app.status')}</p>
+          <p role="status">{statusText}</p>
         </div>
-        <button type="button" onClick={() => setLang(lang === 'ne' ? 'en' : 'ne')}>
-          {t('lang.switch')}
-        </button>
+        <div className="hud-actions">
+          {canWalk && status.state === 'ready' && (
+            <button
+              type="button"
+              aria-pressed={mode === 'walk'}
+              onClick={() => setMode(mode === 'walk' ? 'orbit' : 'walk')}
+            >
+              {mode === 'walk' ? t('mode.orbit') : t('mode.walk')}
+            </button>
+          )}
+          <button type="button" onClick={() => setLang(lang === 'ne' ? 'en' : 'ne')}>
+            {t('lang.switch')}
+          </button>
+        </div>
       </header>
+      {mode === 'walk' && (
+        <div className="hud hud-hint" aria-live="polite">
+          {locked ? t('walk.hint.locked') : t('walk.hint.click')}
+        </div>
+      )}
+      {mode === 'walk' && locked && <div className="crosshair" aria-hidden="true" />}
       <footer className="hud hud-bottom">{t('attribution')}</footer>
     </>
   );

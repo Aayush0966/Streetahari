@@ -1,7 +1,14 @@
 {
   "app.title": "Itahari, Alive",
   "app.tagline": "Itahari, alive, in your browser.",
-  "app.status": "Project setup — the city is not built yet.",
+  "status.loading": "Loading the city…",
+  "status.ready": "Phase 0 preview · {buildings} buildings around Itahari Chowk · {placeholder} with placeholder heights",
+  "status.missing": "City data not built yet. Run the pipeline (see README → Pipeline).",
+  "status.error": "Could not load the city data.",
+  "mode.walk": "Walk",
+  "mode.orbit": "Fly over",
+  "walk.hint.click": "Click the view to look around",
+  "walk.hint.locked": "W A S D to walk · Shift to run · Esc to free the mouse",
   "lang.switch": "नेपाली",
   "attribution": "Map data © OpenStreetMap contributors. Building data from Overture Maps and Google Open Buildings."
 }
