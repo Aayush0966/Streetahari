@@ -20,6 +20,7 @@ tiles:
 
 buildings:
   floor_height_m: 3.0
+  roof_extra_m: 2.0     # parapet + stair tower above the top slab (measured height → floors)
   min_floors: 1
   max_floors: 12
   footprint_priority: [osm, overture]   # prefer OSM > Overture when deduping
