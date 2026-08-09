@@ -9,7 +9,7 @@ export type CameraMode = 'orbit' | 'walk';
 
 export type WorldStatus =
   | { state: 'loading' }
-  | { state: 'ready'; buildings: number; roads: number; placeholderHeights: number }
+  | { state: 'ready'; buildings: number; roads: number; measuredHeights: number }
   | { state: 'missing' }
   | { state: 'error'; message: string };
 
@@ -17,6 +17,9 @@ export interface WorldCallbacks {
   onStatus?: (status: WorldStatus) => void;
   onPointerLock?: (locked: boolean) => void;
 }
+
+// Height sources that come from measurement rather than a guess (see 04_merge_buildings.py).
+const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 
 const SKY = new THREE.Color('#F3D9A4'); // golden-hour haze
 const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
@@ -177,7 +180,7 @@ export class World {
         state: 'ready',
         buildings: data.buildings.length,
         roads: data.roads.length,
-        placeholderHeights: data.buildings.filter((b) => b.hs === 'placeholder').length,
+        measuredHeights: data.buildings.filter((b) => MEASURED.has(b.hs)).length,
       });
     } catch (err) {
       if (this.abort.signal.aborted) return;

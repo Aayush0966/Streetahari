@@ -25,7 +25,7 @@ export function App() {
     case 'ready':
       statusText = t('status.ready')
         .replace('{buildings}', fmt(status.buildings))
-        .replace('{placeholder}', fmt(status.placeholderHeights));
+        .replace('{measured}', fmt(status.measuredHeights));
       break;
     case 'missing':
       statusText = t('status.missing');

@@ -59,7 +59,7 @@ The city data is generated, not committed. To build the Phase 0 area (±500 m ar
 chowk) and see it in the client:
 
 ```bash
-cd pipeline && uv run python 02_fetch_overture.py && uv run python 04_merge_buildings.py && uv run python export_phase0.py
+cd pipeline && uv run python 02_fetch_overture.py && uv run python 03_fetch_heights.py && uv run python 04_merge_buildings.py && uv run python export_phase0.py
 ```
 
 That writes `client/public/tiles/phase0.json` (~500 KB, ~160 KB gzipped); reload the client.
@@ -76,9 +76,22 @@ That writes `client/public/tiles/phase0.json` (~500 KB, ~160 KB gzipped); reload
 Overture buildings include every OSM building (with its OSM way ID), so step 02 alone is
 enough to start Phase 0. Step 01 is there for fresher OSM tags once Overpass is reachable.
 
-Heights are placeholders until the Google 2.5D export (step 03) exists: the mapped floor
-count where OSM has one, otherwise a seeded 2–4 floors (1 for footprints under 25 m²). Each
-building carries `height_source`, so they are easy to find and replace.
+Heights come from Google Open Buildings 2.5D Temporal (2023), read straight from Google's
+public bucket, so no Earth Engine account is needed. Step 04 takes the median height inside
+each footprint after correcting a ~3 m offset between the OSM outlines and the raster, and
+records where every height came from (`height_source`):
+
+| Source          | Meaning                                                                     |
+| --------------- | --------------------------------------------------------------------------- |
+| `gob25d`        | measured: median 2.5D height in the footprint                               |
+| `gob25d_low`    | 2.5D sees under 2 m there: shown as one storey (sheds, very new or ML-only) |
+| `mapped_height` | OSM `height` tag                                                            |
+| `mapped_floors` | OSM `building:levels` × 3 m, when the 2.5D raster has nothing usable        |
+| `placeholder`   | no data at all: seeded 2–4 floors                                           |
+
+The raster's effective resolution is ~4 m, so small buildings and narrow shophouses are
+the least reliable. Against the 18 buildings with an OSM floor count, derived floors are
+within one floor for all 18 (exact for 9).
 
 ### Client controls
 

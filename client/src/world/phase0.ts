@@ -9,7 +9,10 @@ export interface BuildingRecord {
   floors: number;
   /** Height in metres. */
   h: number;
-  /** Height source: placeholder | mapped_floors | mapped_height (later: gob25d, survey, user_fix). */
+  /**
+   * Height source: gob25d | gob25d_low (Google Open Buildings 2.5D) | mapped_height |
+   * mapped_floors (OSM) | placeholder; later also survey and user_fix.
+   */
   hs: string;
   polys: PolygonRings[];
 }
