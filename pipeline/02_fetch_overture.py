@@ -74,6 +74,30 @@ ROADS = Theme(
     type="segment",
     columns=("id", "geometry", "bbox", "sources", "names", "subtype", "class", "subclass"),
 )
+# Ponds, rivers and canals (from OSM via Overture's base theme).
+WATER = Theme(
+    name="water",
+    theme="base",
+    type="water",
+    columns=("id", "geometry", "bbox", "sources", "names", "subtype", "class", "is_intermittent"),
+)
+# Points of interest. Contact fields (phones, emails, socials) are deliberately not read.
+PLACES = Theme(
+    name="places",
+    theme="places",
+    type="place",
+    columns=(
+        "id",
+        "geometry",
+        "bbox",
+        "sources",
+        "names",
+        "confidence",
+        "basic_category",
+        "taxonomy",
+        "operating_status",
+    ),
+)
 
 
 def s3() -> pafs.S3FileSystem:
@@ -182,6 +206,17 @@ def to_frame(table: pa.Table, t: Theme) -> gpd.GeoDataFrame:
         row["osm_id"] = osm_id(sources)
         if t is BUILDINGS:
             row["footprint_source"] = footprint_source(sources)
+        if t is PLACES:
+            name_ne = [
+                r.get("value")
+                for r in (names.get("rules") or [])
+                if r.get("language") == "ne" and r.get("value")
+            ]
+            common = dict(names.get("common") or [])  # pyarrow maps arrive as (key, value) pairs
+            row["name_ne"] = common.get("ne") or (name_ne or [None])[0]
+            taxonomy = row.pop("taxonomy") or {}
+            row["category"] = taxonomy.get("primary") or row.get("basic_category")
+            row["datasets"] = ",".join(sorted({s.get("dataset") or "" for s in sources or []}))
     return gpd.GeoDataFrame(rows, geometry=list(geoms), crs="EPSG:4326")
 
 
@@ -221,7 +256,7 @@ def main() -> None:
     fs = s3()
 
     frames = {}
-    for t in (BUILDINGS, ROADS):
+    for t in (BUILDINGS, ROADS, PLACES, WATER):
         index = load_index(cfg, fs, release, t, args.refresh_index)
         n_rg = sum(len(v) for v in index.values())
         print(f"{t.name}: reading {n_rg} row groups from {len(index)} files")
@@ -230,8 +265,17 @@ def main() -> None:
     buildings, roads = frames["buildings"], frames["roads"]
     buildings.to_file(cfg.data_dir / "overture_buildings.geojson", driver="GeoJSON")
     roads.to_file(cfg.data_dir / "overture_roads.geojson", driver="GeoJSON")
+    places = frames["places"]
+    places.to_file(cfg.data_dir / "overture_places.geojson", driver="GeoJSON")
+    water = frames["water"]
+    water.to_file(cfg.data_dir / "overture_water.geojson", driver="GeoJSON")
 
-    summary = {"release": release, **summarise(buildings, roads, cfg)}
+    summary = {
+        "release": release,
+        **summarise(buildings, roads, cfg),
+        "places": len(places),
+        "water": len(water),
+    }
     out: Path = cfg.data_dir / "overture_summary.json"
     out.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
