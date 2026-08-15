@@ -1,0 +1,135 @@
+# Landmarks around Itahari Chowk (Phase 0 area).
+#
+# Each entry names a place people know and points at the data that draws it:
+#   buildings: OSM ids of its footprint(s) (as in data/buildings.geojson `osm_id`)
+#   water:     OSM ids of water polygons (data/overture_water.geojson)
+#   at:        [x, z] label anchor in local metres when there is no footprint
+# Optional overrides, applied to every listed building:
+#   paint:     wall colour (hex)          height_m: wall height in metres
+#   roof:      pyramid (hipped roof to a point; default is the Terai flat roof)
+#
+# status says how far to trust it:
+#   from_data    named in OSM / Overture places, look not checked
+#   from_photo   look backed by a reference photo (docs/reference-board.md)
+#   needs_check  something looks wrong in the data; ask a local before changing it
+# Rules: public places only. Private homes are never labelled (plan §21).
+
+- id: chowk
+  name_en: Itahari Chowk
+  name_ne: इटहरी चोक
+  kind: junction
+  at: [0, 9]
+  roundabout: true # draw the garden island inside the roundabout ring
+  status: from_photo
+  evidence: >-
+    Ring road around the origin in OSM. Reference photo 09 shows a planted garden
+    island; what stands at its centre is not known yet.
+
+- id: mechikali_pokhari
+  name_en: Mechi Kali Pokhari
+  name_ne: मेचीकाली पोखरी
+  kind: water
+  water: [way/289712962]
+  buildings: [way/457194919] # pavilion on the island (OSM: "Mechikali Lake temple")
+  paint: "#F3F1EA"
+  height_m: 4.5 # walls; the pyramid roof adds ~2.5 m (≈7 m in all, from photo 13)
+  roof: pyramid
+  status: from_photo
+  evidence: >-
+    Pond is OSM "Mechi Koshi Pond". Photo 13 shows a white two-tier pavilion in the
+    water; 2.5D measures it at 2.5 m (too small for its ~4 m resolution), 7 m from photo.
+
+- id: city_office
+  name_en: Itahari Sub-Metropolitan City Office
+  name_ne: इटहरी उपमहानगरपालिका कार्यालय
+  kind: civic
+  buildings: [way/1063771141, way/455059003, way/616554828]
+  paint: "#EDE5CF"
+  status: from_photo
+  evidence: Photo 10 - cream walls with green trim, flagpole, paved courtyard.
+
+- id: police
+  name_en: Itahari Police Station
+  kind: civic
+  buildings: [way/1063772689]
+  status: from_data
+  evidence: OSM name.
+
+- id: radha_krishna_mandir
+  name_en: Radha Krishna Mandir
+  name_ne: राधाकृष्ण मन्दिर
+  kind: temple
+  buildings: [way/517194655]
+  status: from_data
+  evidence: OSM name; an Overture place of the same name sits ~45 m away.
+
+- id: pathibhara_mandir
+  name_en: Pathibhara Mandir
+  name_ne: पाथीभरा मन्दिर
+  kind: temple
+  buildings: [way/477640637]
+  status: from_data
+  evidence: Overture place inside this footprint; 2.5D height 15.5 m.
+
+- id: janata_school
+  name_en: Shree Janata Secondary School
+  name_ne: श्री जनता माध्यमिक विद्यालय
+  kind: school
+  buildings: [way/1173008080]
+  status: needs_check
+  evidence: >-
+    OSM maps it as one 3,324 m2 building, but 2.5D sees under 2 m there - probably the
+    school compound drawn as a building. Left as is until checked.
+
+- id: qfx_cinemas
+  name_en: QFX Cinemas / Hotel Verandah
+  kind: commercial
+  buildings: [way/1071839599]
+  status: from_data
+  evidence: Two Overture places inside this footprint, 60 m from the chowk.
+
+- id: central_plaza
+  name_en: Itahari Central Plaza
+  name_ne: इटहरी सेन्ट्रल प्लाजा
+  kind: commercial
+  buildings: [way/1071839595]
+  status: from_data
+  evidence: Overture place (with its Nepali name) inside this footprint.
+
+- id: rct_market
+  name_en: RCT Market
+  kind: commercial
+  buildings: [way/456959831]
+  status: needs_check
+  evidence: >-
+    OSM names this footprint; an Overture place "Rct Market Itahari" sits in another
+    building (way/479210725) ~80 m away. Which one is right?
+
+- id: gorkha_department_store
+  name_en: Gorkha Department Store
+  kind: commercial
+  buildings: [way/463585377]
+  status: from_data
+  evidence: OSM name.
+
+- id: gorakha_hotel
+  name_en: Gorakha Hotel
+  kind: commercial
+  buildings: [way/1063778705]
+  status: from_data
+  evidence: Overture place; 27 m in 2.5D - the tallest building near the chowk.
+
+- id: itahari_mall
+  name_en: Itahari Mall
+  name_ne: इटहरी मल
+  kind: commercial
+  buildings: [way/837384426]
+  status: from_data
+  evidence: Overture place; 21 m in 2.5D.
+
+- id: bista_complex
+  name_en: Bista Complex / Pathibhara Hotel
+  kind: commercial
+  buildings: [way/625919400]
+  status: from_data
+  evidence: OSM name "Bista Complex"; Overture place "Pathibhara Hotel" inside it.
