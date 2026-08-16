@@ -25,10 +25,42 @@ export function footprintShape([outer, ...holes]: Ring[]): THREE.Shape {
 const wallColour = new THREE.Color();
 const roofColour = new THREE.Color();
 
+const PYRAMID_RISE = 2.5; // metres from eaves to apex
+const PYRAMID_OVERHANG = 1.15; // eaves stick out 15% past the walls
+
+/**
+ * Hipped roof rising to a point over the footprint's outer ring (for pavilions and
+ * shrines). The ring is counter-clockwise in (east, north), so faces point out and up.
+ */
+export function pyramidRoof(outer: Ring, eaves: number, colour: THREE.Color) {
+  const n = outer.length / 2;
+  let cx = 0;
+  let cz = 0;
+  for (let i = 0; i < n; i++) {
+    cx += outer[i * 2]! / n;
+    cz += outer[i * 2 + 1]! / n;
+  }
+  const pos: number[] = [];
+  const at = (i: number) => {
+    const x = outer[(i % n) * 2]!;
+    const z = outer[(i % n) * 2 + 1]!;
+    return [cx + (x - cx) * PYRAMID_OVERHANG, eaves, cz + (z - cz) * PYRAMID_OVERHANG];
+  };
+  for (let i = 0; i < n; i++) pos.push(...at(i), ...at(i + 1), cx, eaves + PYRAMID_RISE, cz);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  const colours = new Float32Array(pos.length);
+  for (let i = 0; i < colours.length; i += 3) colour.toArray(colours, i);
+  geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  return geo;
+}
+
 export function buildingGeometry(b: BuildingRecord): THREE.BufferGeometry[] {
   const paint = paintFor(b.seed);
-  wallColour.set(paint.wall);
+  wallColour.set(b.paint ?? paint.wall);
   roofColour.set(paint.roof);
+  if (b.roof === 'pyramid') roofColour.copy(wallColour).multiplyScalar(0.92);
   const out: THREE.BufferGeometry[] = [];
   for (const rings of b.polys) {
     const geo = new THREE.ExtrudeGeometry(footprintShape(rings), {
@@ -47,6 +79,7 @@ export function buildingGeometry(b: BuildingRecord): THREE.BufferGeometry[] {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
     out.push(geo);
+    if (b.roof === 'pyramid') out.push(pyramidRoof(rings[0]!, b.h, roofColour));
   }
   return out;
 }

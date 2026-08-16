@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useI18n } from '../i18n';
-import type { CameraMode, WorldStatus } from '../world/World';
+import type { CameraMode, World, WorldStatus } from '../world/World';
+import { PlacesPanel } from './PlacesPanel';
 import { WorldCanvas } from './WorldCanvas';
 
 // Walk mode needs a mouse (pointer lock); the touch joystick is a later P0 item.
@@ -15,6 +16,7 @@ export function App() {
   const [status, setStatus] = useState<WorldStatus>({ state: 'loading' });
   const [mode, setMode] = useState<CameraMode>('orbit');
   const [locked, setLocked] = useState(false);
+  const worldRef = useRef<World | null>(null);
   const fmt = (n: number) => (lang === 'ne' ? nepaliNumber : englishNumber).format(n);
 
   let statusText: string;
@@ -37,13 +39,25 @@ export function App() {
 
   return (
     <>
-      <WorldCanvas mode={mode} onStatus={setStatus} onPointerLock={setLocked} />
+      <WorldCanvas
+        mode={mode}
+        lang={lang}
+        worldRef={worldRef}
+        onStatus={setStatus}
+        onPointerLock={setLocked}
+      />
       <header className="hud hud-top">
         <div className="hud-title">
           <h1>{t('app.title')}</h1>
           <p role="status">{statusText}</p>
         </div>
         <div className="hud-actions">
+          {status.state === 'ready' && status.landmarks.length > 0 && (
+            <PlacesPanel
+              landmarks={status.landmarks}
+              onPick={(id) => worldRef.current?.flyTo(id)}
+            />
+          )}
           {canWalk && status.state === 'ready' && (
             <button
               type="button"

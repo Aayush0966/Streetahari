@@ -63,3 +63,17 @@ describe('buildBuildingsMesh', () => {
     expect(mesh.castShadow).toBe(true);
   });
 });
+
+describe('pyramid roof', () => {
+  it('rises from the eaves to a point above the footprint centre, facing up', () => {
+    const [walls, roof] = buildingGeometry(building({ roof: 'pyramid', h: 4.5 }));
+    expect(walls).toBeDefined();
+    roof!.computeBoundingBox();
+    expect(roof!.boundingBox!.min.y).toBeCloseTo(4.5);
+    expect(roof!.boundingBox!.max.y).toBeCloseTo(7);
+    // Overhang: wider than the 10 m wall.
+    expect(roof!.boundingBox!.max.x - roof!.boundingBox!.min.x).toBeGreaterThan(10);
+    const normals = roof!.getAttribute('normal');
+    for (let i = 0; i < normals.count; i++) expect(normals.getY(i)).toBeGreaterThan(0);
+  });
+});

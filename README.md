@@ -59,7 +59,7 @@ The city data is generated, not committed. To build the Phase 0 area (±500 m ar
 chowk) and see it in the client:
 
 ```bash
-cd pipeline && uv run python 02_fetch_overture.py && uv run python 03_fetch_heights.py && uv run python 04_merge_buildings.py && uv run python export_phase0.py
+cd pipeline && uv run python 02_fetch_overture.py && uv run python 03_fetch_heights.py && uv run python 04_merge_buildings.py && uv run python 05_classify.py && uv run python export_phase0.py
 ```
 
 That writes `client/public/tiles/phase0.json` (~500 KB, ~160 KB gzipped); reload the client.
@@ -67,7 +67,7 @@ That writes `client/public/tiles/phase0.json` (~500 KB, ~160 KB gzipped); reload
 | Step                    | Status  | Output (git-ignored)                                                    |
 | ----------------------- | ------- | ----------------------------------------------------------------------- |
 | `01_fetch_osm.py`       | ready   | OSM buildings + roads via Overpass (`data/osm_*.geojson`)               |
-| `02_fetch_overture.py`  | works   | Overture buildings (OSM + ML footprints) and roads (`data/overture_*`)  |
+| `02_fetch_overture.py`  | works   | Overture buildings, roads, places (POIs) and water (`data/overture_*`)  |
 | `04_merge_buildings.py` | Phase 0 | `data/buildings.geojson` with floors and **placeholder** heights        |
 | `export_phase0.py`      | Phase 0 | `client/public/tiles/phase0.json` for the client (stand-in for step 07) |
 | `preview_map.py`        | works   | `out/preview.svg`, buildings coloured by footprint source               |
@@ -93,9 +93,25 @@ The raster's effective resolution is ~4 m, so small buildings and narrow shophou
 the least reliable. Against the 18 buildings with an OSM floor count, derived floors are
 within one floor for all 18 (exact for 9).
 
+### Landmarks
+
+`pipeline/overrides/landmarks.yaml` is the hand-curated list of places people know around
+the chowk: which footprints or water body each one is, its English and Nepali name, and
+any look overrides (`paint`, `height_m`, `roof: pyramid`). Every entry carries a `status`
+and an `evidence` note:
+
+- `from_data`: named in OSM or Overture places; the look is not checked yet.
+- `from_photo`: the look is backed by a reference photo (`docs/reference-board.md`).
+- `needs_check`: the data looks wrong; a local should confirm before it is changed.
+
+Only public places go in this file; private homes are never labelled (plan §21). After
+editing it, re-run `05_classify.py` and `export_phase0.py`.
+
 ### Client controls
 
 - **Fly over** (default): drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom.
+- **Places** / landmark name tags: click one to fly there (in walk mode, you're placed 25 m
+  south of it, facing it).
 - **Walk** (desktop): click the view to look around, W A S D / arrow keys to walk, Shift to
   run, Esc to free the mouse. No collisions yet. The touch joystick is still to do.
 
