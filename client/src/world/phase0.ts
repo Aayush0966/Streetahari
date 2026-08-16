@@ -15,6 +15,30 @@ export interface BuildingRecord {
    */
   hs: string;
   polys: PolygonRings[];
+  /** Wall colour override (hex), e.g. from a landmark photo. */
+  paint?: string;
+  /** Landmark id when this building is part of one. */
+  lm?: string;
+  /** Roof shape override; default is the Terai flat roof. */
+  roof?: 'pyramid';
+}
+
+export interface AreaRecord {
+  kind: 'water' | 'garden';
+  polys: PolygonRings[];
+}
+
+export interface LandmarkRecord {
+  id: string;
+  en: string;
+  ne?: string;
+  kind: string;
+  /** from_data | from_photo | needs_check — see pipeline/overrides/landmarks.yaml. */
+  status: string;
+  x: number;
+  z: number;
+  /** Height of its tallest building, for placing the label. */
+  top: number;
 }
 
 export interface RoadRecord {
@@ -25,11 +49,13 @@ export interface RoadRecord {
 }
 
 export interface Phase0Data {
-  version: 1;
+  version: 2;
   origin: { lat: number; lon: number };
   attribution: string;
   buildings: BuildingRecord[];
   roads: RoadRecord[];
+  areas: AreaRecord[];
+  landmarks: LandmarkRecord[];
 }
 
 export const PHASE0_URL = '/tiles/phase0.json';
@@ -45,8 +71,10 @@ export async function loadPhase0(url = PHASE0_URL, signal?: AbortSignal): Promis
   }
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   const data = (await res.json()) as Phase0Data;
-  if (data.version !== 1 || !Array.isArray(data.buildings) || !Array.isArray(data.roads)) {
-    throw new Error(`${url}: unexpected format`);
+  if (data.version !== 2 || !Array.isArray(data.buildings) || !Array.isArray(data.roads)) {
+    throw new Error(`${url}: unexpected format (re-run pipeline/export_phase0.py)`);
   }
+  data.areas ??= [];
+  data.landmarks ??= [];
   return data;
 }

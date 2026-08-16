@@ -9,6 +9,8 @@
   "mode.orbit": "Fly over",
   "walk.hint.click": "Click the view to look around",
   "walk.hint.locked": "W A S D to walk · Shift to run · Esc to free the mouse",
+  "places.button": "Places",
+  "places.needsCheck": "needs checking",
   "lang.switch": "नेपाली",
   "attribution": "Map data © OpenStreetMap contributors. Buildings: Overture Maps; heights: Google Open Buildings 2.5D (CC BY 4.0, contains Copernicus Sentinel-2 data)."
 }

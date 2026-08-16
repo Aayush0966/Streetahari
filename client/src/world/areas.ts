@@ -1,0 +1,169 @@
+import * as THREE from 'three';
+import { mulberry32 } from '../kit/random';
+import { footprintShape } from './buildings';
+import type { AreaRecord, Ring } from './phase0';
+
+/**
+ * Flat areas: ponds and the chowk's garden island (reference photos 09 and 13).
+ * Water sits between the town ground and the roads in the polygon-offset stack;
+ * gardens are a low kerbed island with grass, shrubs and a few small trees.
+ */
+
+const WATER = '#5F8A86'; // grey-green pond water, as in photo 13
+const GRASS = '#6F9A43';
+const KERB = '#D9D4C7';
+const KERB_HEIGHT = 0.3;
+
+function flatShapeGeometry(rings: Ring[], y: number): THREE.BufferGeometry {
+  const geo = new THREE.ShapeGeometry(footprintShape(rings));
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, y, 0);
+  return geo;
+}
+
+function waterMesh(areas: AreaRecord[]): THREE.Mesh | null {
+  const parts = areas.flatMap((a) => a.polys.map((rings) => flatShapeGeometry(rings, 0.01)));
+  if (!parts.length) return null;
+  const material = new THREE.MeshLambertMaterial({
+    color: WATER,
+    polygonOffset: true,
+    polygonOffsetFactor: 0,
+    polygonOffsetUnits: -3, // above the town ground (-2), below roads (-4)
+  });
+  const mesh = new THREE.Mesh(mergeOrFirst(parts), material);
+  mesh.name = 'water';
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function mergeOrFirst(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  if (parts.length === 1) return parts[0]!;
+  // Avoid pulling in BufferGeometryUtils for a handful of ponds: concatenate by hand.
+  const merged = new THREE.BufferGeometry();
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  for (const g of parts) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    pos.push(...(ng.getAttribute('position').array as Float32Array));
+    nrm.push(...(ng.getAttribute('normal').array as Float32Array));
+    g.dispose();
+  }
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  return merged;
+}
+
+/** Points inside the polygon, deterministic for a given seed. */
+export function scatterInside(rings: Ring[], count: number, seed: number, margin = 0.8) {
+  const shape = footprintShape(rings);
+  const outer = shape.getPoints();
+  const box = new THREE.Box2().setFromPoints(outer);
+  const holes = shape.holes.map((h) => h.getPoints());
+  const inside = (p: THREE.Vector2, poly: THREE.Vector2[]) => {
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i]!;
+      const b = poly[j]!;
+      if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
+        hit = !hit;
+      }
+    }
+    return hit;
+  };
+  const near = (p: THREE.Vector2, poly: THREE.Vector2[]) =>
+    poly.some((a, i) => {
+      const b = poly[(i + 1) % poly.length]!;
+      const ab = b.clone().sub(a);
+      const t = THREE.MathUtils.clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1);
+      return a.clone().addScaledVector(ab, t).distanceTo(p) < margin;
+    });
+  const rand = mulberry32(seed);
+  const out: THREE.Vector2[] = [];
+  for (let tries = 0; out.length < count && tries < count * 50; tries++) {
+    const p = new THREE.Vector2(
+      box.min.x + rand() * (box.max.x - box.min.x),
+      box.min.y + rand() * (box.max.y - box.min.y),
+    );
+    if (inside(p, outer) && !holes.some((h) => inside(p, h)) && !near(p, outer)) out.push(p);
+  }
+  return out; // shape space: (east, north)
+}
+
+function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
+  if (!areas.length) return null;
+  const group = new THREE.Group();
+  group.name = 'gardens';
+
+  const kerbMat = new THREE.MeshLambertMaterial({ color: KERB });
+  const grassMat = new THREE.MeshLambertMaterial({ color: GRASS });
+  const shrubMat = new THREE.MeshLambertMaterial({ color: '#3F6B2E', flatShading: true });
+  const leafMat = new THREE.MeshLambertMaterial({ color: '#4E7F35', flatShading: true });
+  const trunkMat = new THREE.MeshLambertMaterial({ color: '#6B4F36' });
+
+  const shrubs: THREE.Matrix4[] = [];
+  const trees: THREE.Matrix4[] = [];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+
+  areas.forEach((area, ai) => {
+    for (const rings of area.polys) {
+      // Raised island: kerb-coloured sides, grass on top.
+      const geo = new THREE.ExtrudeGeometry(footprintShape(rings), {
+        depth: KERB_HEIGHT,
+        bevelEnabled: false,
+      });
+      geo.rotateX(-Math.PI / 2);
+      const island = new THREE.Mesh(geo, [grassMat, kerbMat]);
+      island.receiveShadow = true;
+      group.add(island);
+
+      const area2 = Math.abs(THREE.ShapeUtils.area(footprintShape(rings).getPoints()));
+      const pts = scatterInside(rings, Math.round(area2 / 6), 1000 + ai, 1.0);
+      pts.forEach((p, i) => {
+        const rand = mulberry32(i * 7919 + ai);
+        if (i % 9 === 0) {
+          const s = 0.8 + rand() * 0.4;
+          m.compose(new THREE.Vector3(p.x, KERB_HEIGHT, -p.y), q, new THREE.Vector3(s, s, s));
+          trees.push(m.clone());
+        } else {
+          const s = 0.5 + rand() * 0.5;
+          m.compose(
+            new THREE.Vector3(p.x, KERB_HEIGHT + s * 0.35, -p.y),
+            q,
+            new THREE.Vector3(s, s * 0.7, s),
+          );
+          shrubs.push(m.clone());
+        }
+      });
+    }
+  });
+
+  const shrubGeo = new THREE.IcosahedronGeometry(0.7, 0);
+  const shrubMesh = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubs.length);
+  shrubs.forEach((mat, i) => shrubMesh.setMatrixAt(i, mat));
+  shrubMesh.castShadow = true;
+  group.add(shrubMesh);
+
+  // Small trees: trunk + crown, both instanced with the same matrices.
+  const trunkGeo = new THREE.CylinderGeometry(0.12, 0.16, 2.2, 6).translate(0, 1.1, 0);
+  const crownGeo = new THREE.IcosahedronGeometry(1.4, 0).translate(0, 3.0, 0);
+  for (const [g, mat] of [
+    [trunkGeo, trunkMat],
+    [crownGeo, leafMat],
+  ] as const) {
+    const inst = new THREE.InstancedMesh(g, mat, trees.length);
+    trees.forEach((t, i) => inst.setMatrixAt(i, t));
+    inst.castShadow = true;
+    group.add(inst);
+  }
+  return group;
+}
+
+export function buildAreas(areas: AreaRecord[]): THREE.Object3D[] {
+  const out: THREE.Object3D[] = [];
+  const water = waterMesh(areas.filter((a) => a.kind === 'water'));
+  if (water) out.push(water);
+  const gardens = gardenGroup(areas.filter((a) => a.kind === 'garden'));
+  if (gardens) out.push(gardens);
+  return out;
+}

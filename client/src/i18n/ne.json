@@ -9,6 +9,8 @@
   "mode.orbit": "माथिबाट हेर्नुहोस्",
   "walk.hint.click": "वरिपरि हेर्न दृश्यमा क्लिक गर्नुहोस्",
   "walk.hint.locked": "W A S D हिँड्न · Shift दौडिन · Esc माउस छुटाउन",
+  "places.button": "ठाउँहरू",
+  "places.needsCheck": "जाँच बाँकी",
   "lang.switch": "English",
   "attribution": "नक्सा डाटा © OpenStreetMap योगदानकर्ताहरू। भवन: Overture Maps; उचाइ: Google Open Buildings 2.5D (CC BY 4.0, Copernicus Sentinel-2 डाटा सहित)।"
 }

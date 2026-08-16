@@ -142,3 +142,113 @@ body,
     animation: none !important;
   }
 }
+
+/* Landmark name tags (CSS2DRenderer layer) and the Places list. */
+.lm-layer {
+  position: fixed !important;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lm-label {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  max-width: 22em;
+  padding: 3px 10px 3px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cream) 90%, transparent);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lm-label::before,
+.places-dot {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+  background: var(--lm-colour, var(--turmeric));
+}
+
+.lm-label:hover,
+.lm-label:focus-visible {
+  background: var(--ink);
+  color: var(--cream);
+  outline: none;
+}
+
+.lm-needs-check {
+  outline: 1.5px dashed var(--sign-red);
+  outline-offset: 1px;
+}
+
+.lm-junction {
+  --lm-colour: var(--sign-red);
+}
+.lm-water {
+  --lm-colour: #4f8fb0;
+}
+.lm-civic {
+  --lm-colour: #2f6db5;
+}
+.lm-temple {
+  --lm-colour: #e8935a;
+}
+.lm-school {
+  --lm-colour: var(--field-green);
+}
+.lm-commercial {
+  --lm-colour: var(--turmeric);
+}
+
+.places {
+  position: relative;
+}
+
+.places-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(60vh, 480px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--cream);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
+}
+
+.places-list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.places-list button:hover,
+.places-list button:focus-visible {
+  background: color-mix(in srgb, var(--turmeric) 35%, transparent);
+}
+
+.places-flag {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 0.75rem;
+  color: var(--sign-red);
+  white-space: nowrap;
+}

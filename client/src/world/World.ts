@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildAreas } from './areas';
 import { buildBuildingsMesh } from './buildings';
-import { MissingCityDataError, loadPhase0 } from './phase0';
+import { LandmarkLabels, type LabelLang } from './labels';
+import { MissingCityDataError, loadPhase0, type LandmarkRecord } from './phase0';
 import { buildRoadsMesh } from './roads';
 import { WalkControls } from './WalkControls';
 
@@ -9,7 +11,13 @@ export type CameraMode = 'orbit' | 'walk';
 
 export type WorldStatus =
   | { state: 'loading' }
-  | { state: 'ready'; buildings: number; roads: number; measuredHeights: number }
+  | {
+      state: 'ready';
+      buildings: number;
+      roads: number;
+      measuredHeights: number;
+      landmarks: LandmarkRecord[];
+    }
   | { state: 'missing' }
   | { state: 'error'; message: string };
 
@@ -17,6 +25,18 @@ export interface WorldCallbacks {
   onStatus?: (status: WorldStatus) => void;
   onPointerLock?: (locked: boolean) => void;
 }
+
+interface Flight {
+  fromPos: THREE.Vector3;
+  fromTarget: THREE.Vector3;
+  toPos: THREE.Vector3;
+  toTarget: THREE.Vector3;
+  t: number;
+}
+
+const FLIGHT_SECONDS = 1.6;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Height sources that come from measurement rather than a guess (see 04_merge_buildings.py).
 const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
@@ -42,6 +62,10 @@ export class World {
   private readonly abort = new AbortController();
   private mode: CameraMode = 'orbit';
   private placeholder = new THREE.Group();
+  private readonly labels: LandmarkLabels;
+  private landmarks = new Map<string, LandmarkRecord>();
+  private flight: Flight | null = null;
+  private lang: LabelLang = 'ne';
 
   constructor(
     private readonly container: HTMLElement,
@@ -67,6 +91,10 @@ export class World {
     this.walk = new WalkControls(this.camera, this.renderer.domElement);
     this.walk.onLockChange((locked) => this.callbacks.onPointerLock?.(locked));
 
+    this.labels = new LandmarkLabels(container, (id) => this.flyTo(id));
+    this.scene.add(this.labels.group);
+    this.orbit.addEventListener('start', () => (this.flight = null)); // user takes over
+
     this.buildEnvironment();
     void this.loadCity();
 
@@ -78,9 +106,50 @@ export class World {
     this.renderer.setAnimationLoop((t) => this.frame(t));
   }
 
+  setLanguage(lang: LabelLang) {
+    this.lang = lang;
+    this.labels.setLanguage(lang);
+  }
+
+  /**
+   * Go to a landmark. Orbit view: fly the camera there and circle it. Walk view: stand
+   * 25 m south of it, facing it.
+   */
+  flyTo(id: string) {
+    const lm = this.landmarks.get(id);
+    if (!lm) return;
+    const target = new THREE.Vector3(lm.x, 0, lm.z);
+    if (this.mode === 'walk') {
+      this.walk.enable(lm.x, lm.z + 25, target);
+      return;
+    }
+    // Keep the current viewing direction, at a distance that fits the landmark.
+    const dir = this.camera.position.clone().sub(this.orbit.target).setY(0);
+    if (dir.lengthSq() < 1) dir.set(1, 0, 1);
+    dir.normalize();
+    const dist = Math.max(70, lm.top * 4);
+    const toPos = target
+      .clone()
+      .addScaledVector(dir, dist)
+      .setY(Math.max(45, dist * 0.7));
+    if (prefersReducedMotion()) {
+      this.orbit.target.copy(target);
+      this.camera.position.copy(toPos);
+      return;
+    }
+    this.flight = {
+      fromPos: this.camera.position.clone(),
+      fromTarget: this.orbit.target.clone(),
+      toPos,
+      toTarget: target,
+      t: 0,
+    };
+  }
+
   setMode(mode: CameraMode) {
     if (mode === this.mode) return;
     this.mode = mode;
+    this.flight = null;
     const forward = new THREE.Vector3();
     this.camera.getWorldDirection(forward);
 
@@ -174,13 +243,20 @@ export class World {
     try {
       const data = await loadPhase0(undefined, this.abort.signal);
       if (this.abort.signal.aborted) return;
-      this.scene.add(buildRoadsMesh(data.roads), buildBuildingsMesh(data.buildings));
+      this.scene.add(
+        buildRoadsMesh(data.roads),
+        ...buildAreas(data.areas),
+        buildBuildingsMesh(data.buildings),
+      );
       this.disposeObject(this.placeholder);
+      this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
+      this.labels.set(data.landmarks, this.lang);
       this.callbacks.onStatus?.({
         state: 'ready',
         buildings: data.buildings.length,
         roads: data.roads.length,
         measuredHeights: data.buildings.filter((b) => MEASURED.has(b.hs)).length,
+        landmarks: data.landmarks,
       });
     } catch (err) {
       if (this.abort.signal.aborted) return;
@@ -197,14 +273,30 @@ export class World {
     this.timer.update(time);
     const dt = Math.min(this.timer.getDelta(), 0.1);
     if (this.mode === 'walk') this.walk.update(dt);
-    else this.orbit.update();
+    else {
+      if (this.flight) this.stepFlight(dt);
+      this.orbit.update();
+    }
     this.renderer.render(this.scene, this.camera);
+    this.labels.render(this.scene, this.camera, this.mode === 'walk');
+  }
+
+  private stepFlight(dt: number) {
+    const f = this.flight!;
+    f.t = Math.min(1, f.t + dt / FLIGHT_SECONDS);
+    const k = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; // ease in-out cubic
+    this.orbit.target.lerpVectors(f.fromTarget, f.toTarget, k);
+    this.camera.position.lerpVectors(f.fromPos, f.toPos, k);
+    // Arc up a little mid-flight so long hops don't skim the rooftops.
+    this.camera.position.y += Math.sin(Math.PI * k) * f.fromPos.distanceTo(f.toPos) * 0.15;
+    if (f.t >= 1) this.flight = null;
   }
 
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (w === 0 || h === 0) return;
     this.renderer.setSize(w, h, false);
+    this.labels.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -226,6 +318,7 @@ export class World {
     this.resizeObserver.disconnect();
     this.orbit.dispose();
     this.walk.dispose();
+    this.labels.dispose();
     this.disposeObject(this.scene);
     this.renderer.dispose();
     this.renderer.domElement.remove();
