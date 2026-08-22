@@ -4,9 +4,13 @@
 #   buildings: OSM ids of its footprint(s) (as in data/buildings.geojson `osm_id`)
 #   water:     OSM ids of water polygons (data/overture_water.geojson)
 #   at:        [x, z] label anchor in local metres when there is no footprint
+#   junction:  true = pave the whole junction as one surface; the anchor moves to the
+#              centre of the OSM roundabout ring
+#   monument:  id of a hand-built model placed at the anchor (client/src/kit)
 # Optional overrides, applied to every listed building:
 #   paint:     wall colour (hex)          height_m: wall height in metres
 #   roof:      pyramid (hipped roof to a point; default is the Terai flat roof)
+#   archetype: house | shop | modern | shed | plain (facade kit; default from 05_classify)
 #
 # status says how far to trust it:
 #   from_data    named in OSM / Overture places, look not checked
@@ -19,11 +23,15 @@
   name_ne: इटहरी चोक
   kind: junction
   at: [0, 9]
-  roundabout: true # draw the garden island inside the roundabout ring
+  junction: true # one paved surface across the whole chowk, monument at the ring centre
+  monument: itahari_chowk # client/src/kit/chowkMonument.ts
   status: from_photo
   evidence: >-
-    Ring road around the origin in OSM. Reference photo 09 shows a planted garden
-    island; what stands at its centre is not known yet.
+    OSM maps the chowk as lanes around a small ring. Five Google Street View captures shared
+    by the owner (Dec 2026; reference only, not stored or shipped) show one open asphalt junction around a round black platform: swan planters,
+    a chain railing, four columns with plant pots, a blue central column under a maroon
+    disc, and four figures in traditional dress holding up two crossed brick beams, with a
+    CCTV/floodlight pole beside it.
 
 - id: mechikali_pokhari
   name_en: Mechi Kali Pokhari
@@ -34,6 +42,7 @@
   paint: "#F3F1EA"
   height_m: 4.5 # walls; the pyramid roof adds ~2.5 m (≈7 m in all, from photo 13)
   roof: pyramid
+  archetype: plain # open pavilion: no windows or shutters
   status: from_photo
   evidence: >-
     Pond is OSM "Mechi Koshi Pond". Photo 13 shows a white two-tier pavilion in the
@@ -81,20 +90,20 @@
     OSM maps it as one 3,324 m2 building, but 2.5D sees under 2 m there - probably the
     school compound drawn as a building. Left as is until checked.
 
-- id: qfx_cinemas
-  name_en: QFX Cinemas / Hotel Verandah
-  kind: commercial
-  buildings: [way/1071839599]
-  status: from_data
-  evidence: Two Overture places inside this footprint, 60 m from the chowk.
-
 - id: central_plaza
-  name_en: Itahari Central Plaza
+  name_en: Itahari Central Plaza (Hotel Verandah, QFX)
   name_ne: इटहरी सेन्ट्रल प्लाजा
   kind: commercial
-  buildings: [way/1071839595]
-  status: from_data
-  evidence: Overture place (with its Nepali name) inside this footprint.
+  buildings: [way/962546043]
+  status: needs_check
+  evidence: >-
+    Hotel listings give Hotel Verandah's address as "Level 6, Central Plaza, E-W Highway"
+    (hotels.com), and the owner's Street View capture 5 shows a ~10-storey blue-grey building with
+    HOTEL VERANDAH letters on the roof behind the monument. The tallest building in the
+    2.5D data near the chowk is this footprint, 70 m east-north-east of it: 37 m
+    (max 40 m). Overture places put QFX Cinemas, Hotel Verandah and Central Plaza in this
+    cluster. Earlier versions wrongly put the labels on two ~12 m footprints next to it
+    (way/1071839599, way/1071839595). Confirm which footprints make up the complex.
 
 - id: rct_market
   name_en: RCT Market
@@ -117,7 +126,9 @@
   kind: commercial
   buildings: [way/1063778705]
   status: from_data
-  evidence: Overture place; 27 m in 2.5D - the tallest building near the chowk.
+  evidence: >-
+    Overture place; 27 m in 2.5D. Expedia mentions a 7th floor; the owner's Street View capture 1
+    shows a tall glass building with a GORAKHA sign on top.
 
 - id: itahari_mall
   name_en: Itahari Mall
