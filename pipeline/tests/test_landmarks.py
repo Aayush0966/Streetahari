@@ -75,13 +75,33 @@ def test_apply_landmarks_tags_overrides_and_anchors():
     assert any("way/999" in w for w in warnings)
 
 
-def test_roundabout_island_sits_inside_the_ring():
-    # A 40 m square "ring road" around (0, 0) plus four arms.
+def _cross_with_ring():
     ring = [(-20, -20), (20, -20), (20, 20), (-20, 20), (-20, -20)]
     lines = [LineString(ring[i : i + 2]) for i in range(4)]
     lines += [LineString([(0, 20), (0, 80)]), LineString([(0, -20), (0, -80)])]
-    roads = gpd.GeoDataFrame({"class": ["trunk"] * 6}, geometry=lines)
-    island = export.roundabout_island(roads, 0, 0)
-    assert island is not None
-    # The 40 m face shrunk by half the trunk's width (12 m / 2) on every side.
-    assert island.bounds == pytest.approx((-14, -14, 14, 14))
+    return gpd.GeoDataFrame({"class": ["trunk"] * 6}, geometry=lines)
+
+
+def test_roundabout_center_is_the_ring_face_centroid():
+    c = export.roundabout_center(_cross_with_ring(), 3, -4)
+    assert (round(c.x, 6), round(c.y, 6)) == (0, 0)
+
+
+def test_junction_surface_is_one_paved_area_without_buildings():
+    from shapely.geometry import Point
+
+    roads = _cross_with_ring()
+    shop = Polygon([(25, 25), (40, 25), (40, 40), (25, 40)])
+    buildings = gpd.GeoDataFrame(geometry=[shop])
+    surface = export.junction_surface(roads, buildings, Point(0, 0), radius=42)
+    assert isinstance(surface, Polygon) and not surface.interiors  # one sheet, no holes
+    assert surface.contains(Point(0, 0)) and surface.contains(Point(15, 15))
+    assert not surface.intersects(shop.buffer(0.5))  # stops at the kerb
+    assert surface.bounds[2] <= 42.01  # within the radius
+
+
+def test_archetypes():
+    assert classify.classify_archetype(3, 1, 30, True, True) == "shed"
+    assert classify.classify_archetype(30, 9, 300, False, True) == "modern"
+    assert classify.classify_archetype(12, 3, 120, True, True) == "shop"
+    assert classify.classify_archetype(12, 3, 120, False, False) == "house"

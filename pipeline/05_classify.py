@@ -1,9 +1,12 @@
 """Step 05: apply overrides → data/buildings_final.geojson and data/landmarks.json.
 
-For now this applies the hand-curated landmark file (overrides/landmarks.yaml): it tags
-landmark buildings, applies their paint / height overrides and resolves each landmark's
-label position. Archetype classification (plan §8) and survey / user-fix overrides will
-join this step later; precedence will be user fix > survey > landmark file > estimate.
+1. Classifies every building into a facade archetype (plan §8), from its height, size and
+   distance to the main roads (see `classify_archetype`).
+2. Applies the hand-curated landmark file (overrides/landmarks.yaml): tags landmark
+   buildings, applies their paint / height / roof / archetype overrides and resolves each
+   landmark's label position.
+Survey and user-fix overrides will join this step later; precedence will be
+user fix > survey > landmark file > estimate.
 
 Run with: uv run python 05_classify.py
 """
@@ -22,6 +25,47 @@ from itahari_pipeline.config import PIPELINE_DIR, Config, load_config
 from itahari_pipeline.geo import local_crs
 
 LANDMARKS_FILE = PIPELINE_DIR / "overrides" / "landmarks.yaml"
+ARCHETYPES = ("house", "shop", "modern", "shed", "plain")
+# Front-row setback per road class: a footprint this close to the road's centre line faces
+# it. Measured on the data: buildings along the Mahendra Highway (trunk) sit 20-28 m from
+# its centre line (median 24 m), along the Koshi Highway (primary) 9-27 m (median 18 m).
+SHOP_FRONT_M = {"trunk": 30.0, "primary": 22.0, "secondary": 16.0, "tertiary": 14.0}
+MAIN_ROADS = set(SHOP_FRONT_M)
+MODERN_MIN_HEIGHT_M = 18.0  # tall buildings near the highways: glass and cladding fronts
+MODERN_NEAR_HIGHWAY_M = 60.0
+
+
+def classify_archetype(
+    height_m: float, floors: int, area_m2: float, on_main_road: bool, near_highway: bool
+) -> str:
+    """Facade archetype for the client's building kit.
+
+    shop    ground-floor rolling shutters + signboard band (terai_rcc_shophouse, shop_row)
+    modern  glazed / clad front (commercial_modern), e.g. Hotel Verandah, Gorakha Hotel
+    house   painted concrete with windows (terai_rcc_house)
+    shed    one storey and small (sheds, kitchens, kiosks, tin-roof houses)
+    """
+    if floors <= 1 and area_m2 < 45:
+        return "shed"
+    if near_highway and height_m >= MODERN_MIN_HEIGHT_M:
+        return "modern"
+    if on_main_road:
+        return "shop"
+    return "house"
+
+
+def faces_main_road(geoms: gpd.GeoSeries, roads: gpd.GeoDataFrame) -> list[bool]:
+    """True where a footprint is within its road class's front-row setback."""
+    hit = [False] * len(geoms)
+    for cls, limit in SHOP_FRONT_M.items():
+        lines = roads[roads["class"] == cls].geometry
+        if lines.empty:
+            continue
+        near = geoms.distance(lines.union_all()) < limit
+        hit = [a or bool(b) for a, b in zip(hit, near, strict=True)]
+    return hit
+
+
 STATUSES = {"from_data", "from_photo", "needs_check"}
 REQUIRED = ("id", "name_en", "kind", "status")
 
@@ -73,6 +117,10 @@ def apply_landmarks(
                 b.at[i, "paint"] = lm["paint"]
             if lm.get("roof"):
                 b.at[i, "roof"] = lm["roof"]
+            if lm.get("archetype"):
+                if lm["archetype"] not in ARCHETYPES:
+                    raise ValueError(f"landmark {lm['id']}: unknown archetype {lm['archetype']}")
+                b.at[i, "archetype"] = lm["archetype"]
             if lm.get("height_m"):
                 b.at[i, "height_m"] = float(lm["height_m"])
                 b.at[i, "height_source"] = "landmark"
@@ -105,7 +153,8 @@ def apply_landmarks(
                 "z": round(float(z), 1),
                 "top": round(top, 1),
                 "water": lm.get("water") or [],
-                "roundabout": bool(lm.get("roundabout")),
+                "junction": bool(lm.get("junction")),
+                "monument": lm.get("monument"),
             }
         )
     return b, labels, warnings
@@ -119,8 +168,27 @@ def main() -> None:
     water_path = cfg.data_dir / "overture_water.geojson"
     water = gpd.read_file(water_path) if water_path.exists() else gpd.GeoDataFrame()
 
+    buildings = gpd.read_file(src)
+    crs = local_crs(cfg.origin_lat, cfg.origin_lon)
+    roads = gpd.read_file(cfg.data_dir / "overture_roads.geojson").to_crs(crs)
+    local = buildings.geometry.to_crs(crs)
+    on_main = faces_main_road(local, roads)
+    highways = roads[roads["class"].isin(["trunk", "primary"])].geometry.union_all()
+    near_hw = local.distance(highways) < MODERN_NEAR_HIGHWAY_M
+    buildings["archetype"] = [
+        classify_archetype(float(h), int(f), float(a), m, bool(n))
+        for h, f, a, m, n in zip(
+            buildings["height_m"],
+            buildings["floors"],
+            buildings["area_m2"],
+            on_main,
+            near_hw,
+            strict=True,
+        )
+    ]
+
     landmarks = load_landmarks()
-    buildings, labels, warnings = apply_landmarks(gpd.read_file(src), water, landmarks, cfg)
+    buildings, labels, warnings = apply_landmarks(buildings, water, landmarks, cfg)
     for w in warnings:
         print(f"warning: {w}")
 
@@ -130,6 +198,7 @@ def main() -> None:
     tagged = int(buildings["landmark"].notna().sum())
     print(f"wrote buildings_final.geojson ({tagged} landmark buildings) and {out.name}")
     print(f"landmarks: {len(labels)} ({', '.join(lm['id'] for lm in labels)})")
+    print(f"archetypes: {buildings['archetype'].value_counts().to_dict()}")
 
 
 if __name__ == "__main__":

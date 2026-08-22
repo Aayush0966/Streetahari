@@ -9,10 +9,10 @@ Format (client/src/world/phase0.ts reads it):
     "origin": {"lat", "lon"},
     "attribution": "...",
     "buildings": [{"id", "seed", "floors", "h", "hs", "polys": [[ring, hole, ...], ...],
-                   "paint"?, "lm"?, "roof"?}],
+                   "paint"?, "lm"?, "roof"?, "a"? (archetype)}],
     "roads": [{"cls", "w", "pts": [x0, z0, x1, z1, ...]}],
-    "areas": [{"kind": "water" | "garden", "polys": [[ring, hole, ...], ...]}],
-    "landmarks": [{"id", "en", "ne"?, "kind", "status", "x", "z", "top"}]
+    "areas": [{"kind": "water" | "asphalt", "polys": [[ring, hole, ...], ...]}],
+    "landmarks": [{"id", "en", "ne"?, "kind", "status", "x", "z", "top", "monument"?}]
   }
 where each ring is a flat [x0, z0, x1, z1, ...] list without the closing point.
 
@@ -35,11 +35,13 @@ OUT = PIPELINE_DIR.parent / "client" / "public" / "tiles" / "phase0.json"
 SIMPLIFY_M = 0.15
 PRECISION = 1  # decimals: 10 cm is finer than any of our sources
 
-# Approximate carriageway widths in metres by Overture road class.
+# Approximate paved widths in metres by Overture road class. The two highways are wide:
+# buildings stand a median 24 m from the Mahendra Highway's centre line and 18 m from the
+# Koshi Highway's (see 05_classify.SHOP_FRONT_M), with forecourts between road and shops.
 ROAD_WIDTHS = {
-    "motorway": 14,
-    "trunk": 12,
-    "primary": 10,
+    "motorway": 20,
+    "trunk": 20,
+    "primary": 14,
     "secondary": 8,
     "tertiary": 7,
     "residential": 5,
@@ -69,23 +71,52 @@ def polygon_rings(p: Polygon) -> list[list[float]]:
     return [flat_ring(p.exterior.coords), *(flat_ring(r.coords) for r in p.interiors)]
 
 
-def roundabout_island(roads: gpd.GeoDataFrame, x: float, north: float) -> Polygon | None:
-    """The garden island inside the roundabout nearest (x, north), from road centre lines.
-
-    Polygonises the road network around the point, takes the face that contains it, and
-    shrinks that by half the ring road's width so the island meets the drawn kerb.
-    """
+def roundabout_center(roads: gpd.GeoDataFrame, x: float, north: float) -> Point | None:
+    """Centre of the roundabout ring nearest (x, north): the centroid of the road-network
+    face that contains the point (OSM draws the chowk's lanes as a small ring)."""
     at = Point(x, north)
     near = roads[roads.geometry.distance(at) < 60]
     faces = [f for f in polygonize(unary_union(list(near.geometry))) if f.area < 5000]
     containing = [f for f in faces if f.contains(at)] or [f for f in faces if f.distance(at) < 15]
     if not containing:
         return None
-    face = min(containing, key=lambda f: f.area)
-    ring = near[near.geometry.distance(face.exterior) < 1.0]
-    half_w = max(ROAD_WIDTHS.get(c, DEFAULT_ROAD_WIDTH) for c in ring["class"].fillna("")) / 2
-    island = face.buffer(-half_w)
-    return island if isinstance(island, Polygon) and not island.is_empty else None
+    return min(containing, key=lambda f: f.area).centroid
+
+
+def junction_surface(
+    roads: gpd.GeoDataFrame,
+    buildings: gpd.GeoDataFrame,
+    center: Point,
+    radius: float = 42.0,
+    close_m: float = 10.0,
+    core_m: float = 26.0,
+) -> Polygon | None:
+    """One continuous paved area for a big junction like Itahari Chowk.
+
+    OSM maps the chowk as separate lanes around a small ring, which drew as road strips
+    with bare ground between them. On the ground it is one open sheet of asphalt around
+    the monument (owner's photos), so: buffer each road by half its width, merge, fill
+    the gaps between the arms (morphological closing), keep it within `radius` of the
+    centre and off building footprints (plus a 1 m kerb).
+    """
+    near = roads[roads.geometry.distance(center) < radius + 30]
+    if near.empty:
+        return None
+    strips = [
+        g.buffer(ROAD_WIDTHS.get(c or "", DEFAULT_ROAD_WIDTH) / 2)
+        for g, c in zip(near.geometry, near["class"], strict=True)
+    ]
+    # Close the gaps between arms, and pave the open core around the monument.
+    paved = unary_union([*strips, center.buffer(core_m)]).buffer(close_m).buffer(-close_m)
+    paved = paved.intersection(center.buffer(radius, quad_segs=32))
+    polys = paved.geoms if isinstance(paved, MultiPolygon) else [paved]
+    paved = unary_union([Polygon(p.exterior) for p in polys if isinstance(p, Polygon)])
+    blocks = buildings[buildings.geometry.distance(center) < radius + 30].geometry.buffer(1.0)
+    if len(blocks):
+        paved = paved.difference(unary_union(list(blocks)))
+    parts = paved.geoms if isinstance(paved, MultiPolygon) else [paved]
+    main = [p for p in parts if isinstance(p, Polygon) and p.distance(center) < 1.0]
+    return max(main, key=lambda p: p.area) if main else None
 
 
 def flat_polys(geom) -> list[list[list[float]]]:
@@ -137,6 +168,8 @@ def main() -> None:
             rec["lm"] = row["landmark"]
         if isinstance(row.get("roof"), str):
             rec["roof"] = row["roof"]
+        if isinstance(row.get("archetype"), str):
+            rec["a"] = row["archetype"]
         buildings.append(rec)
 
     roads = []
@@ -169,12 +202,18 @@ def main() -> None:
                 if polys:
                     areas.append({"kind": "water", "polys": polys})
     for lm in landmarks:
-        if lm.get("roundabout"):
-            island = roundabout_island(r, lm["x"], -lm["z"])
-            if island is None:
-                print(f"warning: no roundabout island found for {lm['id']}")
-            else:
-                areas.append({"kind": "garden", "polys": flat_polys(island)})
+        if not lm.get("junction"):
+            continue
+        center = roundabout_center(r, lm["x"], -lm["z"])
+        if center is None:
+            print(f"warning: no roundabout ring found for {lm['id']}")
+            continue
+        lm["x"], lm["z"] = round(center.x, 1), round(-center.y, 1)  # monument goes here
+        surface = junction_surface(r, b, center)
+        if surface is None:
+            print(f"warning: could not build the junction surface for {lm['id']}")
+        else:
+            areas.append({"kind": "asphalt", "polys": flat_polys(surface.simplify(SIMPLIFY_M))})
 
     doc = {
         "version": 2,
@@ -186,7 +225,7 @@ def main() -> None:
         "landmarks": [
             {
                 k: lm[k]
-                for k in ("id", "en", "ne", "kind", "status", "x", "z", "top")
+                for k in ("id", "en", "ne", "kind", "status", "x", "z", "top", "monument")
                 if lm.get(k) is not None
             }
             for lm in landmarks
