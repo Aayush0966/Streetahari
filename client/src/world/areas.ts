@@ -4,12 +4,14 @@ import { footprintShape } from './buildings';
 import type { AreaRecord, Ring } from './phase0';
 
 /**
- * Flat areas: ponds and the chowk's garden island (reference photos 09 and 13).
- * Water sits between the town ground and the roads in the polygon-offset stack;
- * gardens are a low kerbed island with grass, shrubs and a few small trees.
+ * Flat areas: ponds (photo 13), paved junctions such as the chowk (one open sheet of
+ * asphalt, owner's photos) and gardens (a low kerbed island with grass, shrubs and a
+ * few small trees). Flat areas sit between the town ground and the roads in the
+ * polygon-offset stack.
  */
 
 const WATER = '#5F8A86'; // grey-green pond water, as in photo 13
+export const ASPHALT = '#77746D'; // dusty light-grey asphalt, as in the chowk photos
 const GRASS = '#6F9A43';
 const KERB = '#D9D4C7';
 const KERB_HEIGHT = 0.3;
@@ -21,17 +23,17 @@ function flatShapeGeometry(rings: Ring[], y: number): THREE.BufferGeometry {
   return geo;
 }
 
-function waterMesh(areas: AreaRecord[]): THREE.Mesh | null {
+function flatMesh(areas: AreaRecord[], colour: string, name: string): THREE.Mesh | null {
   const parts = areas.flatMap((a) => a.polys.map((rings) => flatShapeGeometry(rings, 0.01)));
   if (!parts.length) return null;
   const material = new THREE.MeshLambertMaterial({
-    color: WATER,
+    color: colour,
     polygonOffset: true,
     polygonOffsetFactor: 0,
     polygonOffsetUnits: -3, // above the town ground (-2), below roads (-4)
   });
   const mesh = new THREE.Mesh(mergeOrFirst(parts), material);
-  mesh.name = 'water';
+  mesh.name = name;
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -161,8 +163,18 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
 
 export function buildAreas(areas: AreaRecord[]): THREE.Object3D[] {
   const out: THREE.Object3D[] = [];
-  const water = waterMesh(areas.filter((a) => a.kind === 'water'));
+  const water = flatMesh(
+    areas.filter((a) => a.kind === 'water'),
+    WATER,
+    'water',
+  );
   if (water) out.push(water);
+  const asphalt = flatMesh(
+    areas.filter((a) => a.kind === 'asphalt'),
+    ASPHALT,
+    'junction',
+  );
+  if (asphalt) out.push(asphalt);
   const gardens = gardenGroup(areas.filter((a) => a.kind === 'garden'));
   if (gardens) out.push(gardens);
   return out;

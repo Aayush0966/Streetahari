@@ -77,3 +77,27 @@ describe('pyramid roof', () => {
     for (let i = 0; i < normals.count; i++) expect(normals.getY(i)).toBeGreaterThan(0);
   });
 });
+
+describe('facade attributes', () => {
+  it('tags every vertex with height, floor height, archetype and seed', () => {
+    const [geo] = buildingGeometry(building({ a: 'shop', h: 12, seed: 1234 }));
+    const facade = geo!.getAttribute('aFacade');
+    const u = geo!.getAttribute('aWallU');
+    expect(facade.itemSize).toBe(4);
+    expect(u.count).toBe(facade.count);
+    expect([facade.getX(0), facade.getY(0), facade.getZ(0)]).toEqual([12, 3, 1]); // shop = 1
+    expect(facade.getW(0)).toBeCloseTo(0.234);
+  });
+
+  it('runs wall u along the wall in metres', () => {
+    const [geo] = buildingGeometry(building());
+    const u = geo!.getAttribute('aWallU');
+    let max = -Infinity;
+    let min = Infinity;
+    for (let i = 0; i < u.count; i++) {
+      max = Math.max(max, u.getX(i));
+      min = Math.min(min, u.getX(i));
+    }
+    expect(max - min).toBeGreaterThanOrEqual(6); // the box is 10 m × 6 m
+  });
+});

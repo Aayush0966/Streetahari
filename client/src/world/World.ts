@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
+import { buildRoofProps } from '../kit/roofProps';
+import { buildSky, HORIZON } from './sky';
 import { buildAreas } from './areas';
 import { buildBuildingsMesh } from './buildings';
 import { LandmarkLabels, type LabelLang } from './labels';
@@ -41,7 +44,6 @@ const prefersReducedMotion = () =>
 // Height sources that come from measurement rather than a guess (see 04_merge_buildings.py).
 const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 
-const SKY = new THREE.Color('#F3D9A4'); // golden-hour haze
 const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
 // Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
 const WALK_START = new THREE.Vector3(9, 0, 70);
@@ -76,6 +78,8 @@ export class World {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
@@ -175,13 +179,14 @@ export class World {
   }
 
   private buildEnvironment() {
-    this.scene.background = SKY;
-    this.scene.fog = new THREE.Fog(SKY, 700, 3200);
+    this.scene.background = HORIZON;
+    this.scene.fog = new THREE.Fog(HORIZON, 600, 3000);
+    this.scene.add(buildSky());
 
-    this.scene.add(new THREE.HemisphereLight('#FFF4DC', '#6B7A45', 1.4));
+    this.scene.add(new THREE.HemisphereLight('#DDE7F2', '#8A8466', 1.5));
 
-    // Late-afternoon sun from the west-south-west.
-    const sun = new THREE.DirectionalLight('#FFD9A0', 2.4);
+    // Afternoon sun from the west-south-west.
+    const sun = new THREE.DirectionalLight('#FFE6C2', 2.8);
     sun.position.set(-420, 260, 220);
     sun.castShadow = true;
     sun.shadow.mapSize.set(4096, 4096);
@@ -247,8 +252,19 @@ export class World {
         buildRoadsMesh(data.roads),
         ...buildAreas(data.areas),
         buildBuildingsMesh(data.buildings),
+        buildRoofProps(data.buildings),
       );
       this.disposeObject(this.placeholder);
+      for (const lm of data.landmarks) {
+        if (lm.monument !== 'itahari_chowk') continue;
+        const monument = buildChowkMonument();
+        monument.position.set(lm.x, 0, lm.z);
+        // Level beam north–south: in photo 5 (looking east, Hotel Verandah behind) it
+        // spans across the view. Orientation not otherwise confirmed.
+        monument.rotation.y = Math.PI / 2;
+        this.scene.add(monument);
+        lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
+      }
       this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
       this.labels.set(data.landmarks, this.lang);
       this.callbacks.onStatus?.({

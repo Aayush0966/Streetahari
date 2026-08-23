@@ -107,6 +107,16 @@ and an `evidence` note:
 Only public places go in this file; private homes are never labelled (plan §21). After
 editing it, re-run `05_classify.py` and `export_phase0.py`.
 
+### What the client draws
+
+- **Buildings:** measured heights; procedural facades by archetype from `05_classify.py`
+  (`house` windows and balcony grilles, `shop` rolling shutters under signboards on the
+  highways, `modern` glazing for tall buildings near them, `shed`, `plain`); rooftop stair
+  towers, black water tanks, solar heaters and rebar stubs (`client/src/kit/`).
+- **Itahari Chowk:** one paved junction (not separate road strips) around a model of the
+  monument, built from street-level reference images (`client/src/kit/chowkMonument.ts`).
+- **Budget check** (Phase 0 area, desktop, shadows on): ~73 draw calls, ~350k triangles.
+
 ### Client controls
 
 - **Fly over** (default): drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom.
