@@ -21,10 +21,12 @@ export interface BuildingRecord {
   lm?: string;
   /** Roof shape override; default is the Terai flat roof. */
   roof?: 'pyramid';
+  /** Facade archetype from pipeline/05_classify.py. */
+  a?: 'house' | 'shop' | 'modern' | 'shed' | 'plain';
 }
 
 export interface AreaRecord {
-  kind: 'water' | 'garden';
+  kind: 'water' | 'asphalt' | 'garden';
   polys: PolygonRings[];
 }
 
@@ -39,6 +41,8 @@ export interface LandmarkRecord {
   z: number;
   /** Height of its tallest building, for placing the label. */
   top: number;
+  /** Hand-built model placed at (x, z), e.g. 'itahari_chowk'. */
+  monument?: string;
 }
 
 export interface RoadRecord {

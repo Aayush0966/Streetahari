@@ -7,21 +7,22 @@ import type { RoadRecord } from './phase0';
  * lanes, markings and footpaths come in Phase 1.
  */
 
+// Dusty, sun-bleached asphalt as in the chowk photos; earth tones for tracks and paths.
 const STYLE: Record<string, { colour: string; rank: number }> = {
-  trunk: { colour: '#3A3936', rank: 6 },
-  primary: { colour: '#403F3B', rank: 5 },
-  secondary: { colour: '#4A4843', rank: 4 },
-  tertiary: { colour: '#4F4D47', rank: 4 },
-  residential: { colour: '#6A665D', rank: 3 },
-  unclassified: { colour: '#6E695F', rank: 3 },
-  living_street: { colour: '#6E695F', rank: 3 },
-  service: { colour: '#7A7468', rank: 2 },
-  pedestrian: { colour: '#8C8577', rank: 2 },
-  track: { colour: '#9A8566', rank: 1 },
-  path: { colour: '#A08C6C', rank: 1 },
-  footway: { colour: '#A08C6C', rank: 1 },
+  trunk: { colour: '#77746D', rank: 6 },
+  primary: { colour: '#7A766F', rank: 5 },
+  secondary: { colour: '#7E7A72', rank: 4 },
+  tertiary: { colour: '#817C74', rank: 4 },
+  residential: { colour: '#8A847A', rank: 3 },
+  unclassified: { colour: '#8C867B', rank: 3 },
+  living_street: { colour: '#8C867B', rank: 3 },
+  service: { colour: '#918A7E', rank: 2 },
+  pedestrian: { colour: '#9A9284', rank: 2 },
+  track: { colour: '#A08C6C', rank: 1 },
+  path: { colour: '#A6926F', rank: 1 },
+  footway: { colour: '#A6926F', rank: 1 },
 };
-const DEFAULT_STYLE = { colour: '#6E695F', rank: 2 };
+const DEFAULT_STYLE = { colour: '#8C867B', rank: 2 };
 const JOINT_SEGMENTS = 10;
 
 class Builder {
