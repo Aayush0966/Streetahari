@@ -1,0 +1,94 @@
+# Facade textures for named buildings near the chowk: one atlas, one JSON map.
+# Build with:  cd pipeline && uv run --group facades python facades/build_atlas.py
+#
+# Sets are keyed by landmark id (overrides/landmarks.yaml); every building of that landmark
+# uses the set. Walls are split by which way they face:
+#   front  faces front_bearing_deg (0 = north, 90 = east), within ~45°
+#   left   the wall to the left of the front, seen from the street
+#   other  everything else
+# A wall group is a stack of sections, bottom to top:
+#   fit: true        scale the section heights to the building's height and stretch the
+#                    sections across the wall's length (for one-off facades)
+#   h: <m>           section height (with anchor: top it is measured down from the roof)
+#   fill: true       takes whatever height is left, tiling the tile every tile_w x tile_h m
+#   overlay: true    draw the procedural windows / slabs / shutters on top of the tile
+#
+# Tiles are `paint: <name>` (drawn by paint.py from measured references, no pixels copied)
+# or `photo: photos/<file>` with `corners` (TL, TR, BR, BL pixel positions of the wall
+# area) and its real size `w_m` x `h_m`, for the owner's own photos (see photo.py).
+
+atlas:
+  size: 2048
+  ppm: 40 # pixels per metre for painted tiles
+  pad: 8 # edge-extruded gutter round every tile, against mipmap bleeding
+  quality: 80
+  out_image: ../../client/public/textures/facades.webp
+  out_json: ../../client/public/textures/facades.json
+
+sets:
+  central_plaza:
+    front_bearing_deg: 197
+    reference: Owner's Street View captures 6-8, Jul 2024 (layout and colour measured; no pixels used)
+    walls:
+      front:
+        fit: true
+        sections:
+          - { tile: cp_ground, h: 4.6 }
+          - { tile: cp_podium, h: 8.4 }
+          - { tile: cp_qfx, h: 3.5 }
+          - { tile: cp_upper, h: 10.5 }
+          - { tile: cp_top, h: 3.5 }
+          - { tile: cp_pergola, h: 3.0 }
+      left:
+        sections:
+          - { tile: cp_side, fill: true, tile_w: 6.0, tile_h: 3.5, overlay: true }
+          - { tile: cp_side_letters, h: 3.5, anchor: top }
+      other:
+        sections:
+          - { tile: cp_side, fill: true, tile_w: 6.0, tile_h: 3.5, overlay: true }
+
+  hotel_swagat:
+    front_bearing_deg: 195
+    reference: Owner's Street View captures 6 and 8, Jul 2024 (layout and colour measured; no pixels used)
+    walls:
+      front:
+        fit: true
+        sections:
+          - { tile: swagat_front, h: 12.6 }
+      left:
+        sections:
+          - { tile: swagat_side, fill: true, tile_w: 4.0, tile_h: 3.0, overlay: true }
+      other:
+        sections:
+          - { tile: swagat_side, fill: true, tile_w: 4.0, tile_h: 3.0, overlay: true }
+
+  kids_house:
+    front_bearing_deg: 185
+    reference: Owner's Street View captures 6 and 8, Jul 2024 (layout and colour measured; no pixels used)
+    walls:
+      front:
+        fit: true
+        sections:
+          - { tile: kids_house_front, h: 12.5 }
+      left:
+        sections:
+          - { tile: kids_house_side, fill: true, tile_w: 4.0, tile_h: 3.5, overlay: true }
+      other:
+        sections:
+          - { tile: kids_house_side, fill: true, tile_w: 4.0, tile_h: 3.5, overlay: true }
+
+tiles:
+  cp_ground: { paint: cp_ground }
+  cp_podium: { paint: cp_podium }
+  cp_qfx: { paint: cp_qfx }
+  cp_upper: { paint: cp_upper }
+  cp_top: { paint: cp_top }
+  cp_pergola: { paint: cp_pergola }
+  cp_side: { paint: cp_side }
+  cp_side_letters: { paint: cp_side_letters }
+  swagat_front: { paint: swagat_front }
+  swagat_side: { paint: swagat_side }
+  kids_house_front: { paint: kids_house_front }
+  kids_house_side: { paint: kids_house_side }
+  # An owner photo, once there is one (corners are TL, TR, BR, BL in photo pixels):
+  # cp_ground: { photo: photos/central_plaza_ground.jpg, corners: [[120, 80], [1890, 64], [1902, 610], [110, 640]], w_m: 25, h_m: 4.6 }

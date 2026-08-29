@@ -35,3 +35,7 @@ Thumbs.db
 
 # Local reference photos (attribution in docs/reference-board.md)
 reference/
+
+# Owner facade photos (large, personal)
+pipeline/facades/photos/*
+!pipeline/facades/photos/README.md
