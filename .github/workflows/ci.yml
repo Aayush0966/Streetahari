@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync
+      - run: uv sync --group facades
       - run: uv run ruff check . ../survey
       - run: uv run ruff format --check . ../survey
       - run: uv run pytest

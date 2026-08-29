@@ -91,19 +91,44 @@
     school compound drawn as a building. Left as is until checked.
 
 - id: central_plaza
-  name_en: Itahari Central Plaza (Hotel Verandah, QFX)
+  name_en: Itahari Central Plaza (QFX Cinemas, Hotel Verandah)
   name_ne: इटहरी सेन्ट्रल प्लाजा
   kind: commercial
-  buildings: [way/962546043]
-  status: needs_check
+  # Front slab on the highway, then the two blocks behind it.
+  buildings: [way/455058983, way/962546043, way/455058982]
+  height_m: 36.0
+  status: from_photo
   evidence: >-
-    Hotel listings give Hotel Verandah's address as "Level 6, Central Plaza, E-W Highway"
-    (hotels.com), and the owner's Street View capture 5 shows a ~10-storey blue-grey building with
-    HOTEL VERANDAH letters on the roof behind the monument. The tallest building in the
-    2.5D data near the chowk is this footprint, 70 m east-north-east of it: 37 m
-    (max 40 m). Overture places put QFX Cinemas, Hotel Verandah and Central Plaza in this
-    cluster. Earlier versions wrongly put the labels on two ~12 m footprints next to it
-    (way/1071839599, way/1071839595). Confirm which footprints make up the complex.
+    Owner's Street View captures 6-8 (Jul 2024) show the tower on the north side of the
+    Mahendra Highway (NH01), east of the chowk: "Central plaza" over the entrance, the QFX
+    Cinemas sign on the 4th floor, CAN Canada on the glazed podium, a copper cladding frame
+    and HOTEL VERANDAH letters on the roof. Its front is one plane from the street to the
+    roof pergola, so the three footprints share one height: 2.5D measures 30 / 37 / 31 m
+    for them, 36 m is used. Hotel listings give Hotel Verandah's address as "Level 6,
+    Central Plaza, E-W Highway" (hotels.com). Footprints way/1071839596 and way/1071839597
+    (25 m, behind) may also belong to the complex; not tagged until confirmed.
+
+- id: hotel_swagat
+  name_en: Hotel Swagat
+  name_ne: होटल स्वागत
+  kind: commercial
+  buildings: [way/1071839599]
+  status: from_photo
+  evidence: >-
+    Owner's Street View captures 6 and 8: four-storey peach building with balconies and a
+    black HOTEL SWAGAT sign, between the orange Kids House building and Central Plaza.
+    2.5D: 11.5 m.
+
+- id: kids_house
+  name_en: Kids House / Baral News & Book Center
+  name_ne: किड्स हाउस
+  kind: commercial
+  buildings: [way/1071839598]
+  status: from_photo
+  evidence: >-
+    Owner's Street View captures 6 and 8: orange three-storey corner building next to the
+    chowk with KIDS HOUSE and BARAL NEWS & BOOK CENTER signs and a large billboard on the
+    roof (2.5D: 13.5 m including the billboard).
 
 - id: rct_market
   name_en: RCT Market

@@ -5,3 +5,4 @@ pipeline
 survey
 assets
 *.sql
+client/public/textures
