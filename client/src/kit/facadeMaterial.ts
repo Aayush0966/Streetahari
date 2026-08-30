@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { FacadeAtlas } from './facadeAtlas';
 
 /**
  * Procedural facades for the merged building mesh (plan §8, kit v1).
@@ -14,6 +15,12 @@ import * as THREE from 'three';
  *   - shed:   bare walls with the odd small window
  *   - plain:  nothing (pavilions, shrines)
  * Roofs (faces pointing up) keep their concrete colour with a little mottling.
+ *
+ * Named buildings with a facade set (kit/facadeAtlas.ts) sample the facade atlas instead:
+ * aFacade.z = 10 + their row in a small float table that says which atlas region covers
+ * which height of their front, left and other walls. Sections flagged `overlay` get the
+ * procedural windows and slabs drawn on top of the texture; the rest keep the painted
+ * facade with grime at the foot. Everything else is unchanged and procedural.
  */
 
 export const ARCHETYPE_CODE = { house: 0, shop: 1, modern: 2, shed: 3, plain: 4 } as const;
@@ -24,16 +31,19 @@ attribute vec4 aFacade;
 attribute float aWallU;
 flat varying vec4 vFacade; // per building: flat, so hashes of it never flicker
 varying vec3 vFacadePos; // (u along wall, height, up-facing)
+varying vec2 vFacadeN; // wall normal (x, z), to tell front / left / other walls apart
 `;
 
 const VERTEX_MAIN = /* glsl */ `
 vFacade = aFacade;
 vFacadePos = vec3(aWallU, position.y, normal.y);
+vFacadeN = normal.xz;
 `;
 
 const FRAGMENT_DECLS = /* glsl */ `
 flat varying vec4 vFacade; // per building: flat, so hashes of it never flicker
 varying vec3 vFacadePos;
+varying vec2 vFacadeN;
 
 float fHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -46,12 +56,11 @@ vec3 signColour(float r) {
   return vec3(0.92, 0.91, 0.88);
 }
 
-vec3 facadeColour(vec3 wall, float px) {
+vec3 facadeColour(vec3 wall, float px, float kind) {
   float u = vFacadePos.x;
   float h = vFacadePos.y;
   float H = vFacade.x;
   float fh = vFacade.y;
-  float kind = vFacade.z;
   float seed = vFacade.w;
 
   if (vFacadePos.z > 0.5) {
@@ -124,10 +133,77 @@ vec3 facadeColour(vec3 wall, float px) {
 // Anti-aliasing: px is how many metres of wall one pixel covers. Derivatives are taken
 // before any branching. Far away, windows and slabs blend into an average tone instead of
 // shimmering.
+#ifdef FACADE_ATLAS
+uniform sampler2D uFacadeAtlas;
+uniform highp sampler2D uFacadeTable;
+
+vec4 facadeTable(int x, int y) { return texelFetch(uFacadeTable, ivec2(x, y), 0); }
+
+// Painted / photographed facade from the atlas (see kit/facadeAtlas.ts for the table).
+vec3 texturedFacade(vec3 wall, float px, vec2 dU, vec2 dH) {
+  float u = vFacadePos.x;
+  float h = vFacadePos.y;
+  int b = int(vFacade.z - 10.0 + 0.5);
+  vec4 b0 = facadeTable(b * 2, 1);
+  vec4 b1 = facadeTable(b * 2 + 1, 1);
+  vec2 front = b0.zw;
+  vec2 left = vec2(-front.y, front.x);
+  vec2 n = normalize(vFacadeN);
+  float group = dot(n, front) > 0.7 ? 0.0 : (dot(n, left) > 0.7 ? 1.0 : 2.0);
+  float sgn = group < 0.5 ? b1.y : (group < 1.5 ? b1.w : 1.0);
+  float org = group < 0.5 ? b1.x : (group < 1.5 ? b1.z : 0.0);
+  float lu = (u - org) * sgn; // metres from the wall's left end, seen from outside
+  int first = int(b0.x + 0.5);
+  int count = int(b0.y + 0.5);
+  for (int i = 0; i < 64; i++) {
+    if (i >= count) break;
+    int s = first + i;
+    vec4 opt = facadeTable(s * 3 + 2, 0);
+    if (abs(opt.y - group) > 0.5) continue;
+    vec4 geo = facadeTable(s * 3 + 1, 0); // y0, y1, width, tile height
+    if (h < geo.x || h > geo.y) continue;
+    vec4 rect = facadeTable(s * 3, 0);
+    vec2 size = rect.zw - rect.xy;
+    float su;
+    float sv;
+    float dv;
+    if (geo.w > 0.0) {
+      su = fract(lu / geo.z);
+      sv = fract((h - geo.x) / geo.w);
+      dv = 1.0 / geo.w;
+    } else {
+      su = clamp(lu / geo.z, 0.0, 1.0);
+      sv = clamp((h - geo.x) / max(geo.y - geo.x, 0.01), 0.0, 1.0);
+      dv = 1.0 / max(geo.y - geo.x, 0.01);
+    }
+    float du = sgn / geo.z;
+    // Atlas v runs down the image: the tile's bottom edge is rect.w.
+    vec2 uv = vec2(rect.x + su * size.x, rect.w - sv * size.y);
+    vec2 gx = vec2(dU.x * du * size.x, -dH.x * dv * size.y);
+    vec2 gy = vec2(dU.y * du * size.x, -dH.y * dv * size.y);
+    vec3 tex = textureGrad(uFacadeAtlas, uv, gx, gy).rgb;
+    if (opt.x > 0.5) {
+      // Procedural windows / slabs / grime on top of the textured wall, faded with distance.
+      vec3 detailed = facadeColour(tex, px, 0.0);
+      return mix(detailed, tex * 0.8, smoothstep(0.18, 0.6, px));
+    }
+    return tex * mix(0.82, 1.0, smoothstep(0.0, 0.9, h)); // grime at the foot
+  }
+  return facadeColour(wall, px, 0.0);
+}
+#endif
+
 vec3 facadeShade(vec3 wall) {
-  float px = max(length(vec2(dFdx(vFacadePos.y), dFdy(vFacadePos.y))),
-                 length(vec2(dFdx(vFacadePos.x), dFdy(vFacadePos.x))));
-  vec3 detailed = facadeColour(wall, px);
+  vec2 dU = vec2(dFdx(vFacadePos.x), dFdy(vFacadePos.x));
+  vec2 dH = vec2(dFdx(vFacadePos.y), dFdy(vFacadePos.y));
+  float px = max(length(dH), length(dU));
+#ifdef FACADE_ATLAS
+  if (vFacade.z > 9.5) {
+    if (vFacadePos.z > 0.5) return facadeColour(wall, px, 0.0); // roof
+    return texturedFacade(wall, px, dU, dH);
+  }
+#endif
+  vec3 detailed = facadeColour(wall, px, vFacade.z);
   if (vFacadePos.z > 0.5 || vFacade.z > 3.5) return detailed;
   float kind = vFacade.z;
   vec3 average = kind > 1.5 && kind < 2.5
@@ -137,9 +213,14 @@ vec3 facadeShade(vec3 wall) {
 }
 `;
 
-export function createFacadeMaterial(): THREE.MeshLambertMaterial {
+export function createFacadeMaterial(atlas?: FacadeAtlas | null): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (atlas) material.defines = { FACADE_ATLAS: '' };
   material.onBeforeCompile = (shader) => {
+    if (atlas) {
+      shader.uniforms.uFacadeAtlas = { value: atlas.texture };
+      shader.uniforms.uFacadeTable = { value: atlas.table };
+    }
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_DECLS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_MAIN}`);
@@ -150,6 +231,6 @@ export function createFacadeMaterial(): THREE.MeshLambertMaterial {
         '#include <color_fragment>\ndiffuseColor.rgb = facadeShade(diffuseColor.rgb);',
       );
   };
-  material.customProgramCacheKey = () => 'itahari-facade-v3';
+  material.customProgramCacheKey = () => (atlas ? 'itahari-facade-v4-atlas' : 'itahari-facade-v4');
   return material;
 }

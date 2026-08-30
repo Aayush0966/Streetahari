@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TEXTURED_CODE, type FacadeAtlas } from '../kit/facadeAtlas';
 import { ARCHETYPE_CODE, createFacadeMaterial } from '../kit/facadeMaterial';
 import { paintFor } from '../kit/palette';
 import type { BuildingRecord, Ring } from './phase0';
@@ -82,12 +83,18 @@ function setFacadeAttributes(
   geo.setAttribute('aWallU', new THREE.BufferAttribute(w, 1));
 }
 
-export function buildingGeometry(b: BuildingRecord): THREE.BufferGeometry[] {
+export function buildingGeometry(
+  b: BuildingRecord,
+  texturedIndex?: number,
+): THREE.BufferGeometry[] {
   const paint = paintFor(b.seed);
   wallColour.set(b.paint ?? paint.wall);
   roofColour.set(paint.roof);
   if (b.roof === 'pyramid') roofColour.copy(wallColour).multiplyScalar(0.92);
-  const kind = ARCHETYPE_CODE[b.a ?? 'house'] ?? ARCHETYPE_CODE.house;
+  const kind =
+    texturedIndex !== undefined
+      ? TEXTURED_CODE + texturedIndex
+      : (ARCHETYPE_CODE[b.a ?? 'house'] ?? ARCHETYPE_CODE.house);
   const facade: [number, number, number, number] = [
     b.h,
     FLOOR_HEIGHT,
@@ -119,14 +126,17 @@ export function buildingGeometry(b: BuildingRecord): THREE.BufferGeometry[] {
   return out;
 }
 
-export function buildBuildingsMesh(buildings: BuildingRecord[]): THREE.Mesh {
-  const parts = buildings.flatMap(buildingGeometry);
+export function buildBuildingsMesh(
+  buildings: BuildingRecord[],
+  atlas?: FacadeAtlas | null,
+): THREE.Mesh {
+  const parts = buildings.flatMap((b) => buildingGeometry(b, atlas?.index.get(b.id)));
   const merged = mergeGeometries(parts, false);
   parts.forEach((g) => g.dispose());
   if (!merged) throw new Error('could not merge building geometry');
   merged.computeBoundingSphere();
 
-  const mesh = new THREE.Mesh(merged, createFacadeMaterial());
+  const mesh = new THREE.Mesh(merged, createFacadeMaterial(atlas));
   mesh.name = 'buildings';
   mesh.castShadow = true;
   mesh.receiveShadow = true;
