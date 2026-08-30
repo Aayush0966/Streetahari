@@ -117,6 +117,25 @@ editing it, re-run `05_classify.py` and `export_phase0.py`.
   monument, built from street-level reference images (`client/src/kit/chowkMonument.ts`).
 - **Budget check** (Phase 0 area, desktop, shadows on): ~73 draw calls, ~350k triangles.
 
+### Facade textures
+
+Named buildings can carry their own facade from one atlas
+(`client/public/textures/facades.webp`, 2048², ~84 KB) and its map (`facades.json`), built by:
+
+```bash
+cd pipeline && uv run --group facades python facades/build_atlas.py
+```
+
+`pipeline/facades/facades.yaml` lists, per landmark id, how its front, left and other walls
+are made of tiles: one-off facades that stretch to fit, or tiles that repeat with the
+procedural windows drawn on top (`overlay`). The shader picks the wall group from each
+wall's normal, so there is no extra geometry or draw call. Buildings without a set stay
+procedural, and the site works without the atlas.
+
+Tiles come from `facades/paint.py` (drawn in metres from measured reference images) or from
+your own photos via `photo:` + four corners (`facades/photo.py` straightens them). Street
+View and other copyrighted captures are reference only: never put their pixels in the atlas.
+
 ### Client controls
 
 - **Fly over** (default): drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom.

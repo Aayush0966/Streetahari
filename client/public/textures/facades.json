@@ -1,0 +1,287 @@
+{
+ "version": 1,
+ "atlas": "facades.webp",
+ "size": 2048,
+ "note": "Painted from measured references; see pipeline/facades/facades.yaml.",
+ "sets": {
+  "central_plaza": {
+   "front": [
+    -0.2924,
+    0.9563
+   ],
+   "walls": {
+    "front": {
+     "fit": true,
+     "sections": [
+      {
+       "uv": [
+        0.5,
+        0.257812,
+        0.988281,
+        0.347656
+       ],
+       "h": 4.6,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      },
+      {
+       "uv": [
+        0.003906,
+        0.257812,
+        0.492188,
+        0.421875
+       ],
+       "h": 8.4,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      },
+      {
+       "uv": [
+        0.003906,
+        0.505859,
+        0.492188,
+        0.574219
+       ],
+       "h": 3.5,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      },
+      {
+       "uv": [
+        0.501953,
+        0.003906,
+        0.990234,
+        0.208984
+       ],
+       "h": 10.5,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      },
+      {
+       "uv": [
+        0.5,
+        0.505859,
+        0.988281,
+        0.574219
+       ],
+       "h": 3.5,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      },
+      {
+       "uv": [
+        0.214844,
+        0.582031,
+        0.703125,
+        0.640625
+       ],
+       "h": 3.0,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      }
+     ]
+    },
+    "left": {
+     "fit": false,
+     "sections": [
+      {
+       "uv": [
+        0.003906,
+        0.582031,
+        0.121094,
+        0.650391
+       ],
+       "h": null,
+       "anchor": "bottom",
+       "fill": true,
+       "tile_w": 6.0,
+       "tile_h": 3.5,
+       "overlay": true
+      },
+      {
+       "uv": [
+        0.003906,
+        0.429688,
+        0.511719,
+        0.498047
+       ],
+       "h": 3.5,
+       "anchor": "top",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      }
+     ]
+    },
+    "other": {
+     "fit": false,
+     "sections": [
+      {
+       "uv": [
+        0.003906,
+        0.582031,
+        0.121094,
+        0.650391
+       ],
+       "h": null,
+       "anchor": "bottom",
+       "fill": true,
+       "tile_w": 6.0,
+       "tile_h": 3.5,
+       "overlay": true
+      }
+     ]
+    }
+   }
+  },
+  "hotel_swagat": {
+   "front": [
+    -0.2588,
+    0.9659
+   ],
+   "walls": {
+    "front": {
+     "fit": true,
+     "sections": [
+      {
+       "uv": [
+        0.003906,
+        0.003906,
+        0.210938,
+        0.25
+       ],
+       "h": 12.6,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      }
+     ]
+    },
+    "left": {
+     "fit": false,
+     "sections": [
+      {
+       "uv": [
+        0.710938,
+        0.582031,
+        0.789062,
+        0.640625
+       ],
+       "h": null,
+       "anchor": "bottom",
+       "fill": true,
+       "tile_w": 4.0,
+       "tile_h": 3.0,
+       "overlay": true
+      }
+     ]
+    },
+    "other": {
+     "fit": false,
+     "sections": [
+      {
+       "uv": [
+        0.710938,
+        0.582031,
+        0.789062,
+        0.640625
+       ],
+       "h": null,
+       "anchor": "bottom",
+       "fill": true,
+       "tile_w": 4.0,
+       "tile_h": 3.0,
+       "overlay": true
+      }
+     ]
+    }
+   }
+  },
+  "kids_house": {
+   "front": [
+    -0.0872,
+    0.9962
+   ],
+   "walls": {
+    "front": {
+     "fit": true,
+     "sections": [
+      {
+       "uv": [
+        0.21875,
+        0.003906,
+        0.494141,
+        0.248047
+       ],
+       "h": 12.5,
+       "anchor": "bottom",
+       "fill": false,
+       "tile_w": null,
+       "tile_h": null,
+       "overlay": false
+      }
+     ]
+    },
+    "left": {
+     "fit": false,
+     "sections": [
+      {
+       "uv": [
+        0.128906,
+        0.582031,
+        0.207031,
+        0.650391
+       ],
+       "h": null,
+       "anchor": "bottom",
+       "fill": true,
+       "tile_w": 4.0,
+       "tile_h": 3.5,
+       "overlay": true
+      }
+     ]
+    },
+    "other": {
+     "fit": false,
+     "sections": [
+      {
+       "uv": [
+        0.128906,
+        0.582031,
+        0.207031,
+        0.650391
+       ],
+       "h": null,
+       "anchor": "bottom",
+       "fill": true,
+       "tile_w": 4.0,
+       "tile_h": 3.5,
+       "overlay": true
+      }
+     ]
+    }
+   }
+  }
+ }
+}

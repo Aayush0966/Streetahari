@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
+import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildRoofProps } from '../kit/roofProps';
 import { buildSky, HORIZON } from './sky';
 import { buildAreas } from './areas';
@@ -68,6 +69,7 @@ export class World {
   private landmarks = new Map<string, LandmarkRecord>();
   private flight: Flight | null = null;
   private lang: LabelLang = 'ne';
+  private facadeAtlas: FacadeAtlas | null = null;
 
   constructor(
     private readonly container: HTMLElement,
@@ -246,12 +248,32 @@ export class World {
   private async loadCity() {
     this.callbacks.onStatus?.({ state: 'loading' });
     try {
-      const data = await loadPhase0(undefined, this.abort.signal);
+      const [data, facadeDoc] = await Promise.all([
+        loadPhase0(undefined, this.abort.signal),
+        loadFacadeDoc(),
+      ]);
       if (this.abort.signal.aborted) return;
+      // Facade textures are optional: without them every building stays procedural.
+      const atlas = facadeDoc
+        ? await createFacadeAtlas(
+            facadeDoc,
+            data.buildings,
+            this.renderer.capabilities.getMaxAnisotropy(),
+          ).catch((err: unknown) => {
+            console.warn('facade atlas not loaded; procedural facades only', err);
+            return null;
+          })
+        : null;
+      if (this.abort.signal.aborted) {
+        atlas?.texture.dispose();
+        atlas?.table.dispose();
+        return;
+      }
+      this.facadeAtlas = atlas;
       this.scene.add(
         buildRoadsMesh(data.roads),
         ...buildAreas(data.areas),
-        buildBuildingsMesh(data.buildings),
+        buildBuildingsMesh(data.buildings, atlas),
         buildRoofProps(data.buildings),
       );
       this.disposeObject(this.placeholder);
@@ -336,6 +358,8 @@ export class World {
     this.walk.dispose();
     this.labels.dispose();
     this.disposeObject(this.scene);
+    this.facadeAtlas?.texture.dispose();
+    this.facadeAtlas?.table.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
