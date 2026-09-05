@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildRoofProps } from '../kit/roofProps';
@@ -69,6 +70,9 @@ export class World {
   private landmarks = new Map<string, LandmarkRecord>();
   private flight: Flight | null = null;
   private lang: LabelLang = 'ne';
+  private plazaTexture: THREE.Texture | null = null;
+  private plazaView: { target: THREE.Vector3; orbit: THREE.Vector3; street: THREE.Vector3 } | null =
+    null;
   private facadeAtlas: FacadeAtlas | null = null;
 
   constructor(
@@ -124,9 +128,11 @@ export class World {
   flyTo(id: string) {
     const lm = this.landmarks.get(id);
     if (!lm) return;
-    const target = new THREE.Vector3(lm.x, 0, lm.z);
+    const plaza = id === 'central_plaza' ? this.plazaView : null;
+    const target = plaza?.target ?? new THREE.Vector3(lm.x, 0, lm.z);
     if (this.mode === 'walk') {
-      this.walk.enable(lm.x, lm.z + 25, target);
+      if (plaza) this.walk.enable(plaza.street.x, plaza.street.z, target, target.y);
+      else this.walk.enable(lm.x, lm.z + 25, target);
       return;
     }
     // Keep the current viewing direction, at a distance that fits the landmark.
@@ -134,10 +140,12 @@ export class World {
     if (dir.lengthSq() < 1) dir.set(1, 0, 1);
     dir.normalize();
     const dist = Math.max(70, lm.top * 4);
-    const toPos = target
-      .clone()
-      .addScaledVector(dir, dist)
-      .setY(Math.max(45, dist * 0.7));
+    const toPos =
+      plaza?.orbit ??
+      target
+        .clone()
+        .addScaledVector(dir, dist)
+        .setY(Math.max(45, dist * 0.7));
     if (prefersReducedMotion()) {
       this.orbit.target.copy(target);
       this.camera.position.copy(toPos);
@@ -163,7 +171,10 @@ export class World {
       // Stand where the orbit view was looking, facing the same way.
       this.orbit.enabled = false;
       const { x, z } = this.orbit.target;
-      if (Math.hypot(x, z) < 20) {
+      const plaza = this.plazaView;
+      if (plaza && this.orbit.target.distanceTo(plaza.target) < 1) {
+        this.walk.enable(plaza.street.x, plaza.street.z, plaza.target, plaza.target.y);
+      } else if (Math.hypot(x, z) < 20) {
         this.walk.enable(WALK_START.x, WALK_START.z, new THREE.Vector3(0, 0, 0));
       } else {
         this.walk.enable(x, z, new THREE.Vector3(x + forward.x, 0, z + forward.z));
@@ -254,27 +265,55 @@ export class World {
       ]);
       if (this.abort.signal.aborted) return;
       // Facade textures are optional: without them every building stays procedural.
-      const atlas = facadeDoc
-        ? await createFacadeAtlas(
-            facadeDoc,
-            data.buildings,
-            this.renderer.capabilities.getMaxAnisotropy(),
-          ).catch((err: unknown) => {
-            console.warn('facade atlas not loaded; procedural facades only', err);
-            return null;
-          })
-        : null;
+      const plazaSet = facadeDoc?.sets.central_plaza;
+      const footprint = plazaFootprint(
+        data.buildings.filter((b) => b.lm === 'central_plaza'),
+        plazaSet?.front ?? [-0.2924, 0.9563],
+      );
+      const [detail, atlas] = await Promise.all([
+        footprint
+          ? loadPlazaDetails(this.renderer.capabilities.getMaxAnisotropy()).catch(
+              (err: unknown) => {
+                console.warn('QFX detail sheet failed to load', err);
+                return null;
+              },
+            )
+          : null,
+        facadeDoc
+          ? createFacadeAtlas(
+              facadeDoc,
+              data.buildings,
+              this.renderer.capabilities.getMaxAnisotropy(),
+            ).catch((err: unknown) => {
+              console.warn('facade atlas not loaded; procedural facades only', err);
+              return null;
+            })
+          : null,
+      ]);
       if (this.abort.signal.aborted) {
+        detail?.dispose();
         atlas?.texture.dispose();
         atlas?.table.dispose();
         return;
       }
       this.facadeAtlas = atlas;
+      this.plazaTexture = detail;
+      let ordinaryBuildings = data.buildings;
+      if (footprint && detail) {
+        const plaza = buildCentralPlaza(footprint, detail, atlas?.texture, plazaSet);
+        this.scene.add(plaza);
+        ordinaryBuildings = data.buildings.filter((b) => b.lm !== 'central_plaza');
+        this.plazaView = {
+          target: plaza.localToWorld(new THREE.Vector3(12.5, 16, 0)),
+          street: plaza.localToWorld(new THREE.Vector3(16, 0, 40)),
+          orbit: plaza.localToWorld(new THREE.Vector3(39, 25, 46)),
+        };
+      }
       this.scene.add(
         buildRoadsMesh(data.roads),
         ...buildAreas(data.areas),
-        buildBuildingsMesh(data.buildings, atlas),
-        buildRoofProps(data.buildings),
+        buildBuildingsMesh(ordinaryBuildings, atlas),
+        buildRoofProps(ordinaryBuildings),
       );
       this.disposeObject(this.placeholder);
       for (const lm of data.landmarks) {
@@ -289,6 +328,11 @@ export class World {
       }
       this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
       this.labels.set(data.landmarks, this.lang);
+      if (this.plazaView && new URLSearchParams(location.search).get('place') === 'central_plaza') {
+        this.camera.position.copy(this.plazaView.orbit);
+        this.orbit.target.copy(this.plazaView.target);
+        this.orbit.update();
+      }
       this.callbacks.onStatus?.({
         state: 'ready',
         buildings: data.buildings.length,
@@ -358,6 +402,7 @@ export class World {
     this.walk.dispose();
     this.labels.dispose();
     this.disposeObject(this.scene);
+    this.plazaTexture?.dispose();
     this.facadeAtlas?.texture.dispose();
     this.facadeAtlas?.table.dispose();
     this.renderer.dispose();

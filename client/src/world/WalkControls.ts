@@ -38,10 +38,10 @@ export class WalkControls {
   }
 
   /** Stand at (x, z) facing `towards`. */
-  enable(x: number, z: number, towards: THREE.Vector3) {
+  enable(x: number, z: number, towards: THREE.Vector3, lookHeight = EYE_HEIGHT) {
     this.enabled = true;
     this.camera.position.set(x, EYE_HEIGHT, z);
-    this.camera.lookAt(towards.x, EYE_HEIGHT, towards.z);
+    this.camera.lookAt(towards.x, lookHeight, towards.z);
   }
 
   disable() {
