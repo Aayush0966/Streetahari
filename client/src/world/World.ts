@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
+import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
 import { buildSky, HORIZON } from './sky';
 import { buildAreas } from './areas';
@@ -73,6 +74,8 @@ export class World {
   private plazaTexture: THREE.Texture | null = null;
   private plazaView: { target: THREE.Vector3; orbit: THREE.Vector3; street: THREE.Vector3 } | null =
     null;
+  private streetRowTexture: THREE.Texture | null = null;
+  private readonly rowTarget = new THREE.Vector3(86, 9, 2);
   private facadeAtlas: FacadeAtlas | null = null;
 
   constructor(
@@ -174,6 +177,8 @@ export class World {
       const plaza = this.plazaView;
       if (plaza && this.orbit.target.distanceTo(plaza.target) < 1) {
         this.walk.enable(plaza.street.x, plaza.street.z, plaza.target, plaza.target.y);
+      } else if (plaza && this.orbit.target.distanceTo(this.rowTarget) < 1) {
+        this.walk.enable(plaza.street.x, plaza.street.z, this.rowTarget, this.rowTarget.y);
       } else if (Math.hypot(x, z) < 20) {
         this.walk.enable(WALK_START.x, WALK_START.z, new THREE.Vector3(0, 0, 0));
       } else {
@@ -270,39 +275,47 @@ export class World {
         data.buildings.filter((b) => b.lm === 'central_plaza'),
         plazaSet?.front ?? [-0.2924, 0.9563],
       );
-      const [detail, atlas] = await Promise.all([
+      const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const [detail, atlas, streetRow] = await Promise.all([
         footprint
-          ? loadPlazaDetails(this.renderer.capabilities.getMaxAnisotropy()).catch(
-              (err: unknown) => {
-                console.warn('QFX detail sheet failed to load', err);
-                return null;
-              },
-            )
+          ? loadPlazaDetails(anisotropy).catch((err: unknown) => {
+              console.warn('QFX detail sheet failed to load', err);
+              return null;
+            })
           : null,
         facadeDoc
-          ? createFacadeAtlas(
-              facadeDoc,
-              data.buildings,
-              this.renderer.capabilities.getMaxAnisotropy(),
-            ).catch((err: unknown) => {
+          ? createFacadeAtlas(facadeDoc, data.buildings, anisotropy).catch((err: unknown) => {
               console.warn('facade atlas not loaded; procedural facades only', err);
+              return null;
+            })
+          : null,
+        footprint
+          ? loadStreetRow(anisotropy).catch((err: unknown) => {
+              console.warn('QFX row detail sheet failed to load', err);
               return null;
             })
           : null,
       ]);
       if (this.abort.signal.aborted) {
         detail?.dispose();
+        streetRow?.dispose();
         atlas?.texture.dispose();
         atlas?.table.dispose();
         return;
       }
       this.facadeAtlas = atlas;
       this.plazaTexture = detail;
+      this.streetRowTexture = streetRow;
       let ordinaryBuildings = data.buildings;
       if (footprint && detail) {
         const plaza = buildCentralPlaza(footprint, detail, atlas?.texture, plazaSet);
         this.scene.add(plaza);
         ordinaryBuildings = data.buildings.filter((b) => b.lm !== 'central_plaza');
+        if (streetRow) {
+          const row = buildQfxStreetRow(ordinaryBuildings, footprint, streetRow);
+          this.scene.add(row.group);
+          ordinaryBuildings = ordinaryBuildings.filter((b) => !row.replaced.has(b.id));
+        }
         this.plazaView = {
           target: plaza.localToWorld(new THREE.Vector3(12.5, 16, 0)),
           street: plaza.localToWorld(new THREE.Vector3(16, 0, 40)),
@@ -328,7 +341,12 @@ export class World {
       }
       this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
       this.labels.set(data.landmarks, this.lang);
-      if (this.plazaView && new URLSearchParams(location.search).get('place') === 'central_plaza') {
+      const place = new URLSearchParams(location.search).get('place');
+      if (this.plazaView && streetRow && place === 'qfx_row') {
+        this.camera.position.set(105, 41, 108);
+        this.orbit.target.copy(this.rowTarget);
+        this.orbit.update();
+      } else if (this.plazaView && place === 'central_plaza') {
         this.camera.position.copy(this.plazaView.orbit);
         this.orbit.target.copy(this.plazaView.target);
         this.orbit.update();
@@ -403,6 +421,7 @@ export class World {
     this.labels.dispose();
     this.disposeObject(this.scene);
     this.plazaTexture?.dispose();
+    this.streetRowTexture?.dispose();
     this.facadeAtlas?.texture.dispose();
     this.facadeAtlas?.table.dispose();
     this.renderer.dispose();
