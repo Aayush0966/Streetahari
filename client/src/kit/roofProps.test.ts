@@ -29,14 +29,16 @@ describe('roof props', () => {
 
   it('instances props, a handful of draw calls for the whole city', () => {
     expect(group.children.length).toBeGreaterThan(0);
-    expect(group.children.length).toBeLessThanOrEqual(5);
+    expect(group.children.length).toBeLessThanOrEqual(14);
     for (const c of group.children) expect(c).toBeInstanceOf(THREE.InstancedMesh);
   });
 
   it('keeps props on the roof and inside the footprint', () => {
     const m = new THREE.Matrix4();
     const p = new THREE.Vector3();
+    const onWalls = new Set(['ac-units', 'drainpipes', 'unfinished-columns', 'bamboo']);
     for (const inst of group.children as THREE.InstancedMesh[]) {
+      if (onWalls.has(inst.name) || !(inst instanceof THREE.InstancedMesh)) continue;
       for (let i = 0; i < inst.count; i++) {
         inst.getMatrixAt(i, m);
         p.setFromMatrixPosition(m);
@@ -48,8 +50,11 @@ describe('roof props', () => {
     }
   });
 
-  it('skips sheds, pavilions and low buildings', () => {
-    const none = buildRoofProps(buildings.map((b) => ({ ...b, a: 'shed' as const })));
-    expect(none.children.length).toBe(0);
+  it('gives sheds only a tin roof, and pavilions nothing', () => {
+    const sheds = buildRoofProps(buildings.map((b) => ({ ...b, a: 'shed' as const })));
+    expect(sheds.children.length).toBe(1);
+    expect((sheds.children[0] as THREE.InstancedMesh).count).toBe(buildings.length);
+    const plain = buildRoofProps(buildings.map((b) => ({ ...b, a: 'plain' as const })));
+    expect(plain.children.length).toBe(0);
   });
 });

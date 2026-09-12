@@ -144,14 +144,65 @@ class Facade:
         self.rect(x0, y0, x1, y1, bg)
         self.text(x0 + 0.1, y0 + 0.05, x1 - 0.1, y1 - 0.05, s, fg, font)
 
-    def finish(self, grain: float = 5.0, streaks: float = 0.06, seed: int = 0) -> Image.Image:
-        """Concrete grain, faint rain streaks and a little softening."""
+    def finish(
+        self,
+        grain: float = 5.0,
+        streaks: float = 0.06,
+        seed: int = 0,
+        weather: float = 1.0,
+        base_grime: bool = True,
+    ) -> Image.Image:
+        """Weather a painted tile so it reads as a real, monsoon-worn wall.
+
+        Concrete grain; blotchy, sun-faded paint; rain streaks running down from the top
+        edge and from random sills; rising damp and splash grime at the foot (ground-floor
+        tiles only, `base_grime`); and a few hairline cracks. `weather` scales it all.
+        Painted tiles only: a real photo tile already carries its own weathering.
+        """
         rng = np.random.default_rng(seed)
         a = np.asarray(self.img, dtype=np.float32)
+        h, w = a.shape[:2]
+        ppm = self.ppm
+        lum = np.ones((h, w), np.float32)
+
+        # Blotchy, faded paint: a few octaves of smooth noise, 2-6 m blobs.
+        for cell, amp in ((6.0, 0.07), (2.0, 0.05), (0.6, 0.03)):
+            gh, gw = max(2, int(h / (cell * ppm)) + 2), max(2, int(w / (cell * ppm)) + 2)
+            small = Image.fromarray((rng.random((gh, gw)) * 255).astype(np.uint8), "L")
+            big = np.asarray(small.resize((w, h), Image.Resampling.BICUBIC), np.float32) / 255
+            lum *= 1.0 + (big - 0.5) * 2 * amp * weather
+
+        # Rain streaks: from the top edge, and from random "sills" lower down.
+        n = int(w * streaks * 0.25)
+        for _ in range(n):
+            x = int(rng.integers(0, w))
+            sw = int(rng.integers(1, max(2, int(0.12 * ppm))))
+            top = 0 if rng.random() < 0.6 else int(rng.integers(0, h))
+            length = int(rng.uniform(0.15, 0.7) * h)
+            depth = rng.uniform(0.06, 0.2) * weather
+            ramp = np.linspace(1.0, 0.0, max(1, min(length, h - top)))
+            lum[top : top + len(ramp), x : x + sw] *= (1.0 - depth * ramp)[:, None]
+
+        # Rising damp + splash grime in the bottom ~0.9 m of ground-floor tiles.
+        if base_grime:
+            band = int(0.9 * ppm)
+            ys = np.arange(h)[:, None]
+            edge = band * (0.7 + 0.5 * rng.random(w))[None, :]
+            damp = np.clip(1.0 - (h - 1 - ys) / edge, 0, 1)
+            lum *= 1.0 - 0.28 * damp * weather
+
+        # Hairline cracks: short random walks.
+        for _ in range(int(w * h / (ppm * ppm) / 18 * weather)):
+            x, y = float(rng.integers(0, w)), float(rng.integers(0, h))
+            ang = rng.uniform(0, np.pi)
+            for _ in range(int(rng.integers(int(0.4 * ppm), int(1.5 * ppm)))):
+                ang += rng.normal(0, 0.35)
+                x, y = x + np.cos(ang), y + np.sin(ang)
+                if 0 <= x < w and 0 <= y < h:
+                    lum[int(y), int(x)] *= 0.72
+
+        a *= lum[:, :, None]
         a += rng.normal(0, grain, a.shape[:2])[:, :, None]
-        cols = rng.random(a.shape[1]) < streaks
-        streak = np.where(cols[None, :], np.linspace(-10, 0, a.shape[0])[:, None] * 0.6, 0.0)
-        a += streak[:, :, None]
         img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGB")
         return img.filter(ImageFilter.SMOOTH)
 
@@ -209,7 +260,7 @@ def cp_podium(ppm: float) -> Image.Image:
     f.rect(10.4, 3.6, 14.6, 5.4, "#F2EFE8")
     f.text(10.6, 4.3, 14.4, 5.3, "CAN", "#C0392B", LATIN_SERIF)
     f.sign(10.0, 2.6, 15.0, 3.55, "CANADA", "#D32F3C", "#FFFFFF")
-    return f.finish(seed=2)
+    return f.finish(seed=2, base_grime=False)
 
 
 def cp_qfx(ppm: float) -> Image.Image:
@@ -223,7 +274,7 @@ def cp_qfx(ppm: float) -> Image.Image:
     f.text(0.5, 1.35, 3.6, 2.85, "QFX", "#F4F4F4", LATIN_BOLD)
     f.rect(0.55, 1.45, 1.05, 2.75, "#E03A2F")  # red accent on the Q
     f.text(3.4, 1.3, 5.2, 1.9, "cinemas", "#D8D8D8", LATIN)
-    return f.finish(seed=3)
+    return f.finish(seed=3, base_grime=False)
 
 
 def cp_upper(ppm: float) -> Image.Image:
@@ -246,7 +297,7 @@ def cp_upper(ppm: float) -> Image.Image:
     for j in range(5):
         f.rect(13.4, 2.4 + j * 1.3, 16.0, 2.43 + j * 1.3, "#8E9298")
     f.glass(16.4, 2.4, 24.0, 9.0, tint="#1B232B", sky="#46535F", mullions=1.9)
-    return f.finish(seed=4)
+    return f.finish(seed=4, base_grime=False)
 
 
 def cp_top(ppm: float) -> Image.Image:
@@ -255,7 +306,7 @@ def cp_top(ppm: float) -> Image.Image:
     for i in range(6):
         x = 1.2 + i * 4.0
         f.window(x, 0.9, x + 1.8, 2.3, frame="#B5BDC6", tint="#20272F", sky="#495564")
-    return f.finish(seed=5)
+    return f.finish(seed=5, base_grime=False)
 
 
 def cp_pergola(ppm: float) -> Image.Image:
@@ -265,20 +316,20 @@ def cp_pergola(ppm: float) -> Image.Image:
     for i in range(9):
         x = 0.2 + i * 3.05
         f.rect(x, 0, x + 0.45, 3.0, "#B2B5BA")  # posts
-    return f.finish(seed=6)
+    return f.finish(seed=6, base_grime=False)
 
 
 def cp_side(ppm: float) -> Image.Image:
     f = Facade(6.0, 3.5, ppm, "#7D8DA2")  # blue-grey painted side wall
     f.rect(0, 0, 6.0, 0.25, "#6E7D91")
-    return f.finish(grain=4, seed=7)
+    return f.finish(grain=4, seed=7, weather=0.5, base_grime=False)
 
 
 def cp_side_letters(ppm: float) -> Image.Image:
     f = Facade(26.0, 3.5, ppm, "#7D8DA2")
     f.rect(0, 0, 26, 0.25, "#6E7D91")
     f.text(1.0, 1.0, 25.0, 3.2, "HOTEL VERANDAH", "#F1F2F3", LATIN_BOLD)
-    return f.finish(grain=4, seed=8)
+    return f.finish(grain=4, seed=8, base_grime=False)
 
 
 # --- Hotel Swagat ---------------------------------------------------------------------
@@ -310,7 +361,7 @@ def swagat_front(ppm: float) -> Image.Image:
 def swagat_side(ppm: float) -> Image.Image:
     f = Facade(4.0, 3.0, ppm, SW_PEACH)
     f.rect(0, 0, 4.0, 0.2, "#C9976C")
-    return f.finish(grain=4, seed=12)
+    return f.finish(grain=4, seed=12, weather=0.5, base_grime=False)
 
 
 # --- Kids House / Baral News & Book Center -------------------------------------------
@@ -356,7 +407,7 @@ def kids_house_front(ppm: float) -> Image.Image:
 def kids_house_side(ppm: float) -> Image.Image:
     f = Facade(4.0, 3.5, ppm, KH_ORANGE)
     f.rect(0, 0, 4.0, 0.25, "#C9733B")
-    return f.finish(grain=4, seed=22)
+    return f.finish(grain=4, seed=22, weather=0.5, base_grime=False)
 
 
 PAINTERS: dict[str, Callable[[float], Image.Image]] = {

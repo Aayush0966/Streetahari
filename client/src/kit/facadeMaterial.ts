@@ -56,6 +56,27 @@ vec3 signColour(float r) {
   return vec3(0.92, 0.91, 0.88);
 }
 
+float fNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 w = f * f * (3.0 - 2.0 * f);
+  return mix(mix(fHash(i), fHash(i + vec2(1, 0)), w.x), mix(fHash(i + vec2(0, 1)), fHash(i + vec2(1, 1)), w.x), w.y);
+}
+
+// Monsoon weathering on painted walls: blotchy faded paint, rain streaks from the roof
+// edge, rising damp at the foot. Fine streaks fade out with distance (px = metres/pixel).
+vec3 weather(vec3 c, float u, float h, float H, float seed, float px) {
+  float fine = 1.0 - smoothstep(0.08, 0.35, px);
+  c *= 0.9 + 0.16 * fNoise(vec2(u, h) * 0.3 + seed * 31.0);   // blotches, ~3 m
+  c *= 0.96 + 0.06 * fNoise(vec2(u, h) * 1.4 + seed * 7.0);   // smaller stains
+  float col = floor(u / 0.45);
+  float len = H * (0.12 + 0.55 * fHash(vec2(col + 3.0, seed * 5.0)));
+  float streak = step(0.58, fHash(vec2(col, seed * 17.0))) * (1.0 - smoothstep(0.0, len, H - h));
+  c *= 1.0 - 0.2 * streak * mix(0.5, 1.0, fine);
+  float dampTop = 0.9 + 0.7 * fNoise(vec2(u * 0.6, seed * 3.0));
+  c *= 1.0 - 0.2 * (1.0 - smoothstep(0.1, dampTop, h));      // rising damp
+  return c;
+}
+
 vec3 facadeColour(vec3 wall, float px, float kind) {
   float u = vFacadePos.x;
   float h = vFacadePos.y;
@@ -70,6 +91,7 @@ vec3 facadeColour(vec3 wall, float px, float kind) {
   }
   if (kind > 3.5) return wall;
 
+  wall = weather(wall, u, h, H, seed, px);
   vec3 col = wall * mix(0.8, 1.0, smoothstep(0.0, 0.9, h)); // grime at the foot
   bool parapet = h > H - 1.0 && H > 4.0;
   float fl = floor(h / fh);
@@ -89,6 +111,7 @@ vec3 facadeColour(vec3 wall, float px, float kind) {
   }
 
   if (fy < 0.06 && fl > 0.0 && !parapet) return wall * 0.84; // floor slab band
+  if (fy > 0.92 && !parapet) col *= 0.86; // shade under the slab / balcony above
   if (parapet) return h > H - 0.12 ? wall * 0.9 : col;
 
   if (kind > 1.5) {
@@ -121,6 +144,11 @@ vec3 facadeColour(vec3 wall, float px, float kind) {
   if (!blank && fy > 0.3 && fy < 0.8 && bx > 0.24 && bx < 0.76) {
     bool edge = fy < 0.33 || fy > 0.77 || bx < 0.27 || bx > 0.73;
     return edge ? frame : glass * (r > 0.85 ? 0.7 : 1.0);
+  }
+  // Drips from the sill under each window.
+  if (!blank && fy > 0.06 && fy < 0.3 && bx > 0.3 && bx < 0.7) {
+    float drip = step(0.5, fHash(vec2(floor(u / 0.18), fl + seed)));
+    col *= 1.0 - 0.12 * drip * (fy - 0.06) / 0.24 * (1.0 - smoothstep(0.05, 0.2, px));
   }
   // Grille balconies on some bays: a darker rail band at the foot of the window.
   if (r > 0.7 && fy > 0.06 && fy < 0.26 && bx > 0.12 && bx < 0.88) {
@@ -193,7 +221,10 @@ vec3 texturedFacade(vec3 wall, float px, vec2 dU, vec2 dH) {
 }
 #endif
 
-vec3 facadeShade(vec3 wall) {
+// Baked ambient occlusion where a wall meets the ground (and the dusty forecourt).
+float wallContactAO(float h) { return mix(0.62, 1.0, smoothstep(0.0, 1.8, h)); }
+
+vec3 facadeShadeInner(vec3 wall) {
   vec2 dU = vec2(dFdx(vFacadePos.x), dFdy(vFacadePos.x));
   vec2 dH = vec2(dFdx(vFacadePos.y), dFdy(vFacadePos.y));
   float px = max(length(dH), length(dU));
@@ -210,6 +241,10 @@ vec3 facadeShade(vec3 wall) {
     ? mix(wall, vec3(0.3, 0.42, 0.52), 0.75)
     : wall * (kind > 2.5 ? 0.95 : 0.8);
   return mix(detailed, average, smoothstep(0.18, 0.6, px));
+}
+
+vec3 facadeShade(vec3 wall) {
+  return facadeShadeInner(wall) * (vFacadePos.z > 0.5 ? 1.0 : wallContactAO(vFacadePos.y));
 }
 `;
 
@@ -231,6 +266,6 @@ export function createFacadeMaterial(atlas?: FacadeAtlas | null): THREE.MeshLamb
         '#include <color_fragment>\ndiffuseColor.rgb = facadeShade(diffuseColor.rgb);',
       );
   };
-  material.customProgramCacheKey = () => (atlas ? 'itahari-facade-v4-atlas' : 'itahari-facade-v4');
+  material.customProgramCacheKey = () => (atlas ? 'itahari-facade-v6-atlas' : 'itahari-facade-v6');
   return material;
 }
