@@ -1,0 +1,5792 @@
+{
+  "$schema_version": 1,
+  "location": {
+    "name": "Itahari Main Chowk",
+    "city": "Itahari",
+    "district": "Sunsari",
+    "province": "Koshi",
+    "country": "Nepal",
+    "roundabout_center_wgs84": {
+      "lat": 26.6629217,
+      "lon": 87.2745007,
+      "source": "gg.py mapped OSM roundabout center",
+      "osm_way": "way/485208658",
+      "is_field_measurement": false
+    },
+    "streetahari_scene_origin_wgs84": {
+      "lat": 26.663,
+      "lon": 87.2745
+    },
+    "diameter_m_verified": null,
+    "elevation_m_verified": null
+  },
+  "scope": {
+    "area": "four approaches and eight visible frontages nearest Main Chowk, plus QFX and monument references",
+    "is_current_as_built_survey": false,
+    "reviewed_approach_frames": 64,
+    "supplemental_qfx_frames_catalogued_not_all_reviewed": 51,
+    "capture_targets": 64,
+    "survey_beyond_this_scope": "not covered",
+    "run_reference": "run-ar8ndm3w"
+  },
+  "usage": {
+    "for_claude": "Use this as data for the existing Three.js geometry kits. Treat reviewed appearance and building assignment separately; only verified associations may directly replace per-footprint appearance. Review candidate links in a map/photo overlay first. Do not copy Google imagery into production textures. Preserve existing QFX and hand-authored work. Map estimates and proposed game fixtures are not observations.",
+    "statuses": {
+      "observed": "Visible in at least one cited archive frame; not necessarily current",
+      "not_visible": "Obscured or no reliable isolated façade observed; not evidence of absence",
+      "verified_landmark": "Named landmark visually confirmed and mapped in project overrides",
+      "candidate": "Candidate match to existing map/renderer; verify before applying",
+      "unresolved": "Not reliably assignable to a physical façade"
+    },
+    "units": {
+      "location": "WGS84 named lat/lon properties",
+      "model": "metres, X east / Z south relative to Streetahari scene origin",
+      "side": "left/right while facing away from chowk",
+      "bay_order": "left-to-right as seen from the street in cited view; visible subset only"
+    },
+    "geometry": "Derive footprints and centerlines from existing tile or source GIS. Anchor text describes approximate segment; do not invent exact lengths, endpoints or sign coordinates."
+  },
+  "source_catalog": {
+    "north_left_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_left_01_h273.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6634163,
+          "lon": 87.274544
+        },
+        "requested_heading_deg": 273,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/477638642"
+    },
+    "north_left_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_left_02_h275.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6635606,
+          "lon": 87.2745556
+        },
+        "requested_heading_deg": 275,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063776572"
+    },
+    "north_left_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_left_03_h275.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6635713,
+          "lon": 87.2745565
+        },
+        "requested_heading_deg": 275,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/837384428"
+    },
+    "north_left_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_left_04_h275.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6636583,
+          "lon": 87.2745642
+        },
+        "requested_heading_deg": 275,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/477638640"
+    },
+    "north_right_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_right_01_h092.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6632641,
+          "lon": 87.2745346
+        },
+        "requested_heading_deg": 92,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/455058986"
+    },
+    "north_right_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_right_02_h095.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6635446,
+          "lon": 87.2745542
+        },
+        "requested_heading_deg": 95,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/457857353"
+    },
+    "north_right_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_right_03_h095.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6636493,
+          "lon": 87.2745634
+        },
+        "requested_heading_deg": 95,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/455059028"
+    },
+    "north_right_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/north_right_04_h095.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6638422,
+          "lon": 87.2745805
+        },
+        "requested_heading_deg": 95,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/455059029"
+    },
+    "east_left_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_left_01_h020.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6628434,
+          "lon": 87.2747415
+        },
+        "requested_heading_deg": 20,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1071839598",
+      "image_month_as_displayed": "2024-07"
+    },
+    "east_left_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_left_02_h020.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6628025,
+          "lon": 87.2748671
+        },
+        "requested_heading_deg": 20,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1071839599"
+    },
+    "east_left_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_left_03_h013.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6627474,
+          "lon": 87.2750818
+        },
+        "requested_heading_deg": 13,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/455058983",
+      "image_month_as_displayed": "2025-05"
+    },
+    "east_left_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_left_04_h015.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6626857,
+          "lon": 87.2753562
+        },
+        "requested_heading_deg": 15,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/517220110"
+    },
+    "east_right_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_right_01_h193.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6627432,
+          "lon": 87.2751021
+        },
+        "requested_heading_deg": 193,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063779301"
+    },
+    "east_right_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_right_02_h195.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6627187,
+          "lon": 87.275215
+        },
+        "requested_heading_deg": 195,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063779300"
+    },
+    "east_right_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_right_03_h195.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662701,
+          "lon": 87.275291
+        },
+        "requested_heading_deg": 195,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063779295"
+    },
+    "east_right_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/east_right_04_h195.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6626793,
+          "lon": 87.2753841
+        },
+        "requested_heading_deg": 195,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063779299"
+    },
+    "south_left_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_left_01_h079.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6624321,
+          "lon": 87.2745156
+        },
+        "requested_heading_deg": 79,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063779304"
+    },
+    "south_left_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_left_02_h079.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6622411,
+          "lon": 87.2745581
+        },
+        "requested_heading_deg": 79,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/479208707"
+    },
+    "south_left_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_left_03_h079.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6622387,
+          "lon": 87.2745586
+        },
+        "requested_heading_deg": 79,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1071839600"
+    },
+    "south_left_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_left_04_h079.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6620115,
+          "lon": 87.2746092
+        },
+        "requested_heading_deg": 79,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/479208708"
+    },
+    "south_right_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_right_01_h272.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6627033,
+          "lon": 87.2744916
+        },
+        "requested_heading_deg": 272,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/456959733"
+    },
+    "south_right_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_right_02_h272.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6625721,
+          "lon": 87.2744861
+        },
+        "requested_heading_deg": 272,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/479210725"
+    },
+    "south_right_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_right_03_h272.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6625681,
+          "lon": 87.2744859
+        },
+        "requested_heading_deg": 272,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/456959921"
+    },
+    "south_right_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/south_right_04_h259.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6625197,
+          "lon": 87.2744961
+        },
+        "requested_heading_deg": 259,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/479210633"
+    },
+    "west_left_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_left_01_h196.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6630088,
+          "lon": 87.2741612
+        },
+        "requested_heading_deg": 196,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1071839601",
+      "image_month_as_displayed": "2024-05"
+    },
+    "west_left_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_left_02_h196.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6630339,
+          "lon": 87.2740631
+        },
+        "requested_heading_deg": 196,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063780639"
+    },
+    "west_left_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_left_03_h195.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6630639,
+          "lon": 87.2739432
+        },
+        "requested_heading_deg": 195,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063780638"
+    },
+    "west_left_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_left_04_h195.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6630806,
+          "lon": 87.2738713
+        },
+        "requested_heading_deg": 195,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/477638657"
+    },
+    "west_right_01": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_right_01_h016.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6630007,
+          "lon": 87.2741924
+        },
+        "requested_heading_deg": 16,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1212689363",
+      "image_month_as_displayed": "2024-05"
+    },
+    "west_right_02": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_right_02_h015.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6630951,
+          "lon": 87.2738091
+        },
+        "requested_heading_deg": 15,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063778695"
+    },
+    "west_right_03": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_right_03_h015.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6631378,
+          "lon": 87.2736338
+        },
+        "requested_heading_deg": 15,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/457189986"
+    },
+    "west_right_04": {
+      "path": "survey/reference-new/itahari_chowk_screenshots/west_right_04_h016.png",
+      "source": "google_maps_street_view",
+      "kind": "approach",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6631528,
+          "lon": 87.2735734
+        },
+        "requested_heading_deg": 16,
+        "resolved_wgs84": null,
+        "pano_id": null
+      },
+      "survey_target_id": "way/1063778700",
+      "image_month_as_displayed": "2024-07"
+    },
+    "front_near_01": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_near_01_h053_p26.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662877629007596,
+          "lon": 87.2749087166163
+        },
+        "resolved_wgs84": {
+          "lat": 26.6629643,
+          "lon": 87.2748907
+        },
+        "heading_deg": 53,
+        "pitch_deg": 26,
+        "snap_m": 9.8,
+        "pano_id": "PdWYzeLON8hl9kGCd3nuxw"
+      },
+      "image_month_as_displayed": "2024-07"
+    },
+    "front_near_02": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_near_02_h047_p29.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66288212561266,
+          "lon": 87.27496406496071
+        },
+        "resolved_wgs84": {
+          "lat": 26.6628199,
+          "lon": 87.2750066
+        },
+        "heading_deg": 47,
+        "pitch_deg": 29,
+        "snap_m": 8.1,
+        "pano_id": "feHfcHt069iWdtlEmgfDCA"
+      }
+    },
+    "front_near_05": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_near_05_h010_p37.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66287463127089,
+          "lon": 87.27512675554884
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627936,
+          "lon": 87.275108
+        },
+        "heading_deg": 10,
+        "pitch_deg": 37,
+        "snap_m": 9.2,
+        "pano_id": "E2rkTpwUc9xiFeTjEA4Hig"
+      }
+    },
+    "front_near_07": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_near_07_h341_p34.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662859642587346,
+          "lon": 87.27523409779255
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627678,
+          "lon": 87.2752043
+        },
+        "heading_deg": 341,
+        "pitch_deg": 34,
+        "snap_m": 10.6,
+        "pano_id": "rNeK5uxf4Z1jevZim7WAOg"
+      }
+    },
+    "front_near_09": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_near_09_h322_p27.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662841656167092,
+          "lon": 87.27534144003626
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627399,
+          "lon": 87.2753098
+        },
+        "heading_deg": 322,
+        "pitch_deg": 27,
+        "snap_m": 11.7,
+        "pano_id": "OP3vu4N-37DxL8hs9I-e-w"
+      }
+    },
+    "front_near_10": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_near_10_h316_p24.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662830414654433,
+          "lon": 87.27539678838068
+        },
+        "resolved_wgs84": {
+          "lat": 26.6628278,
+          "lon": 87.2755663
+        },
+        "heading_deg": 316,
+        "pitch_deg": 24,
+        "snap_m": 16.8,
+        "pano_id": "e0aQfUAwoW1aJ6CH3Vssig"
+      }
+    },
+    "front_main_01": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_01_h053_p17.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662787696906335,
+          "lon": 87.27476782992143
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627794,
+          "lon": 87.2747313
+        },
+        "heading_deg": 53,
+        "pitch_deg": 17,
+        "snap_m": 3.7,
+        "pano_id": "CIHM0ogKEICAgICVjra19wE"
+      }
+    },
+    "front_main_02": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_02_h048_p19.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662781701432916,
+          "lon": 87.27483156437863
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627964,
+          "lon": 87.2748307
+        },
+        "heading_deg": 48,
+        "pitch_deg": 19,
+        "snap_m": 1.6,
+        "pano_id": "CIHM0ogKEICAgICVjvb0FA"
+      }
+    },
+    "front_main_03": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_03_h041_p20.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6627757059595,
+          "lon": 87.27489529883583
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627871,
+          "lon": 87.2749324
+        },
+        "heading_deg": 41,
+        "pitch_deg": 20,
+        "snap_m": 3.9,
+        "pano_id": "CIHM0ogKEICAgICVjvb0LA"
+      }
+    },
+    "front_main_04": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_04_h033_p22.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66276971048608,
+          "lon": 87.27495903329304
+        },
+        "resolved_wgs84": {
+          "lat": 26.662758,
+          "lon": 87.2749816
+        },
+        "heading_deg": 33,
+        "pitch_deg": 22,
+        "snap_m": 2.6,
+        "pano_id": "CIHM0ogKEICAgIDqpffQ6wE"
+      }
+    },
+    "front_main_05": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_05_h024_p23.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662758468973422,
+          "lon": 87.27501438163745
+        },
+        "resolved_wgs84": {
+          "lat": 26.662766,
+          "lon": 87.2750332
+        },
+        "heading_deg": 24,
+        "pitch_deg": 23,
+        "snap_m": 2.0,
+        "pano_id": "CIHM0ogKEICAgICVjra_pAE"
+      }
+    },
+    "front_main_06": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_06_h015_p23.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662747227460766,
+          "lon": 87.27506972998187
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627662,
+          "lon": 87.2750844
+        },
+        "heading_deg": 15,
+        "pitch_deg": 23,
+        "snap_m": 2.6,
+        "pano_id": "CIABIhBSjKmxxRDyEDT1ILM9Tb9p"
+      }
+    },
+    "front_main_07": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_07_h006_p23.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662735985948107,
+          "lon": 87.27512507832628
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627432,
+          "lon": 87.2751316
+        },
+        "heading_deg": 6,
+        "pitch_deg": 23,
+        "snap_m": 1.0,
+        "pano_id": "CIHM0ogKEICAgICVjraL6QE"
+      }
+    },
+    "front_main_08": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_08_h357_p23.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66272474443545,
+          "lon": 87.27518042667069
+        },
+        "resolved_wgs84": {
+          "lat": 26.662737,
+          "lon": 87.2751812
+        },
+        "heading_deg": 357,
+        "pitch_deg": 23,
+        "snap_m": 1.4,
+        "pano_id": "CIABIhAIOkFZJta8czIGoH3EYTJo"
+      }
+    },
+    "front_main_09": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_09_h348_p21.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66271061224811,
+          "lon": 87.27524224430212
+        },
+        "resolved_wgs84": {
+          "lat": 26.6627209,
+          "lon": 87.2752318
+        },
+        "heading_deg": 348,
+        "pitch_deg": 21,
+        "snap_m": 1.5,
+        "pano_id": "CIHM0ogKEICAgICVjra1Pw"
+      }
+    },
+    "front_main_10": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_10_h340_p20.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662696480060767,
+          "lon": 87.27530406193354
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626998,
+          "lon": 87.2753305
+        },
+        "heading_deg": 340,
+        "pitch_deg": 20,
+        "snap_m": 2.7,
+        "pano_id": "CIHM0ogKEICAgICVjraLqQE"
+      }
+    },
+    "front_main_11": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_11_h333_p18.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662682347873425,
+          "lon": 87.27536587956496
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626765,
+          "lon": 87.2753748
+        },
+        "heading_deg": 333,
+        "pitch_deg": 18,
+        "snap_m": 1.1,
+        "pano_id": "CIABIhAoRZoDDCFEvGANP-d3SWn8"
+      }
+    },
+    "front_main_12": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_12_h328_p17.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662668215686086,
+          "lon": 87.27542769719638
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626797,
+          "lon": 87.2754294
+        },
+        "heading_deg": 328,
+        "pitch_deg": 17,
+        "snap_m": 1.3,
+        "pano_id": "CIHM0ogKEICAgICVjrbrXQ"
+      }
+    },
+    "front_main_13": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_13_h323_p15.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662654083498744,
+          "lon": 87.27548951482781
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626352,
+          "lon": 87.2754761
+        },
+        "heading_deg": 323,
+        "pitch_deg": 15,
+        "snap_m": 2.5,
+        "pano_id": "CIABIhC2bYzpafuLGIsZzIeqggAl"
+      }
+    },
+    "front_main_14": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_14_h319_p14.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.6626399513114,
+          "lon": 87.27555133245923
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626596,
+          "lon": 87.2755284
+        },
+        "heading_deg": 319,
+        "pitch_deg": 14,
+        "snap_m": 3.2,
+        "pano_id": "CIHM0ogKEICAgICVjraJYg"
+      }
+    },
+    "front_main_15": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_15_h316_p13.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66262581912406,
+          "lon": 87.27561315009065
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626397,
+          "lon": 87.2756289
+        },
+        "heading_deg": 316,
+        "pitch_deg": 13,
+        "snap_m": 2.2,
+        "pano_id": "CIHM0ogKEICAgICVjvb0dA"
+      }
+    },
+    "front_main_17": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_17_h312_p11.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662603336098744,
+          "lon": 87.2757188151118
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626202,
+          "lon": 87.2757309
+        },
+        "heading_deg": 312,
+        "pitch_deg": 11,
+        "snap_m": 2.2,
+        "pano_id": "CIHM0ogKEICAgICVjra13wE"
+      }
+    },
+    "front_main_19": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_main_19_h308_p10.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66258085307343,
+          "lon": 87.27582448013295
+        },
+        "resolved_wgs84": {
+          "lat": 26.662599,
+          "lon": 87.2758294
+        },
+        "heading_deg": 308,
+        "pitch_deg": 10,
+        "snap_m": 2.1,
+        "pano_id": "CIHM0ogKEICAgICVjra1zwE"
+      }
+    },
+    "front_far_07": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_far_07_h354_p16.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662583101375958,
+          "lon": 87.27521942209516
+        },
+        "resolved_wgs84": {
+          "lat": 26.6626407,
+          "lon": 87.2753342
+        },
+        "heading_deg": 354,
+        "pitch_deg": 16,
+        "snap_m": 13.1,
+        "pano_id": "CIHM0ogKEICAgIDqpZOYKg"
+      }
+    },
+    "front_far_11": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_far_11_h332_p13.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662521497886594,
+          "lon": 87.27548031406405
+        },
+        "resolved_wgs84": {
+          "lat": 26.6625939,
+          "lon": 87.2755776
+        },
+        "heading_deg": 332,
+        "pitch_deg": 13,
+        "snap_m": 12.6,
+        "pano_id": "CIABIhB0Rfkv5Oxy_Iy1OhEM0xMn"
+      }
+    },
+    "front_far_13": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_far_13_h324_p11.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66249271961419,
+          "lon": 87.2756171754248
+        },
+        "resolved_wgs84": {
+          "lat": 26.6625569,
+          "lon": 87.2756716
+        },
+        "heading_deg": 324,
+        "pitch_deg": 11,
+        "snap_m": 9.0,
+        "pano_id": "CIABIhAgaacwq6OtodT8OP434U9q"
+      }
+    },
+    "front_far_15": {
+      "path": "survey/reference-new/run-4kb6k5ep/front_far_15_h318_p10.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662463941341784,
+          "lon": 87.27575403678553
+        },
+        "resolved_wgs84": {
+          "lat": 26.662532,
+          "lon": 87.2757729
+        },
+        "heading_deg": 318,
+        "pitch_deg": 10,
+        "snap_m": 7.8,
+        "pano_id": "CIABIhBgSFPMojC5QeKR9eyZ-H3N"
+      }
+    },
+    "west_corner_01": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_01_h063_p18.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662976554318988,
+          "lon": 87.2746571332326
+        },
+        "resolved_wgs84": {
+          "lat": 26.6629698,
+          "lon": 87.2746852
+        },
+        "heading_deg": 63,
+        "pitch_deg": 18,
+        "snap_m": 2.9,
+        "pano_id": "CIHM0ogKEICAgIC-oYevZQ"
+      }
+    },
+    "west_corner_02": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_02_h071_p18.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663030513579745,
+          "lon": 87.27464371545213
+        },
+        "resolved_wgs84": {
+          "lat": 26.6630681,
+          "lon": 87.2746929
+        },
+        "heading_deg": 71,
+        "pitch_deg": 18,
+        "snap_m": 6.4,
+        "pano_id": "CIHM0ogKEICAgIC-oYfvEg"
+      }
+    },
+    "west_corner_03": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_03_h079_p18.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663084472840502,
+          "lon": 87.27463029767168
+        },
+        "resolved_wgs84": {
+          "lat": 26.6630761,
+          "lon": 87.2746326
+        },
+        "heading_deg": 79,
+        "pitch_deg": 18,
+        "snap_m": 1.0,
+        "pano_id": "CIHM0ogKEICAgIDqpdf6xAE"
+      }
+    },
+    "west_corner_04": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_04_h086_p18.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663138432101263,
+          "lon": 87.27461687989121
+        },
+        "resolved_wgs84": {
+          "lat": 26.6631463,
+          "lon": 87.2746951
+        },
+        "heading_deg": 86,
+        "pitch_deg": 18,
+        "snap_m": 7.8,
+        "pano_id": "CIHM0ogKEICAgIC-oYePkgE"
+      }
+    },
+    "west_corner_05": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_05_h092_p18.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663183398151894,
+          "lon": 87.27461352544609
+        },
+        "resolved_wgs84": {
+          "lat": 26.6631816,
+          "lon": 87.2746287
+        },
+        "heading_deg": 92,
+        "pitch_deg": 18,
+        "snap_m": 1.5,
+        "pano_id": "MRKnqm3XdeQ89uweN_jXEQ"
+      }
+    },
+    "west_corner_07": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_07_h104_p17.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66327333025316,
+          "lon": 87.27460681655586
+        },
+        "resolved_wgs84": {
+          "lat": 26.6632705,
+          "lon": 87.2746427
+        },
+        "heading_deg": 104,
+        "pitch_deg": 17,
+        "snap_m": 3.6,
+        "pano_id": "bF6uWcYUuRE2ZafSSWifdQ"
+      }
+    },
+    "west_corner_08": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_08_h110_p17.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66332054460632,
+          "lon": 87.2746093323897
+        },
+        "resolved_wgs84": {
+          "lat": 26.6633604,
+          "lon": 87.2746517
+        },
+        "heading_deg": 110,
+        "pitch_deg": 17,
+        "snap_m": 6.1,
+        "pano_id": "K_9wRgggqcRxWT4USuSqCg"
+      }
+    },
+    "west_corner_10": {
+      "path": "survey/reference-new/run-4kb6k5ep/west_corner_10_h121_p16.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663414973312648,
+          "lon": 87.27461436405737
+        },
+        "resolved_wgs84": {
+          "lat": 26.6634474,
+          "lon": 87.2746555
+        },
+        "heading_deg": 121,
+        "pitch_deg": 16,
+        "snap_m": 5.5,
+        "pano_id": "NzY559iz9NKz-b8xApGTQA"
+      }
+    },
+    "east_passage_04": {
+      "path": "survey/reference-new/run-4kb6k5ep/east_passage_04_h317_p21.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.662915100716457,
+          "lon": 87.27552258007252
+        },
+        "resolved_wgs84": {
+          "lat": 26.6629184,
+          "lon": 87.2755528
+        },
+        "heading_deg": 317,
+        "pitch_deg": 21,
+        "snap_m": 3.0,
+        "pano_id": "MV7u9avJOCZQuZZ7JK7JVg"
+      }
+    },
+    "east_passage_05": {
+      "path": "survey/reference-new/run-4kb6k5ep/east_passage_05_h308_p22.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66297055884557,
+          "lon": 87.27554270674322
+        },
+        "resolved_wgs84": {
+          "lat": 26.6630101,
+          "lon": 87.2755787
+        },
+        "heading_deg": 308,
+        "pitch_deg": 22,
+        "snap_m": 5.7,
+        "pano_id": "gasdQrvTeHnvidHYXomPmg"
+      }
+    },
+    "east_passage_07": {
+      "path": "survey/reference-new/run-4kb6k5ep/east_passage_07_h287_p23.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663081475103795,
+          "lon": 87.2755829600846
+        },
+        "resolved_wgs84": {
+          "lat": 26.6630961,
+          "lon": 87.2756049
+        },
+        "heading_deg": 287,
+        "pitch_deg": 23,
+        "snap_m": 2.7,
+        "pano_id": "Z_MwUCf8hgUIVQKXRHNyAw"
+      }
+    },
+    "east_passage_09": {
+      "path": "survey/reference-new/run-4kb6k5ep/east_passage_09_h267_p22.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66319239136202,
+          "lon": 87.275623213426
+        },
+        "resolved_wgs84": {
+          "lat": 26.6631881,
+          "lon": 87.2756319
+        },
+        "heading_deg": 267,
+        "pitch_deg": 22,
+        "snap_m": 1.0,
+        "pano_id": "iY-TlJKksgg9ttSLw52ekw"
+      }
+    },
+    "east_passage_10": {
+      "path": "survey/reference-new/run-4kb6k5ep/east_passage_10_h260_p21.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663234359675943,
+          "lon": 87.27563663120647
+        },
+        "resolved_wgs84": {
+          "lat": 26.6632767,
+          "lon": 87.2756563
+        },
+        "heading_deg": 260,
+        "pitch_deg": 21,
+        "snap_m": 5.1,
+        "pano_id": "iE29V1voEi-rt4BmZ3sJ8g"
+      }
+    },
+    "rear_lane_01": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_01_h110_p15.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663453194455684,
+          "lon": 87.27469738657399
+        },
+        "resolved_wgs84": {
+          "lat": 26.6634175,
+          "lon": 87.2746972
+        },
+        "heading_deg": 110,
+        "pitch_deg": 15,
+        "snap_m": 4.0,
+        "pano_id": "CIHM0ogKEICAgIC-oYf3aA"
+      }
+    },
+    "rear_lane_02": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_02_h113_p16.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663457048688596,
+          "lon": 87.27475776658608
+        },
+        "resolved_wgs84": {
+          "lat": 26.6634681,
+          "lon": 87.2747629
+        },
+        "heading_deg": 113,
+        "pitch_deg": 16,
+        "snap_m": 1.3,
+        "pano_id": "-gSN5KCRW_7xo48mC4pzOg"
+      }
+    },
+    "rear_lane_03": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_03_h116_p18.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663460902921507,
+          "lon": 87.27481814659816
+        },
+        "resolved_wgs84": {
+          "lat": 26.6634633,
+          "lon": 87.274843
+        },
+        "heading_deg": 116,
+        "pitch_deg": 18,
+        "snap_m": 2.5,
+        "pano_id": "VpXafzBt6NA-ePbH2J-sNg"
+      }
+    },
+    "rear_lane_05": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_05_h126_p22.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66346861138733,
+          "lon": 87.27493890662234
+        },
+        "resolved_wgs84": {
+          "lat": 26.6634717,
+          "lon": 87.2749402
+        },
+        "heading_deg": 126,
+        "pitch_deg": 22,
+        "snap_m": 0.4,
+        "pano_id": "fYQUVLBnBlkZLvRuJnjPDw"
+      }
+    },
+    "rear_lane_06": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_06_h133_p25.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66347246562024,
+          "lon": 87.27499928663443
+        },
+        "resolved_wgs84": {
+          "lat": 26.6634914,
+          "lon": 87.2750705
+        },
+        "heading_deg": 133,
+        "pitch_deg": 25,
+        "snap_m": 7.4,
+        "pano_id": "MkoXdVWN0-e2N3t6uqiWjA"
+      }
+    },
+    "rear_lane_08": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_08_h152_p30.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663480174086065,
+          "lon": 87.2751200466586
+        },
+        "resolved_wgs84": {
+          "lat": 26.6634963,
+          "lon": 87.2751478
+        },
+        "heading_deg": 152,
+        "pitch_deg": 30,
+        "snap_m": 3.3,
+        "pano_id": "_OVsSG63euBOlodqcX2BnQ"
+      }
+    },
+    "rear_lane_10": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_10_h180_p32.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663490965938216,
+          "lon": 87.27524080668277
+        },
+        "resolved_wgs84": {
+          "lat": 26.6635094,
+          "lon": 87.2752518
+        },
+        "heading_deg": 180,
+        "pitch_deg": 32,
+        "snap_m": 2.3,
+        "pano_id": "jFNP5vGG79meic61jtBdHg"
+      }
+    },
+    "rear_lane_12": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_12_h205_p28.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663501757790367,
+          "lon": 87.27536156670695
+        },
+        "resolved_wgs84": {
+          "lat": 26.6635182,
+          "lon": 87.2753632
+        },
+        "heading_deg": 205,
+        "pitch_deg": 28,
+        "snap_m": 1.8,
+        "pano_id": "GakX640P7exXDakkFg89aw"
+      }
+    },
+    "rear_lane_13": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_13_h215_p25.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.66350715371644,
+          "lon": 87.27542194671905
+        },
+        "resolved_wgs84": {
+          "lat": 26.6635318,
+          "lon": 87.2754606
+        },
+        "heading_deg": 215,
+        "pitch_deg": 25,
+        "snap_m": 4.7,
+        "pano_id": "vGCk-vOqB6T-SkFfORne3Q"
+      }
+    },
+    "rear_lane_16": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_16_h231_p19.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663525140136695,
+          "lon": 87.2755829600846
+        },
+        "resolved_wgs84": {
+          "lat": 26.6635561,
+          "lon": 87.2756064
+        },
+        "heading_deg": 231,
+        "pitch_deg": 19,
+        "snap_m": 4.2,
+        "pano_id": "Iky5sy_tGy-qRMtMTpSS0w"
+      }
+    },
+    "rear_lane_18": {
+      "path": "survey/reference-new/run-4kb6k5ep/rear_lane_18_h236_p15.png",
+      "source": "google_maps_street_view",
+      "kind": "qfx_supplement",
+      "camera": {
+        "requested_wgs84": {
+          "lat": 26.663549122030364,
+          "lon": 87.27569701121855
+        },
+        "resolved_wgs84": {
+          "lat": 26.6635465,
+          "lon": 87.2757223
+        },
+        "heading_deg": 236,
+        "pitch_deg": 15,
+        "snap_m": 2.5,
+        "pano_id": "O-rbS2C-cs_iZNPJesqLcQ"
+      }
+    },
+    "monument-chowk-1": {
+      "path": "survey/reference-new/monument-chowk-1.jpg",
+      "source": "wikimedia_commons",
+      "kind": "monument",
+      "credit": "Sanjib Chaudhary, CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Monument_at_Itahari_Chowk.jpg"
+    },
+    "monument-chowk-2": {
+      "path": "survey/reference-new/monument-chowk-2.jpg",
+      "source": "wikimedia_commons",
+      "kind": "monument",
+      "credit": "Sanjib Chaudhary, CC BY-SA 4.0",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Monument_at_Itahari_Chowk1.jpg"
+    }
+  },
+  "repeated_views": [
+    {
+      "frames": [
+        "north_left_02",
+        "north_left_03"
+      ],
+      "classification": "visually_repeated_view",
+      "byte_identical": false
+    },
+    {
+      "frames": [
+        "south_left_02",
+        "south_left_03"
+      ],
+      "classification": "visually_repeated_view",
+      "byte_identical": true
+    },
+    {
+      "frames": [
+        "south_right_02",
+        "south_right_03"
+      ],
+      "classification": "visually_repeated_view",
+      "byte_identical": true
+    }
+  ],
+  "building_targets_by_osm_id": {
+    "way/477638642": {
+      "approach": "north",
+      "side": "left",
+      "distance_from_center_m_from_script": 55.2,
+      "location_wgs84": {
+        "lat": 26.6634297,
+        "lon": 87.2742776
+      },
+      "building_id": "4e14ceb0-4141-4eb1-bee7-76f8f5c925cf",
+      "requested_frame": "north_left_01",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "aakesh_arcade"
+      ]
+    },
+    "way/1063776572": {
+      "approach": "north",
+      "side": "left",
+      "distance_from_center_m_from_script": 71.3,
+      "location_wgs84": {
+        "lat": 26.6635903,
+        "lon": 87.2741362
+      },
+      "building_id": "4b5b8daa-cd86-4a7e-bde9-1f1d5adce9ef",
+      "requested_frame": "north_left_02",
+      "photo_identity": "not_verified",
+      "observed_facades": []
+    },
+    "way/837384428": {
+      "approach": "north",
+      "side": "left",
+      "distance_from_center_m_from_script": 72.5,
+      "location_wgs84": {
+        "lat": 26.6635896,
+        "lon": 87.2742972
+      },
+      "building_id": "3a0ab39c-1383-4ae7-9502-df9c5712467f",
+      "requested_frame": "north_left_03",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "pari"
+      ]
+    },
+    "way/477638640": {
+      "approach": "north",
+      "side": "left",
+      "distance_from_center_m_from_script": 82.2,
+      "location_wgs84": {
+        "lat": 26.6636803,
+        "lon": 87.274253
+      },
+      "building_id": "250721d6-a3a0-40ac-a13d-87d2ee617cb9",
+      "requested_frame": "north_left_04",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "north_left_04_pathibhara"
+      ]
+    },
+    "way/455058986": {
+      "approach": "north",
+      "side": "right",
+      "distance_from_center_m_from_script": 38.3,
+      "location_wgs84": {
+        "lat": 26.6632562,
+        "lon": 87.2748639
+      },
+      "building_id": "d73db559-b80a-4623-a81d-2ab58ea1ae87",
+      "requested_frame": "north_right_01",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "blue_tower",
+        "beauty_parlour_front"
+      ]
+    },
+    "way/457857353": {
+      "approach": "north",
+      "side": "right",
+      "distance_from_center_m_from_script": 69.5,
+      "location_wgs84": {
+        "lat": 26.6635212,
+        "lon": 87.274885
+      },
+      "building_id": "a94a55f2-b67d-4a31-aa07-5042b99cc9ed",
+      "requested_frame": "north_right_02",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "worldlink"
+      ]
+    },
+    "way/455059028": {
+      "approach": "north",
+      "side": "right",
+      "distance_from_center_m_from_script": 81.2,
+      "location_wgs84": {
+        "lat": 26.6636229,
+        "lon": 87.2749363
+      },
+      "building_id": "461a1d71-aba0-406a-9c6b-819f35d441de",
+      "requested_frame": "north_right_03",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "mobile_station"
+      ]
+    },
+    "way/455059029": {
+      "approach": "north",
+      "side": "right",
+      "distance_from_center_m_from_script": 102.7,
+      "location_wgs84": {
+        "lat": 26.6638148,
+        "lon": 87.2749684
+      },
+      "building_id": "08b9f40c-79ec-4d46-a564-0cd557af215b",
+      "requested_frame": "north_right_04",
+      "photo_identity": "not_verified",
+      "observed_facades": [
+        "north_right_outer"
+      ]
+    },
+    "way/1071839598": {
+      "approach": "east",
+      "side": "left",
+      "distance_from_center_m_from_script": 25.5,
+      "location_wgs84": {
+        "lat": 26.6630866,
+        "lon": 87.2748402
+      },
+      "building_id": "c55b4d89-4e3d-4169-8489-540752e6d437",
+      "requested_frame": "east_left_01",
+      "photo_identity": "verified_landmark",
+      "observed_facades": [
+        "kids_house"
+      ]
+    },
+    "way/1071839599": {
+      "approach": "east",
+      "side": "left",
+      "distance_from_center_m_from_script": 38.8,
+      "location_wgs84": {
+        "lat": 26.6631366,
+        "lon": 87.2750027
+      },
+      "building_id": "ef435051-93da-4e05-b5be-00f1d6da4b6b",
+      "requested_frame": "east_left_02",
+      "photo_identity": "verified_landmark",
+      "observed_facades": [
+        "hotel_swagat"
+      ]
+    },
+    "way/455058983": {
+      "approach": "east",
+      "side": "left",
+      "distance_from_center_m_from_script": 61.0,
+      "location_wgs84": {
+        "lat": 26.6630485,
+        "lon": 87.2751603
+      },
+      "building_id": "1bb15b36-8a78-4a3d-8432-943fcba1871f",
+      "requested_frame": "east_left_03",
+      "photo_identity": "verified_landmark",
+      "observed_facades": [
+        "central_plaza"
+      ]
+    },
+    "way/517220110": {
+      "approach": "east",
+      "side": "left",
+      "distance_from_center_m_from_script": 89.2,
+      "location_wgs84": {
+        "lat": 26.6629479,
+        "lon": 87.2754325
+      },
+      "building_id": "3a654380-3534-4f66-a641-3745623befc8",
+      "requested_frame": "east_left_04",
+      "photo_identity": "verified_landmark",
+      "observed_facades": [
+        "east_left_blue_block"
+      ]
+    },
+    "way/1063779301": {
+      "approach": "east",
+      "side": "right",
+      "distance_from_center_m_from_script": 63.1,
+      "location_wgs84": {
+        "lat": 26.6624643,
+        "lon": 87.2750293
+      },
+      "building_id": "bdec943d-0b65-44c6-9b11-8cbec2e083ba",
+      "requested_frame": "east_right_01",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "east_right_tall"
+      ]
+    },
+    "way/1063779300": {
+      "approach": "east",
+      "side": "right",
+      "distance_from_center_m_from_script": 74.7,
+      "location_wgs84": {
+        "lat": 26.6624573,
+        "lon": 87.2751389
+      },
+      "building_id": "783f2af6-e09a-48b2-a8c6-e6de556fed15",
+      "requested_frame": "east_right_02",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "east_right_grey"
+      ]
+    },
+    "way/1063779295": {
+      "approach": "east",
+      "side": "right",
+      "distance_from_center_m_from_script": 82.5,
+      "location_wgs84": {
+        "lat": 26.662429,
+        "lon": 87.2752118
+      },
+      "building_id": "08f5426d-6017-4b71-8ccf-ee1b206445f7",
+      "requested_frame": "east_right_03",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "east_right_peach"
+      ]
+    },
+    "way/1063779299": {
+      "approach": "east",
+      "side": "right",
+      "distance_from_center_m_from_script": 92.0,
+      "location_wgs84": {
+        "lat": 26.6624015,
+        "lon": 87.2753032
+      },
+      "building_id": "00148764-0128-4174-8964-8d8abe7d3278",
+      "requested_frame": "east_right_04",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "east_right_04_joy"
+      ]
+    },
+    "way/1063779304": {
+      "approach": "south",
+      "side": "left",
+      "distance_from_center_m_from_script": 54.7,
+      "location_wgs84": {
+        "lat": 26.6624885,
+        "lon": 87.2748318
+      },
+      "building_id": "10b47d89-3fd5-4193-a8d8-c43694c74660",
+      "requested_frame": "south_left_01",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "se_corner_south",
+        "se_corner_east",
+        "aakarshan"
+      ]
+    },
+    "way/479208707": {
+      "approach": "south",
+      "side": "left",
+      "distance_from_center_m_from_script": 76.4,
+      "location_wgs84": {
+        "lat": 26.66228,
+        "lon": 87.2747761
+      },
+      "building_id": "e9d4b994-888a-4c2b-9ac4-2cb242b8cff3",
+      "requested_frame": "south_left_02",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "old_grey",
+        "center_point"
+      ]
+    },
+    "way/1071839600": {
+      "approach": "south",
+      "side": "left",
+      "distance_from_center_m_from_script": 76.6,
+      "location_wgs84": {
+        "lat": 26.6623002,
+        "lon": 87.2749028
+      },
+      "building_id": "be0d577f-abc8-4a12-be4d-90510c42914b",
+      "requested_frame": "south_left_03",
+      "photo_identity": "not_verified",
+      "observed_facades": []
+    },
+    "way/479208708": {
+      "approach": "south",
+      "side": "left",
+      "distance_from_center_m_from_script": 102.4,
+      "location_wgs84": {
+        "lat": 26.6620684,
+        "lon": 87.2749282
+      },
+      "building_id": "cf2346f2-efd9-4be3-84ea-b5aebeadf7bc",
+      "requested_frame": "south_left_04",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "south_left_04_blue_overhang"
+      ]
+    },
+    "way/456959733": {
+      "approach": "south",
+      "side": "right",
+      "distance_from_center_m_from_script": 24.3,
+      "location_wgs84": {
+        "lat": 26.6627133,
+        "lon": 87.2741937
+      },
+      "building_id": "1dcdb25e-8e54-4433-abf1-cd26d30a7294",
+      "requested_frame": "south_right_01",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "fitness_south",
+        "oasis_fitness",
+        "fitness_west"
+      ]
+    },
+    "way/479210725": {
+      "approach": "south",
+      "side": "right",
+      "distance_from_center_m_from_script": 38.9,
+      "location_wgs84": {
+        "lat": 26.6625834,
+        "lon": 87.2741485
+      },
+      "building_id": "c0884733-0405-4959-804b-d8984bca469d",
+      "requested_frame": "south_right_02",
+      "photo_identity": "not_verified",
+      "observed_facades": []
+    },
+    "way/456959921": {
+      "approach": "south",
+      "side": "right",
+      "distance_from_center_m_from_script": 39.3,
+      "location_wgs84": {
+        "lat": 26.6625744,
+        "lon": 87.2743
+      },
+      "building_id": "a360c135-41bc-4a1b-81df-a78b005bface",
+      "requested_frame": "south_right_03",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "cream_balcony_block"
+      ]
+    },
+    "way/479210633": {
+      "approach": "south",
+      "side": "right",
+      "distance_from_center_m_from_script": 44.8,
+      "location_wgs84": {
+        "lat": 26.662448,
+        "lon": 87.2740941
+      },
+      "building_id": "99307e9e-d8d6-4000-abbd-fa24d50f9093",
+      "requested_frame": "south_right_04",
+      "photo_identity": "not_verified",
+      "observed_facades": []
+    },
+    "way/1071839601": {
+      "approach": "west",
+      "side": "left",
+      "distance_from_center_m_from_script": 35.1,
+      "location_wgs84": {
+        "lat": 26.6627259,
+        "lon": 87.2740707
+      },
+      "building_id": "48cf80dd-ff19-4a51-865d-5899013e12ec",
+      "requested_frame": "west_left_01",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "tiktak"
+      ]
+    },
+    "way/1063780639": {
+      "approach": "west",
+      "side": "left",
+      "distance_from_center_m_from_script": 45.3,
+      "location_wgs84": {
+        "lat": 26.6627223,
+        "lon": 87.2739634
+      },
+      "building_id": "ce45c1cb-e491-4267-82f9-0f01ed4d6a26",
+      "requested_frame": "west_left_02",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "kohinoor",
+        "planet_fitness_west"
+      ]
+    },
+    "way/1063780638": {
+      "approach": "west",
+      "side": "left",
+      "distance_from_center_m_from_script": 57.7,
+      "location_wgs84": {
+        "lat": 26.6627642,
+        "lon": 87.273856
+      },
+      "building_id": "b8e428ec-8a80-4a05-aa58-5630df98d7ad",
+      "requested_frame": "west_left_03",
+      "photo_identity": "not_verified",
+      "observed_facades": [
+        "west_blue_top"
+      ]
+    },
+    "way/477638657": {
+      "approach": "west",
+      "side": "left",
+      "distance_from_center_m_from_script": 65.1,
+      "location_wgs84": {
+        "lat": 26.6628114,
+        "lon": 87.2737929
+      },
+      "building_id": "b1d7f761-631f-423a-86ac-22c75ff1740f",
+      "requested_frame": "west_left_04",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "west_left_04_blue_arch"
+      ]
+    },
+    "way/1212689363": {
+      "approach": "west",
+      "side": "right",
+      "distance_from_center_m_from_script": 31.9,
+      "location_wgs84": {
+        "lat": 26.6632272,
+        "lon": 87.2742649
+      },
+      "building_id": "549a1fcb-6210-4be2-bfa7-fbd223f5fcc8",
+      "requested_frame": "west_right_01",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "corner_garden"
+      ]
+    },
+    "way/1063778695": {
+      "approach": "west",
+      "side": "right",
+      "distance_from_center_m_from_script": 71.5,
+      "location_wgs84": {
+        "lat": 26.6633699,
+        "lon": 87.2738891
+      },
+      "building_id": "8d8462a1-962d-480f-9c81-d64c60d9770d",
+      "requested_frame": "west_right_02",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "west_royal"
+      ]
+    },
+    "way/457189986": {
+      "approach": "west",
+      "side": "right",
+      "distance_from_center_m_from_script": 89.5,
+      "location_wgs84": {
+        "lat": 26.6634756,
+        "lon": 87.2737386
+      },
+      "building_id": "3707f98c-151f-4594-8501-5c702381f33b",
+      "requested_frame": "west_right_03",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "west_right_03_british"
+      ]
+    },
+    "way/1063778700": {
+      "approach": "west",
+      "side": "right",
+      "distance_from_center_m_from_script": 95.8,
+      "location_wgs84": {
+        "lat": 26.663439,
+        "lon": 87.2736623
+      },
+      "building_id": "985a57a8-a778-4676-8d38-011144d91d18",
+      "requested_frame": "west_right_04",
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "west_metlife_tower"
+      ]
+    }
+  },
+  "facades": [
+    {
+      "id": "corner_garden",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_01_front",
+        "west_right_01_from_chowk",
+        "north_left_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "549a1fcb-6210-4be2-bfa7-fbd223f5fcc8",
+        "osm_ids": [
+          "way/1212689363"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "corner_garden",
+      "appearance": {
+        "palette": [
+          "turquoise",
+          "green",
+          "off white"
+        ],
+        "visible_storeys": 1,
+        "ground_floor_bays_visible_left_to_right": [
+          "mostly_blank_wall"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "low decorative balustrade",
+          "raised forecourt",
+          "flat parapet rail"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit",
+      "review_note": "NW corner is a low turquoise-curbed planted garden island with conical trees."
+    },
+    {
+      "id": "west_red_boards",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_02"
+      ],
+      "status": "not_visible",
+      "match": {
+        "building_id": "badb42c8-7135-478d-bc4f-b6c6a98d7f10",
+        "osm_ids": [],
+        "status": "unresolved"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "off white",
+          "dark red"
+        ],
+        "visible_storeys": null,
+        "ground_floor_bays_visible_left_to_right": [],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit",
+      "review_note": "Building sits back behind utility poles and foreground obstruction; keep fallback."
+    },
+    {
+      "id": "west_royal",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_02_front",
+        "west_right_02_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "8d8462a1-962d-480f-9c81-d64c60d9770d",
+        "osm_ids": [
+          "way/1063778695"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "off white",
+          "grey",
+          "dark red"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "sign_packed_shopfront",
+          "shutter",
+          "entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "ROYAL",
+          "SAMSUNG",
+          "NCS",
+          "TATTOO"
+        ],
+        "features": [
+          "horizontal balcony rails",
+          "large rooftop board",
+          "dense staggered",
+          "red signboard",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "bay_widths_ratio": [
+          1.4,
+          1.0,
+          0.8
+        ],
+        "section": {
+          "ground": 3.35,
+          "recess": 1.28,
+          "floors": [
+            { "height": 2.72, "kind": "balcony", "inset": 1.28, "bays": 5, "trim": "#c9c0ac" },
+            { "height": 2.72, "kind": "balcony", "inset": 1.32, "bays": 5, "trim": "#c9c0ac" },
+            { "height": 2.65, "kind": "windows", "inset": 1.05, "bays": 4, "trim": "#b3ab9c" }
+          ],
+          "parapet": 0.45
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_right_03_british",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_03_front",
+        "west_right_03_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "3707f98c-151f-4594-8501-5c702381f33b",
+        "osm_ids": [
+          "way/457189986"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "cream",
+          "off white",
+          "blue"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "sign_packed_shopfront"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "BRITISH",
+          "SAMSUNG"
+        ],
+        "features": [
+          "wide pale balcony band",
+          "stacked white-framed",
+          "upper floor sign",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.25,
+          "recess": 0.82,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 1.03, "bays": 2, "trim": "#c8bba6" },
+            { "height": 2.65, "kind": "windows", "inset": 0.46, "bays": 2, "trim": "#b2a18a" }
+          ],
+          "parapet": 0.55
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_metlife_tower",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_04_front",
+        "west_right_04_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "985a57a8-a778-4676-8d38-011144d91d18",
+        "osm_ids": [
+          "way/1063778700"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "terracotta",
+          "red",
+          "blue",
+          "cream"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "glazed_shopfront",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "MetLife"
+        ],
+        "features": [
+          "blue glazing",
+          "vertical pilasters",
+          "top-floor sign",
+          "horizontal canopy",
+          "flat parapet rail"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.28,
+          "recess": 0.45,
+          "floors": [
+            { "height": 2.9, "kind": "curtain", "inset": 0.28, "bays": 2, "trim": "#a14b41", "tint": "blue" },
+            { "height": 2.9, "kind": "curtain", "inset": 0.28, "bays": 2, "trim": "#a14b41", "tint": "blue" },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.56,
+              "bays": 2,
+              "trim": "#a14b41",
+              "tint": "blue",
+              "span": [
+                0.36,
+                1
+              ]
+            },
+            {
+              "height": 2.5,
+              "kind": "curtain",
+              "inset": 0.56,
+              "bays": 1,
+              "trim": "#ac5549",
+              "tint": "blue",
+              "span": [
+                0.36,
+                1
+              ]
+            }
+          ],
+          "roof": { "kind": "shed", "depth": 3.6, "rise": 0.68, "colour": "#3d4042" },
+          "parapet": 0.25
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_work_and_study",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_05_front",
+        "west_right_05_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d4a7aea8-c194-465b-b648-a33b4856b415",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "off white",
+          "blue",
+          "grey"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "glazed_shopfront",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "white-framed",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 1.06,
+          "floors": [
+            { "height": 2.87, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#d3cbbd", "tint": "blue" },
+            { "height": 2.87, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#d3cbbd", "tint": "blue" },
+            { "height": 2.87, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#d3cbbd", "tint": "blue" }
+          ],
+          "parapet": 0.43
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "fitness_west",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_01_front",
+        "south_right_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "1dcdb25e-8e54-4433-abf1-cd26d30a7294",
+        "osm_ids": [
+          "way/456959733"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "off white",
+          "black",
+          "dark grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "black-framed white panel",
+          "bold dark horizontal bands",
+          "pale ground piers",
+          "round logo",
+          "zebra crossing lands near this corner"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.25,
+          "recess": 0.7,
+          "floors": [
+            { "height": 3.0, "kind": "blank", "inset": 0.1, "bays": 2, "trim": "#28292b" },
+            { "height": 3.1, "kind": "blank", "inset": 0.1, "bays": 2, "trim": "#28292b" }
+          ],
+          "parapet": 0.3
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "tiktak",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_01_front",
+        "west_left_02_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "48cf80dd-ff19-4a51-865d-5899013e12ec",
+        "osm_ids": [
+          "way/1071839601"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "pale green",
+          "pink",
+          "cream",
+          "yellow"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "recessed_shutters",
+          "entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "टिकटक होटल एण्ड लज"
+        ],
+        "features": [
+          "pink upper glazing",
+          "pale green slabs",
+          "white balcony rail",
+          "yellow-on-dark hotel board",
+          "setback top"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.25,
+          "recess": 0.75,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.9, "bays": 2, "trim": "#a59a7d" },
+            { "height": 2.85, "kind": "windows", "inset": 0.33, "bays": 3, "trim": "#b0a282" }
+          ],
+          "parapet": 0.36
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "kohinoor",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_02_front",
+        "west_left_02_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "ce45c1cb-e491-4267-82f9-0f01ed4d6a26",
+        "osm_ids": [
+          "way/1063780639"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "dark brown",
+          "cream",
+          "gold"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "Kohinoor Collection"
+        ],
+        "features": [
+          "dark fascia",
+          "yellow text",
+          "projecting slab",
+          "stacked white-framed",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.15,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.7, "kind": "windows", "inset": 0.23, "bays": 4, "trim": "#ac997a", "tint": "#b09789" },
+            { "height": 2.7, "kind": "windows", "inset": 0.24, "bays": 4, "trim": "#a69272", "tint": "#b09789" }
+          ],
+          "parapet": 0.44
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "planet_fitness_west",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_02_front",
+        "west_left_02_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "ce45c1cb-e491-4267-82f9-0f01ed4d6a26",
+        "osm_ids": [
+          "way/1063780639"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "turquoise",
+          "dark grey",
+          "red",
+          "white"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "glazed_front",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "PLANET FITNESS & SPA"
+        ],
+        "features": [
+          "blue glazing",
+          "large rooftop board",
+          "red rooftop board",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.25,
+          "recess": 1.17,
+          "floors": [
+            { "height": 2.72, "kind": "balcony", "inset": 0.92, "bays": 2, "trim": "#454949" },
+            { "height": 2.9, "kind": "curtain", "inset": 0.28, "bays": 3, "trim": "#59594f", "tint": "dark" }
+          ],
+          "parapet": 0.27
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_blue_top",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_03_front"
+      ],
+      "status": "not_visible",
+      "match": {
+        "building_id": "b8e428ec-8a80-4a05-aa58-5630df98d7ad",
+        "osm_ids": [
+          "way/1063780638"
+        ],
+        "status": "unresolved"
+      },
+      "archetype_hint": null,
+      "appearance": {
+        "palette": [],
+        "visible_storeys": null,
+        "ground_floor_bays_visible_left_to_right": [],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit",
+      "review_note": "Open concrete construction scaffolding; leave on fallback."
+    },
+    {
+      "id": "west_left_04_blue_arch",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_04_front",
+        "west_left_04_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "b1d7f761-631f-423a-86ac-22c75ff1740f",
+        "osm_ids": [
+          "way/477638657"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "light blue",
+          "light grey",
+          "cream"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "arched openings",
+          "stacked white-framed",
+          "flat parapet rail",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.25,
+          "recess": 0.7,
+          "floors": [
+            { "height": 2.75, "kind": "windows", "inset": 0.45, "bays": 2, "trim": "#baa98f" },
+            { "height": 2.75, "kind": "frame", "inset": 1.2, "bays": 3, "trim": "#b5aa98" },
+            { "height": 2.65, "kind": "balcony", "inset": 0.96, "bays": 3, "trim": "#a59b8c" }
+          ],
+          "parapet": 0.32
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_left_05_coral_balcony",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_05_front",
+        "west_left_05_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "37c30673-f2bc-4199-a7dd-63adbb6f03ff",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "coral",
+          "terracotta",
+          "cream"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "wide pale balcony band",
+          "stacked white-framed",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.22,
+          "recess": 0.75,
+          "floors": [
+            { "height": 2.67, "kind": "balcony", "inset": 0.97, "bays": 3, "trim": "#a18471" },
+            { "height": 2.65, "kind": "balcony", "inset": 1.15, "bays": 3, "trim": "#c58d78" },
+            { "height": 2.55, "kind": "windows", "inset": 1.15, "bays": 2, "trim": "#a0806d" }
+          ],
+          "parapet": 0.38
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "itahari_medical_hall",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_07_front",
+        "west_left_07_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "e9207670-8862-42fa-8fab-ff8e449234fc",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "blue",
+          "light grey",
+          "cream"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "glazed_front",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "Itahari Medical Hall"
+        ],
+        "features": [
+          "blue glazing",
+          "vertical pilasters",
+          "upper floor sign",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.24,
+          "recess": 0.9,
+          "floors": [
+            { "height": 2.95, "kind": "curtain", "inset": 0.2, "bays": 3, "trim": "#c0b7a9", "tint": "blue" },
+            { "height": 2.9, "kind": "curtain", "inset": 0.22, "bays": 3, "trim": "#b9afa1", "tint": "blue" },
+            { "height": 2.75, "kind": "curtain", "inset": 0.26, "bays": 3, "trim": "#b9afa1", "tint": "blue" },
+            { "height": 2.6, "kind": "windows", "inset": 0.9, "bays": 2, "trim": "#a8a193" }
+          ],
+          "roof": { "kind": "shed", "depth": 4.1, "rise": 1.01, "colour": "#3d3e43" },
+          "parapet": 0.25
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "aakesh_arcade",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_01_front",
+        "north_left_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "4e14ceb0-4141-4eb1-bee7-76f8f5c925cf",
+        "osm_ids": [
+          "way/477638642"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "pale green",
+          "teal",
+          "yellow",
+          "blue",
+          "cream"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "न्यू आकेश कलेक्सन",
+          "आकेश कलेक्सन",
+          "Study in Canada"
+        ],
+        "features": [
+          "stacked white-framed",
+          "arched openings",
+          "green shutters in yellow ground band",
+          "red entry steps",
+          "projecting overhang canopy",
+          "setback top",
+          "upper floor sign"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "pari",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_03_front",
+        "north_left_03_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "3a0ab39c-1383-4ae7-9502-df9c5712467f",
+        "osm_ids": [
+          "way/837384428"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "cream",
+          "tan",
+          "terracotta"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "open_bay"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "PARI"
+        ],
+        "features": [
+          "wide upper display glazing",
+          "terracotta slab bands",
+          "recessed ground front",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.72, "kind": "windows", "inset": 0.2, "bays": 2, "trim": "#b69981" },
+            { "height": 2.7, "kind": "frame", "inset": 1.37, "bays": 3, "trim": "#ad927c" },
+            { "height": 2.7, "kind": "balcony", "inset": 1.22, "bays": 2, "trim": "#b9a48f" }
+          ],
+          "roof": { "kind": "shed", "depth": 3.4, "rise": 0.75, "colour": "#454345" },
+          "parapet": 0.28
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_left_04_pathibhara",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_04_front",
+        "north_left_04_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "250721d6-a3a0-40ac-a13d-87d2ee617cb9",
+        "osm_ids": [
+          "way/477638640"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "cream",
+          "off white",
+          "red",
+          "blue"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "entry",
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "NIC ASIA",
+          "कुमारी बैंक लिमिटेड"
+        ],
+        "features": [
+          "wide pale balcony band",
+          "stacked white-framed",
+          "red signboard",
+          "upper floor sign",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.28,
+          "recess": 0.92,
+          "floors": [
+            { "height": 2.8, "kind": "windows", "inset": 0.33, "bays": 3, "trim": "#b7ab99" },
+            { "height": 2.75, "kind": "windows", "inset": 0.31, "bays": 3, "trim": "#b7ab99" },
+            { "height": 2.7, "kind": "balcony", "inset": 1.22, "bays": 2, "trim": "#b0a48f" }
+          ],
+          "parapet": 0.55
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_left_05_xiaomi",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_05_front",
+        "north_left_05_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "44c1d532-6e6d-4b6d-8c69-f1f34ab7e18c",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "orange",
+          "off white",
+          "grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "Xiaomi | mi"
+        ],
+        "features": [
+          "orange awning",
+          "corrugated terrace shed",
+          "stacked fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "gorkha_department_store",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_07_front",
+        "north_left_08_front",
+        "north_left_08_from_far",
+        "comparison-dec02/gorkha-street-reference.png"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "32cf1003-e91a-43b2-bd35-d424c4c1fc9b",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "silver",
+          "blue",
+          "orange",
+          "black"
+        ],
+        "visible_storeys": 6,
+        "ground_floor_bays_visible_left_to_right": [
+          "glazed_front",
+          "entry",
+          "glazed_front"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "GORAKHA DEPARTMENT STORE",
+          "GORAKHA HOTEL"
+        ],
+        "features": [
+          "blue glazing",
+          "stepped black plinth",
+          "orange canopy",
+          "vertical blade sign",
+          "vertical pilasters",
+          "setback curtain"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.78,
+          "recess": 1.46,
+          "floors": [
+            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
+            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
+            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
+            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
+            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" }
+          ],
+          "parapet": 0.36
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "blue_tower",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_01_front",
+        "north_right_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d73db559-b80a-4623-a81d-2ab58ea1ae87",
+        "osm_ids": [
+          "way/455058986"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "blue",
+          "cream",
+          "gold",
+          "tan"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "glazed_front"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "SAMSUNG"
+        ],
+        "features": [
+          "blue glazing",
+          "vertical pilasters",
+          "rounded glazed bay",
+          "pitched roof crown",
+          "roof canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 1.15,
+          "floors": [
+            { "height": 2.8, "kind": "curtain", "inset": 0.23, "bays": 3, "trim": "#bdb8ab", "tint": "blue" },
+            { "height": 2.8, "kind": "curtain", "inset": 0.23, "bays": 3, "trim": "#bdb8ab", "tint": "blue" },
+            { "height": 2.8, "kind": "curtain", "inset": 0.23, "bays": 3, "trim": "#bdb8ab", "tint": "blue" },
+            { "height": 2.65, "kind": "windows", "inset": 0.72, "bays": 3, "trim": "#d2c7ab" }
+          ],
+          "roof": { "kind": "shed", "depth": 5.1, "rise": 1.0, "colour": "#584647" },
+          "parapet": 0.3
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "beauty_parlour_front",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_01_front",
+        "north_right_01_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d73db559-b80a-4623-a81d-2ab58ea1ae87",
+        "osm_ids": [
+          "way/455058986"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "green",
+          "cream",
+          "brown"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "green shop fascia",
+          "glazed upper strip",
+          "projecting roof canopy",
+          "pitched roof crown"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.15,
+          "recess": 0.73,
+          "floors": [
+            { "height": 2.78, "kind": "windows", "inset": 0.29, "bays": 2, "trim": "#bd9e78" },
+            { "height": 2.58, "kind": "balcony", "inset": 1.0, "bays": 2, "trim": "#bf9f79" }
+          ],
+          "parapet": 0.41
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "worldlink",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_02_front",
+        "north_right_02_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "a94a55f2-b67d-4a31-aa07-5042b99cc9ed",
+        "osm_ids": [
+          "way/457857353"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "blue",
+          "dark grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "WorldLink"
+        ],
+        "features": [
+          "narrow arched glazed central bay",
+          "projecting roof canopy",
+          "projecting overhang canopy",
+          "dark fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.22,
+          "recess": 0.9,
+          "floors": [
+            { "height": 2.68, "kind": "balcony", "inset": 1.16, "bays": 3, "trim": "#6b7865" },
+            { "height": 2.78, "kind": "windows", "inset": 0.3, "bays": 4, "trim": "#8e9a82" }
+          ],
+          "roof": { "kind": "shed", "depth": 4.9, "rise": 0.7, "colour": "#465247" },
+          "parapet": 0.28
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "mobile_station",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_03_front",
+        "north_right_03_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "461a1d71-aba0-406a-9c6b-819f35d441de",
+        "osm_ids": [
+          "way/455059028"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "grey",
+          "blue",
+          "cream"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "sign_packed_shopfront",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "MOBILE STATION"
+        ],
+        "features": [
+          "stacked fascia",
+          "setback top",
+          "horizontal canopy",
+          "dense staggered"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "bay_widths_ratio": [
+          1.45,
+          0.85
+        ],
+        "section": {
+          "ground": 3.18,
+          "recess": 0.7,
+          "floors": [
+            { "height": 2.7, "kind": "windows", "inset": 0.23, "bays": 2, "trim": "#b6af9c" },
+            { "height": 2.75, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#788793", "tint": "blue" }
+          ],
+          "roof": { "kind": "shed", "depth": 3.9, "rise": 0.92, "colour": "#3f4949" },
+          "parapet": 0.27
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_outer",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_04_front"
+      ],
+      "status": "not_visible",
+      "match": {
+        "building_id": "08b9f40c-79ec-4d46-a564-0cd557af215b",
+        "osm_ids": [
+          "way/455059029"
+        ],
+        "status": "unresolved"
+      },
+      "archetype_hint": null,
+      "appearance": {
+        "palette": [],
+        "visible_storeys": null,
+        "ground_floor_bays_visible_left_to_right": [],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_07_kundalini",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_06_front",
+        "north_right_07_front",
+        "north_right_07_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "9d36c65d-a94e-4e1a-9d31-08ec32943f7c",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "blue",
+          "terracotta",
+          "cream"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "KUNDALINI"
+        ],
+        "features": [
+          "blue glazing",
+          "upper floor sign",
+          "horizontal canopy",
+          "flat parapet rail"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.35,
+          "recess": 1.12,
+          "floors": [
+            { "height": 2.8, "kind": "windows", "inset": 0.45, "bays": 3, "trim": "#9a9c98" },
+            { "height": 2.75, "kind": "balcony", "inset": 1.0, "bays": 3, "trim": "#486e79" },
+            { "height": 2.75, "kind": "curtain", "inset": 0.28, "bays": 3, "trim": "#426679", "tint": "blue" },
+            { "height": 2.55, "kind": "windows", "inset": 0.53, "bays": 3, "trim": "#a97162" }
+          ],
+          "parapet": 0.42
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "kids_house",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_01_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "c55b4d89-4e3d-4169-8489-540752e6d437",
+        "osm_ids": [
+          "way/1071839598"
+        ],
+        "status": "verified_landmark"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "orange",
+          "yellow",
+          "blue"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "blue_shutter",
+          "sign_packed_shopfront"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "protected"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "preserve existing hand-built qfxStreetRow",
+      "review_note": "Protected hand-authored building in qfxStreetRow.ts."
+    },
+    {
+      "id": "hotel_swagat",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_02_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "ef435051-93da-4e05-b5be-00f1d6da4b6b",
+        "osm_ids": [
+          "way/1071839599"
+        ],
+        "status": "verified_landmark"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "peach",
+          "black",
+          "blue"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "blue_shutter",
+          "recessed_entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "protected"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "preserve existing hand-built qfxStreetRow",
+      "review_note": "Protected hand-authored building in qfxStreetRow.ts."
+    },
+    {
+      "id": "central_plaza",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "front_near_01",
+        "east_left_03_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "1bb15b36-8a78-4a3d-8432-943fcba1871f",
+        "osm_ids": [
+          "way/455058983"
+        ],
+        "status": "verified_landmark"
+      },
+      "archetype_hint": "landmark",
+      "appearance": {
+        "palette": [
+          "grey",
+          "blue",
+          "copper"
+        ],
+        "visible_storeys": 6,
+        "ground_floor_bays_visible_left_to_right": [
+          "recessed_entry",
+          "glazed_podium"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "protected"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "preserve existing hand-built centralPlaza",
+      "review_note": "Protected hand-authored QFX Central Plaza."
+    },
+    {
+      "id": "east_left_blue_block",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_04_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "3a654380-3534-4f66-a641-3745623befc8",
+        "osm_ids": [
+          "way/517220110"
+        ],
+        "status": "verified_landmark"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "light grey",
+          "blue"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "obscured"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "protected"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "preserve existing hand-built qfxStreetRow",
+      "review_note": "Protected finished building in qfxStreetRow.ts."
+    },
+    {
+      "id": "east_right_tall",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_01_front",
+        "east_right_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "bdec943d-0b65-44c6-9b11-8cbec2e083ba",
+        "osm_ids": [
+          "way/1063779301"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "peach",
+          "cream",
+          "grey"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "wide pale balcony band",
+          "stacked white-framed",
+          "horizontal balcony rails",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.35,
+          "recess": 1.14,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 1.28, "bays": 3, "trim": "#b7a68d" },
+            { "height": 2.8, "kind": "balcony", "inset": 1.19, "bays": 3, "trim": "#b7a68d" },
+            { "height": 2.75, "kind": "frame", "inset": 1.45, "bays": 3, "trim": "#b3a389" },
+            { "height": 2.6, "kind": "windows", "inset": 1.5, "bays": 2, "trim": "#b3a389" }
+          ],
+          "parapet": 0.36
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_grey",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_02_front",
+        "east_right_02_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "783f2af6-e09a-48b2-a8c6-e6de556fed15",
+        "osm_ids": [
+          "way/1063779300"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "grey",
+          "cream"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "ASUS"
+        ],
+        "features": [
+          "stacked narrow",
+          "flat parapet rail",
+          "pale ground piers",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.8,
+          "floors": [
+            { "height": 2.72, "kind": "balcony", "inset": 1.18, "bays": 2, "trim": "#ada18f" },
+            { "height": 2.73, "kind": "windows", "inset": 0.36, "bays": 2, "trim": "#afa18d" }
+          ],
+          "parapet": 0.43
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_peach",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_03_front",
+        "east_right_03_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "08f5426d-6017-4b71-8ccf-ee1b206445f7",
+        "osm_ids": [
+          "way/1063779295"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "peach",
+          "blue",
+          "dark brown"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "blue glazing",
+          "narrow arched glazed central bay",
+          "arched openings",
+          "stacked white-framed"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "bay_widths_ratio": [
+          1.2,
+          0.8
+        ],
+        "section": {
+          "ground": 3.1,
+          "recess": 0.79,
+          "floors": [
+            { "height": 2.71, "kind": "balcony", "inset": 1.2, "bays": 2, "trim": "#ae9588" },
+            { "height": 2.78, "kind": "windows", "inset": 0.37, "bays": 2, "trim": "#b9977f" },
+            { "height": 2.57, "kind": "windows", "inset": 0.82, "bays": 2, "trim": "#b29784" }
+          ],
+          "parapet": 0.44
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_04_joy",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_04_front",
+        "east_right_04_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "00148764-0128-4174-8964-8d8abe7d3278",
+        "osm_ids": [
+          "way/1063779299"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "blue",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "entry",
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "JOY EDUCATION"
+        ],
+        "features": [
+          "setback top",
+          "upper floor sign",
+          "stacked white-framed",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.24,
+          "recess": 0.79,
+          "floors": [
+            { "height": 2.68, "kind": "windows", "inset": 0.34, "bays": 3, "trim": "#9c9b90" },
+            { "height": 2.7, "kind": "balcony", "inset": 1.46, "bays": 3, "trim": "#708582" }
+          ],
+          "parapet": 0.52
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_05_cream_balcony",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_05_front",
+        "east_right_05_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "8f351bda-5d20-4fe5-8db0-3a0739cd1595",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "cream",
+          "yellow",
+          "grey"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "wide pale balcony band",
+          "horizontal balcony rails",
+          "dark fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "bay_widths_ratio": [
+          1.1,
+          0.75,
+          1.1
+        ],
+        "section": {
+          "ground": 3.22,
+          "recess": 0.76,
+          "floors": [
+            { "height": 2.67, "kind": "balcony", "inset": 1.05, "bays": 3, "trim": "#b7ac92" },
+            { "height": 2.76, "kind": "balcony", "inset": 1.83, "bays": 3, "trim": "#aaa48c" },
+            { "height": 2.62, "kind": "frame", "inset": 1.42, "bays": 3, "trim": "#b3a489" }
+          ],
+          "parapet": 0.29
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "se_corner_east",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_01_from_chowk",
+        "east_right_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "10b47d89-3fd5-4193-a8d8-c43694c74660",
+        "osm_ids": [
+          "way/1063779304"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "red",
+          "green",
+          "cream"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "सहारा डेन्टल"
+        ],
+        "features": [
+          "red signboard",
+          "green rooftop board",
+          "white-mullioned"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "se_corner_south",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_01_front",
+        "south_left_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "10b47d89-3fd5-4193-a8d8-c43694c74660",
+        "osm_ids": [
+          "way/1063779304"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "red",
+          "green",
+          "cream"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "सहारा डेन्टल"
+        ],
+        "features": [
+          "red signboard",
+          "large rooftop board",
+          "green rooftop board",
+          "white-mullioned"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "aakarshan",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_01_front",
+        "south_left_01_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "10b47d89-3fd5-4193-a8d8-c43694c74660",
+        "osm_ids": [
+          "way/1063779304"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "cream",
+          "teal",
+          "red"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "teal_shutters",
+          "shop_entry"
+        ],
+        "bay_sequence_complete": false,
+        "bay_widths_ratio": [
+          1.3,
+          0.9
+        ],
+        "sign_text_visible": [
+          "आकर्षण वस्त्रालय",
+          "मिलन फोटो स्टुडियो"
+        ],
+        "features": [
+          "glazed upper strip",
+          "white triangular trim",
+          "red signboard",
+          "yellow text",
+          "striped awning"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "old_grey",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_02_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "e9d4b994-888a-4c2b-9ac4-2cb242b8cff3",
+        "osm_ids": [
+          "way/479208707"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "grey",
+          "white"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "white-mullioned"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "center_point",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_02_front",
+        "south_left_02_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "e9d4b994-888a-4c2b-9ac4-2cb242b8cff3",
+        "osm_ids": [
+          "way/479208707"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "peach",
+          "cream",
+          "grey",
+          "orange"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "Center Point",
+          "लक्ष्मी सनराइज बैंक"
+        ],
+        "features": [
+          "wide pale balcony band",
+          "horizontal balcony rails",
+          "orange awning",
+          "upper floor sign"
+        ],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_04_blue_overhang",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_04_front",
+        "south_left_04_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "cf2346f2-efd9-4be3-84ea-b5aebeadf7bc",
+        "osm_ids": [
+          "way/479208708"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "dark grey",
+          "blue",
+          "off white"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "blue_shutters",
+          "entry",
+          "blue_shutters"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "blue glazing",
+          "projecting overhang canopy",
+          "vertical pilasters",
+          "pale ground piers",
+          "setback curtain"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.35,
+          "recess": 1.35,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 1.15, "bays": 2, "trim": "#966f54" },
+            { "height": 2.85, "kind": "balcony", "inset": 1.16, "bays": 2, "trim": "#966f54" },
+            { "height": 2.6, "kind": "curtain", "inset": 0.36, "bays": 2, "trim": "#a87555", "tint": "blue" },
+            { "height": 2.37, "kind": "windows", "inset": 1.1, "bays": 2, "trim": "#a78161" }
+          ],
+          "parapet": 0.33
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_06_glazed_tower",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_06_front",
+        "south_left_06_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "ff5dbc3e-1019-413b-ade9-45848c7e82d2",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "off white",
+          "blue",
+          "red"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "obscured"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "blue glazing"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.35,
+          "recess": 0.72,
+          "floors": [
+            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" },
+            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" },
+            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" },
+            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" }
+          ],
+          "roof": { "kind": "shed", "depth": 4.6, "rise": 1.16, "colour": "#373b40" },
+          "parapet": 0.28
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "fitness_south",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_01_front",
+        "south_right_01_from_chowk",
+        "south_right_fitness_frontages_wide"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "1dcdb25e-8e54-4433-abf1-cd26d30a7294",
+        "osm_ids": [
+          "way/456959733"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "dark grey",
+          "grey",
+          "dark grey",
+          "cream"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "obscured",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "PLANET FITNESS & SPA"
+        ],
+        "features": [
+          "glazed upper strip",
+          "exposed horizontal slabs",
+          "brick-toned rooftop screens",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.25,
+          "recess": 1.55,
+          "floors": [
+            { "height": 3.05, "kind": "frame", "inset": 1.7, "bays": 3, "trim": "#9c8b71" },
+            { "height": 2.9, "kind": "curtain", "inset": 0.18, "bays": 3, "trim": "#a7a194", "tint": "dark" }
+          ],
+          "parapet": 0.34
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "oasis_fitness",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_02_front",
+        "south_right_02_from_chowk",
+        "south_right_fitness_frontages_wide"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "1dcdb25e-8e54-4433-abf1-cd26d30a7294",
+        "osm_ids": [
+          "way/456959733"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "orange",
+          "terracotta",
+          "grey",
+          "cream"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "OASIS FITNESS",
+          "change",
+          "HONGSHI"
+        ],
+        "features": [
+          "glazed upper strip",
+          "red rooftop board",
+          "exposed horizontal slabs",
+          "steps"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.05,
+          "recess": 0.9,
+          "floors": [
+            { "height": 2.65, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#494f50", "tint": "blue" },
+            { "height": 2.75, "kind": "windows", "inset": 0.7, "bays": 2, "trim": "#d37743", "tint": "#a6bc94" }
+          ],
+          "parapet": 0.24
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "cream_balcony_block",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_03_front",
+        "south_right_03_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "a360c135-41bc-4a1b-81df-a78b005bface",
+        "osm_ids": [
+          "way/456959921"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "cream",
+          "grey",
+          "dark grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_recessed_shopfront",
+          "entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "SKILL CAMPUS",
+          "COFFEE SHOP"
+        ],
+        "features": [
+          "wide pale balcony band",
+          "horizontal metal railing",
+          "deep column-fronted ground recess",
+          "upper floor sign"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "bay_widths_ratio": [
+          1.3,
+          0.85
+        ],
+        "section": {
+          "ground": 3.15,
+          "recess": 1.25,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 1.18, "bays": 2, "trim": "#c6b99f" },
+            { "height": 2.65, "kind": "balcony", "inset": 1.25, "bays": 2, "trim": "#c6b99f" }
+          ],
+          "parapet": 0.37
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_single_shop",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_05_front",
+        "south_right_05_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "dbda8056-e725-432b-9320-91fc2f186cee",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "cream",
+          "grey",
+          "teal"
+        ],
+        "visible_storeys": 1,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "entry"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "steps",
+          "horizontal canopy",
+          "flat parapet rail"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "bay_widths_ratio": [
+          1.0,
+          1.0,
+          0.8
+        ]
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_left_evergreen",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_08_front",
+        "north_left_08_from_far",
+        "north_left_10_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "6412df75-83e9-4662-9bff-838d72d86afa",
+        "osm_ids": [
+          "way/1063776574"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "blue",
+          "grey"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "EVERGREEN COLLECTION"
+        ],
+        "features": [
+          "stacked white-framed",
+          "green shutter",
+          "horizontal canopy",
+          "steps"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.22,
+          "recess": 0.59,
+          "floors": [
+            { "height": 2.55, "kind": "balcony", "inset": 0.9, "bays": 2, "trim": "#ac9c81" },
+            { "height": 2.68, "kind": "windows", "inset": 0.18, "bays": 3, "trim": "#b18b73" },
+            { "height": 2.66, "kind": "windows", "inset": 0.23, "bays": 3, "trim": "#8d9dad" },
+            { "height": 2.6, "kind": "windows", "inset": 0.88, "bays": 2, "trim": "#bdb2a1" }
+          ],
+          "parapet": 0.5
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_07_white_block",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_07_front",
+        "south_left_07_from_chowk",
+        "south_left_07_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "98df42b1-3a28-49a5-84c1-de4043ee1f32",
+        "osm_ids": [
+          "way/1063769880"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "cream",
+          "grey",
+          "dark grey"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "PRIME BANK"
+        ],
+        "features": [
+          "horizontal metal railing",
+          "setback top",
+          "horizontal canopy",
+          "upper floor sign"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.75,
+          "floors": [
+            { "height": 2.8, "kind": "balcony", "inset": 1.35, "bays": 2, "trim": "#9e9b91" },
+            { "height": 2.8, "kind": "windows", "inset": 0.2, "bays": 2, "trim": "#ebeadf" },
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 1.15,
+              "bays": 1,
+              "trim": "#d4d2c8",
+              "span": [
+                0,
+                0.76
+              ]
+            },
+            {
+              "height": 2.7,
+              "kind": "windows",
+              "inset": 1.75,
+              "bays": 1,
+              "trim": "#d4d2c8",
+              "span": [
+                0,
+                0.51
+              ]
+            }
+          ],
+          "parapet": 0.47
+        }
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_long_block",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_04"
+      ],
+      "status": "not_visible",
+      "match": {
+        "building_id": "d8ca7477-7b4d-4d2a-8816-2e5ca2a8064f",
+        "osm_ids": [],
+        "status": "unresolved"
+      },
+      "archetype_hint": null,
+      "appearance": {
+        "palette": [],
+        "visible_storeys": null,
+        "ground_floor_bays_visible_left_to_right": [],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [],
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_low_shop_row",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_06_front",
+        "south_right_06_from_chowk",
+        "south_right_06_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d8ca7477-7b4d-4d2a-8816-2e5ca2a8064f",
+        "osm_ids": [
+          "way/479210712"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "teal_shutter",
+          "shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.05,
+          "recess": 0.6,
+          "floors": [
+            { "height": 2.65, "kind": "windows", "inset": 0.27, "bays": 3, "trim": "#af9e83" }
+          ],
+          "parapet": 0.56
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_twin_gable",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_08_front",
+        "south_right_08_from_chowk",
+        "south_right_08_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "19d44c1b-32ae-490b-b9fe-82257bf3f873",
+        "osm_ids": [
+          "way/479210729"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "tan",
+          "grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "blue_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.15,
+          "recess": 0.45,
+          "floors": [
+            { "height": 2.75, "kind": "balcony", "inset": 0.94, "bays": 2, "trim": "#8c8475" }
+          ],
+          "roof": { "kind": "twin-gable", "depth": 6.4, "rise": 0.62, "colour": "#354652" },
+          "parapet": 0.2
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_billboard_shop",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_09_front",
+        "south_right_09_from_chowk",
+        "south_right_09_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "9c10a900-ae89-4ccc-a315-2eaf08f3f0de",
+        "osm_ids": [
+          "way/479210659"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "beige",
+          "grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "teal_shutter",
+          "dark_shutter",
+          "blue_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "large rooftop board",
+          "horizontal canopy"
+        ],
+        "section": {
+          "ground": 3.1,
+          "recess": 0.64,
+          "floors": [
+            { "height": 2.63, "kind": "windows", "inset": 0.65, "bays": 2, "trim": "#8f8572" }
+          ],
+          "parapet": 0.34
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_concrete_frame",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_10_front",
+        "south_right_10_from_chowk",
+        "south_right_10_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "a33af8ec-edfc-4d16-9fd5-873d4f842dc4",
+        "osm_ids": [
+          "way/479210708"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "tan",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.48,
+          "floors": [
+            { "height": 2.85, "kind": "frame", "inset": 1.45, "bays": 3, "trim": "#a0947e" },
+            { "height": 2.8, "kind": "frame", "inset": 1.45, "bays": 3, "trim": "#a0947e" }
+          ],
+          "parapet": 0.18
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_dark_glass",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_05_front",
+        "south_left_05_from_chowk",
+        "south_left_05_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "74ae9daa-858f-45aa-aa03-a939c1fc6a03",
+        "osm_ids": [
+          "way/479208710"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "dark grey",
+          "blue"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.0,
+          "recess": 0.9,
+          "floors": [
+            { "height": 3.2, "kind": "curtain", "inset": 0.19, "bays": 3, "trim": "#4c6281", "tint": "dark" },
+            { "height": 3.0, "kind": "curtain", "inset": 0.19, "bays": 3, "trim": "#4c6281", "tint": "dark" }
+          ],
+          "roof": { "kind": "shed", "depth": 4.3, "rise": 1.45, "colour": "#3c454a" },
+          "parapet": 0.23
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_blue_balconies",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_08_front",
+        "south_left_08_from_chowk",
+        "south_left_08_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "a7206267-337a-4f2a-955d-075aee1b0ce7",
+        "osm_ids": [
+          "way/479210644"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "blue",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "dark_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "balustrade",
+          "horizontal canopy",
+          "full canopy"
+        ],
+        "section": {
+          "ground": 3.02,
+          "recess": 0.9,
+          "floors": [
+            { "height": 2.7, "kind": "balcony", "inset": 1.35, "bays": 3, "trim": "#afb6b2" },
+            { "height": 2.8, "kind": "balcony", "inset": 1.15, "bays": 3, "trim": "#a8b2b5" }
+          ],
+          "parapet": 0.62
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_green_balconies",
+      "approach": "south",
+      "side": "left",
+      "evidence": [
+        "south_left_09_front",
+        "south_left_09_from_chowk",
+        "south_left_09_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "e1fd2ccc-ef65-43e0-abe9-80a67c8c582e",
+        "osm_ids": [
+          "way/479210640"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "teal",
+          "grey"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "dark_shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "balustrade",
+          "horizontal canopy",
+          "full canopy"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.85,
+          "floors": [
+            { "height": 2.75, "kind": "balcony", "inset": 1.25, "bays": 3, "trim": "#a88b82" },
+            { "height": 2.8, "kind": "balcony", "inset": 1.25, "bays": 3, "trim": "#a88b82" },
+            { "height": 2.65, "kind": "balcony", "inset": 1.65, "bays": 3, "trim": "#a88b82" }
+          ],
+          "parapet": 0.68
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_left_unfinished_frame",
+      "approach": "west",
+      "side": "left",
+      "evidence": [
+        "west_left_02_front",
+        "west_left_03_from_far",
+        "west_left_05_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "b8e428ec-8a80-4a05-aa58-5630df98d7ad",
+        "osm_ids": [
+          "way/1063780638"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "tan",
+          "grey"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.58,
+          "floors": [
+            { "height": 2.9, "kind": "frame", "inset": 1.55, "bays": 2, "trim": "#a1947f" },
+            { "height": 2.9, "kind": "frame", "inset": 1.55, "bays": 2, "trim": "#a1947f" },
+            { "height": 2.9, "kind": "frame", "inset": 1.55, "bays": 2, "trim": "#a1947f" }
+          ],
+          "parapet": 0.22
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_right_orange_shop",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_09_front",
+        "west_right_06_from_far",
+        "west_right_07_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "5dc88aed-4558-47ff-8cd9-bd28d2ffafaa",
+        "osm_ids": [
+          "way/1063778713"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "orange",
+          "cream"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.05,
+          "recess": 0.74,
+          "floors": [
+            { "height": 2.75, "kind": "windows", "inset": 0.2, "bays": 2, "trim": "#bc7f53" },
+            { "height": 2.6, "kind": "balcony", "inset": 1.1, "bays": 2, "trim": "#ac794e" }
+          ],
+          "parapet": 0.37
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_billboard_corner",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_04_front",
+        "north_right_04_from_chowk",
+        "north_right_04_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "08b9f40c-79ec-4d46-a564-0cd557af215b",
+        "osm_ids": [
+          "way/455059029"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "cream"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "large rooftop board",
+          "horizontal canopy"
+        ],
+        "section": {
+          "ground": 3.1,
+          "recess": 0.78,
+          "floors": [
+            { "height": 2.65, "kind": "windows", "inset": 0.34, "bays": 3, "trim": "#a39785" },
+            { "height": 2.65, "kind": "curtain", "inset": 0.4, "bays": 3, "trim": "#8a9b9b", "tint": "blue" }
+          ],
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_lane_corner",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_10_front",
+        "north_right_10_from_chowk",
+        "north_right_10_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "487a5355-19dd-4757-b0ec-f0f44a4f75bb",
+        "osm_ids": [
+          "way/455059033"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "tan",
+          "grey"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.15,
+          "recess": 0.85,
+          "floors": [
+            { "height": 2.65, "kind": "windows", "inset": 0.3, "bays": 3, "trim": "#9f998e" },
+            { "height": 2.65, "kind": "windows", "inset": 0.37, "bays": 3, "trim": "#a6a396" },
+            { "height": 2.6, "kind": "balcony", "inset": 1.0, "bays": 3, "trim": "#a5a49a" }
+          ],
+          "roof": { "kind": "shed", "depth": 4.8, "rise": 0.9, "colour": "#4e4e4c" },
+          "parapet": 0.28
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_left_stepped_balconies",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_09_from_chowk",
+        "east_left_09_from_far",
+        "east_left_10_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "92d742b2-1ca1-495c-a7db-7a771e11db74",
+        "osm_ids": [
+          "way/457194941"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "off white",
+          "grey",
+          "terracotta"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "glazed_shopfront",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "horizontal canopy",
+          "full canopy"
+        ],
+        "section": {
+          "ground": 3.18,
+          "recess": 1.58,
+          "floors": [
+            { "height": 2.68, "kind": "balcony", "inset": 1.22, "bays": 3, "trim": "#b6ada0" },
+            { "height": 2.62, "kind": "balcony", "inset": 1.28, "bays": 3, "trim": "#b6ada0" },
+            {
+              "height": 2.3,
+              "kind": "windows",
+              "inset": 2.06,
+              "bays": 2,
+              "trim": "#b4a998",
+              "span": [
+                0.05,
+                0.72
+              ]
+            }
+          ],
+          "parapet": 0.36,
+          "roof": { "kind": "shed", "depth": 3.45, "rise": 0.48, "colour": "#464742" }
+        },
+        "interior": null,
+        "rear_elevation": null,
+        "bay_widths_ratio": [
+          0.3,
+          0.43,
+          0.27
+        ]
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_narrow_glass",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_05_front",
+        "east_right_07_front",
+        "east_right_08_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "bb1dc44c-fa6b-46bc-8e6e-51616b4bc1a9",
+        "osm_ids": [
+          "way/487967785"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "blue"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            { "height": 2.77, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#b9b9b2", "tint": "blue" },
+            { "height": 2.78, "kind": "windows", "inset": 0.27, "bays": 2, "trim": "#b9b9b2" },
+            { "height": 2.72, "kind": "windows", "inset": 0.31, "bays": 2, "trim": "#b9b9b2" },
+            { "height": 2.45, "kind": "balcony", "inset": 1.17, "bays": 1, "trim": "#abb0a9" }
+          ],
+          "roof": { "kind": "shed", "depth": 3.6, "rise": 0.65, "colour": "#3c4445" },
+          "parapet": 0.28
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_glass_bays",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_05_front",
+        "east_right_07_front",
+        "east_right_08_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "6f713d6e-a0b3-4878-9012-f9dbf5c82d40",
+        "osm_ids": [
+          "way/479208726"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "blue"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.72,
+          "floors": [
+            { "height": 2.8, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#b3b9b5", "tint": "blue" },
+            { "height": 2.77, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#b3b9b5", "tint": "blue" }
+          ],
+          "parapet": 0.54
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_silver_glass",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_08_front",
+        "east_right_08_from_chowk",
+        "east_right_09_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "cb51cf81-4159-4615-9146-a2420501c7e7",
+        "osm_ids": [
+          "way/1063775317"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "light grey",
+          "blue"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.28,
+          "recess": 0.78,
+          "floors": [
+            { "height": 2.81, "kind": "curtain", "inset": 0.24, "bays": 2, "trim": "#c4cac4" },
+            { "height": 2.81, "kind": "curtain", "inset": 0.24, "bays": 2, "trim": "#c4cac4" },
+            { "height": 2.72, "kind": "curtain", "inset": 0.3, "bays": 2, "trim": "#b6beb9", "tint": "blue" }
+          ],
+          "parapet": 0.41
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_right_last_shop",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_09_front",
+        "east_right_10_front",
+        "east_right_09_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "0b18f525-70a3-4139-9e63-ca67c09feaa5",
+        "osm_ids": [
+          "way/596603176"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "off white",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "section": {
+          "ground": 3.13,
+          "recess": 0.85,
+          "floors": [
+            { "height": 2.64, "kind": "windows", "inset": 0.28, "bays": 3, "trim": "#a9a99b" },
+            { "height": 2.61, "kind": "windows", "inset": 0.53, "bays": 2, "trim": "#b5af9e", "tint": "#6b889e" }
+          ],
+          "parapet": 0.52
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_left_outer_shop",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_09_from_chowk",
+        "east_left_09_from_far",
+        "east_left_10_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d949113a-ea45-455b-888f-82ae73e0c03d",
+        "osm_ids": [
+          "way/1071872034"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "beige",
+          "terracotta"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "glazed_shopfront"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "horizontal canopy"
+        ],
+        "section": {
+          "ground": 3.0,
+          "recess": 1.02,
+          "floors": [
+            { "height": 2.65, "kind": "windows", "inset": 0.3, "bays": 3, "trim": "#aea297" },
+            { "height": 2.34, "kind": "balcony", "inset": 1.0, "bays": 2, "trim": "#b1927c" }
+          ],
+          "parapet": 0.36
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    }
+  ],
+  "roads": {
+    "north": {
+      "name": "Koshi Rajmarg",
+      "osm_route": "relation/15093074",
+      "near_junction_map_segments": [
+        {
+          "id": "09b6f3f1-4405-4e07-a339-994c1cf51c6f",
+          "osm_id": "relation/15093074",
+          "class": "primary"
+        },
+        {
+          "id": "aa8e9ca6-f800-4019-a46b-cd6f5751bba0",
+          "osm_id": "relation/15093074",
+          "class": "primary"
+        },
+        {
+          "id": "eceb22c4-f800-4118-b051-4d4ed49366f6",
+          "osm_id": "relation/15093074",
+          "class": "primary"
+        },
+        {
+          "id": "aa618606-f943-4f6b-adf3-c02ccb5f8ab9",
+          "osm_id": "relation/15093074",
+          "class": "primary"
+        }
+      ],
+      "surface": "asphalt",
+      "lanes_verified": null,
+      "width_m_verified": null,
+      "crossing_status": "not_verified",
+      "signal_status": "not_verified",
+      "features": [
+        {
+          "id": "north_chevron_barrier",
+          "anchor": "near junction divider",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "north_left_01",
+            "north_left_04",
+            "north_right_03",
+            "north_right_04"
+          ],
+          "appearance": {
+            "base": "concrete",
+            "pattern": "black-and-white angled chevrons",
+            "extent_m": null
+          }
+        },
+        {
+          "id": "north_planted_divider",
+          "anchor": "between near-junction carriageways",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "north_right_03",
+            "north_right_04"
+          ],
+          "appearance": {
+            "vegetation": [
+              "tall grass",
+              "trimmed shrubs",
+              "median trees"
+            ],
+            "curb_pattern": "alternating black-and-white painted curb",
+            "rail": "none"
+          }
+        },
+        {
+          "id": "north_utility_run",
+          "anchor": "near north-left corner pavilion",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "north_left_01"
+          ],
+          "appearance": {
+            "props": [
+              "twin utility poles with crossarms",
+              "overhead wire bundles"
+            ]
+          }
+        },
+        {
+          "id": "north_raised_rough_edge",
+          "anchor": "north-right side-street mouth foreground",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "north_right_02"
+          ],
+          "appearance": {
+            "props": [
+              "low raised curb",
+              "gravel/rough strip"
+            ],
+            "drain_confirmed": null
+          }
+        },
+        {
+          "id": "north_lane_markings",
+          "anchor": "north approach carriageway north of z = -46",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "north_road_028m_out",
+            "north_road_055m_out"
+          ],
+          "appearance": {
+            "pattern": "dashed white lane dividers"
+          }
+        }
+      ]
+    },
+    "east": {
+      "name": "Mahendra Highway",
+      "osm_route": "relation/15086072",
+      "near_junction_map_segments": [
+        {
+          "id": "6ef55438-7f7e-4b14-bb4d-89d919502034",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "0d61a0c5-5797-4e41-9205-dec44256082b",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "16793fa3-b9af-4202-989e-7293f6ccc6b9",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "0759c4cc-e8ea-424e-b768-c9337de776df",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "6939e8f4-2ac3-42c0-9012-aca4a9f601ff",
+          "osm_id": "way/639424487",
+          "class": "unclassified"
+        },
+        {
+          "id": "ea34d82c-b3be-4164-8506-6534651f4489",
+          "osm_id": "way/639424484",
+          "class": "unclassified"
+        }
+      ],
+      "surface": "asphalt",
+      "lanes_verified": null,
+      "width_m_verified": null,
+      "crossing_status": "not_verified",
+      "signal_status": "not_verified",
+      "features": [
+        {
+          "id": "east_planted_median",
+          "anchor": "opposite Central Plaza and adjoining storefronts",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "east_left_03",
+            "east_left_04",
+            "east_right_01",
+            "east_right_03",
+            "east_right_04",
+            "front_main_07"
+          ],
+          "appearance": {
+            "vegetation": [
+              "mature trees",
+              "shrubs"
+            ],
+            "rail": "green metal railings; rectangular panel bays",
+            "panel_text_examples": [
+              "Kajaria"
+            ],
+            "panel_creative_is_transient": true
+          }
+        },
+        {
+          "id": "east_outer_apron",
+          "anchor": "east_left_outer_service_return",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": ["east_left_09_from_chowk", "east_left_10_from_chowk"],
+          "appearance": {
+            "props": ["dusty concrete apron", "trees outside the protected row"]
+          }
+        },
+        {
+          "id": "east_shop_approach",
+          "anchor": "QFX and Hotel Swagat street side",
+          "precise_segment_id": null,
+          "status": "preserved_protected",
+          "evidence": [
+            "front_near_01",
+            "east_left_03"
+          ],
+          "appearance": {
+            "props": [
+              "concrete shop apron",
+              "Central Plaza entrance stairs",
+              "street trees in round pots",
+              "overhead wires"
+            ],
+            "accessible_route_verified": null
+          }
+        },
+        {
+          "id": "east_visibility_limit",
+          "anchor": "south frontage opposite QFX",
+          "precise_segment_id": null,
+          "status": "not_visible",
+          "evidence": [
+            "east_right_01",
+            "east_right_02"
+          ],
+          "appearance": {
+            "cause": [
+              "median trees",
+              "sun glare"
+            ],
+            "priority": "near-side capture from the south sidewalk"
+          }
+        },
+        {
+          "id": "east_lane_markings",
+          "anchor": "east approach carriageways east of x = 56",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "east_road_028m_out",
+            "east_road_055m_out"
+          ],
+          "appearance": {
+            "pattern": "dashed white lane dividers"
+          }
+        }
+      ]
+    },
+    "south": {
+      "name": "Koshi Rajmarg",
+      "osm_route": "relation/15093074",
+      "near_junction_map_segments": [
+        {
+          "id": "c65b8061-0c48-4597-b73b-52a860a03a48",
+          "osm_id": "relation/15093074",
+          "class": "primary"
+        },
+        {
+          "id": "a71ce108-2a14-455d-8561-ab1d97048b28",
+          "osm_id": "relation/15093074",
+          "class": "primary"
+        },
+        {
+          "id": "bb92a667-2108-463f-9c1a-a191ee833a28",
+          "osm_id": "relation/15093074",
+          "class": "primary"
+        }
+      ],
+      "surface": "asphalt",
+      "lanes_verified": null,
+      "width_m_verified": null,
+      "crossing_status": "not_verified",
+      "signal_status": "not_verified",
+      "features": [
+        {
+          "id": "south_painted_curb",
+          "anchor": "both sides of south approach near chowk",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "south_left_01",
+            "south_left_04"
+          ],
+          "appearance": {
+            "pattern": "alternating dark and light curb faces",
+            "extent_m": null
+          }
+        },
+        {
+          "id": "south_road_paint",
+          "anchor": "foreground near the southwest commercial corner",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "south_right_01"
+          ],
+          "appearance": {
+            "color": "white",
+            "shape": "short intersecting straight strokes",
+            "function": null,
+            "interpretation": "Do not label as a stop line, crossing, or lane divider without a wider view."
+          }
+        },
+        {
+          "id": "south_rough_apron",
+          "anchor": "Oasis Fitness frontage",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "south_right_02",
+            "south_right_03",
+            "south_right_04"
+          ],
+          "appearance": {
+            "props": [
+              "uneven patchy apron",
+              "shallow puddles in some captures",
+              "trees",
+              "utility wires",
+              "parked motorcycles"
+            ],
+            "temporary_elements": [
+              "puddles",
+              "parked motorcycles"
+            ]
+          }
+        },
+        {
+          "id": "south_center_line",
+          "anchor": "single carriageway centerline south of z = 62",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "south_road_028m_out",
+            "south_road_055m_out"
+          ],
+          "appearance": {
+            "pattern": "solid yellow centerline"
+          }
+        },
+        {
+          "id": "south_sidewalk_trees",
+          "anchor": "south-right sidewalk edge",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "south_right_02_front",
+            "south_right_03_front"
+          ],
+          "appearance": {
+            "vegetation": [
+              "conical street trees"
+            ],
+            "props": [
+              "utility poles",
+              "overhead wire bundles"
+            ]
+          }
+        }
+      ]
+    },
+    "west": {
+      "name": "Mahendra Highway",
+      "osm_route": "relation/15086072",
+      "near_junction_map_segments": [
+        {
+          "id": "155ea0bc-3220-4ba7-92d3-d16d32d24b7c",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "2996671b-f527-4f87-83f2-0b0459f3cc41",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "50862802-4e6d-451f-a9d3-86a1778c6fc2",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "4a3b7a68-ff76-405a-95ca-dca84bbf3476",
+          "osm_id": "relation/15086072",
+          "class": "trunk"
+        },
+        {
+          "id": "1edd259f-28a5-4ffe-bce9-05ecae764c2c",
+          "osm_id": "way/639424479",
+          "class": "unclassified"
+        },
+        {
+          "id": "c475f1b6-5b84-42f2-854f-c2db8db5b183",
+          "osm_id": "way/639424482",
+          "class": "unclassified"
+        }
+      ],
+      "surface": "asphalt",
+      "lanes_verified": null,
+      "width_m_verified": null,
+      "crossing_status": "observed_in_reference",
+      "signal_status": "not_verified",
+      "features": [
+        {
+          "id": "west_zebra_crossing",
+          "anchor": "near junction, west approach; opposite views near Kanchanjunga corner and turquoise wall",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "west_left_01",
+            "west_right_01"
+          ],
+          "appearance": {
+            "pattern": "transverse white rectangular bands",
+            "crossing_endpoints_wgs84": null,
+            "width_m": null,
+            "signalization": null,
+            "curb_ramp": null
+          }
+        },
+        {
+          "id": "west_planted_median",
+          "anchor": "west approach, farther from crossing",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "west_right_02",
+            "west_right_03",
+            "west_right_04"
+          ],
+          "appearance": {
+            "vegetation": [
+              "grass",
+              "shrubs"
+            ],
+            "rail": "green metal panels",
+            "panel_text_examples": [
+              "ENERGY"
+            ],
+            "panel_creative_is_transient": true
+          }
+        },
+        {
+          "id": "west_utility_run",
+          "anchor": "west-frontage utility poles and wire bundles; transformer in west-left frame",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "west_left_03",
+            "west_right_01",
+            "west_right_03"
+          ],
+          "appearance": {
+            "props": [
+              "utility poles",
+              "overhead cable bundles",
+              "pole equipment/transformer visible"
+            ],
+            "as_built_alignment": null
+          }
+        },
+        {
+          "id": "west_movable_dividers",
+          "anchor": "near crossing/median in snapshots",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "west_right_01",
+            "west_right_02",
+            "west_left_03"
+          ],
+          "appearance": {
+            "props": [
+              "red rope on tripod stands",
+              "traffic cones"
+            ],
+            "temporary": true
+          }
+        },
+        {
+          "id": "west_lane_markings",
+          "anchor": "west approach carriageways west of x = -45",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "west_road_028m_out",
+            "west_road_055m_out"
+          ],
+          "appearance": {
+            "pattern": "dashed white lane dividers"
+          }
+        },
+        {
+          "id": "west_sidewalk_trees",
+          "anchor": "west-left sidewalk edge",
+          "precise_segment_id": null,
+          "status": "observed",
+          "evidence": [
+            "west_left_02_front",
+            "west_left_04_from_chowk"
+          ],
+          "appearance": {
+            "vegetation": [
+              "conical street trees"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "landmarks": [
+    {
+      "id": "chowk_monument",
+      "status": "observed",
+      "evidence": [
+        "monument-chowk-1",
+        "monument-chowk-2"
+      ],
+      "anchor": "central raised platform",
+      "appearance": {
+        "forms": [
+          "four figures supporting a red cross-shaped beam",
+          "round stone-tone top platform",
+          "purple central pedestal",
+          "dark green raised circular base",
+          "ornate pale columns",
+          "white swan sculptures",
+          "metal chain fence on posts with ball finials"
+        ],
+        "dimensions_m": null
+      },
+      "model_hint": "preserve existing monument position; use original geometry"
+    },
+    {
+      "id": "central_plaza",
+      "status": "observed",
+      "evidence": [
+        "front_near_01",
+        "front_main_07",
+        "east_left_03"
+      ],
+      "anchor": "north side of east approach",
+      "facade_id": "central_plaza",
+      "model_hint": "preserve existing hand-built building and row"
+    }
+  ],
+  "proposed_gameplay_only": {
+    "source": "client/src/kit/chowkJunction.ts",
+    "zebra_crossing_each_approach": true,
+    "four_way_vehicle_and_pedestrian_signals": true,
+    "notes": "Do not convert this into survey claims. All placements and dimensions require field or map verification; only the west painted crossing is confirmed in these reviewed references."
+  },
+  "field_check_priorities": {
+    "per_approach": {
+      "north": [
+        "continuous lane markings",
+        "crossing and signals",
+        "barrier extent and permanence"
+      ],
+      "east": [
+        "south-side ground bays opposite QFX",
+        "crossing and signals",
+        "median end points and barriers"
+      ],
+      "south": [
+        "line function in south_right_01",
+        "crossing and signals",
+        "exact curb and drainage continuity"
+      ],
+      "west": [
+        "crossing endpoints, ramp and control dimensions",
+        "rear lots and dynamic signage changes"
+      ]
+    },
+    "building_photo_identity": "Collect near-side straight-on side-by-side photos for unresolved targets instead of widening snapped pano sampling; document date and pose. Resolve shared corner/merged footprints before assigning tenants.",
+    "unobserved": "Roofs and rear walls away from camera, interiors, hidden sign text, current occupancy, present-day signal configuration and exact road dimensions."
+  }
+}
