@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { plazaFootprint } from './centralPlaza';
+import type { CollisionWorld } from '../world/collision';
 import type { BuildingRecord, Ring } from '../world/phase0';
 import { footprintShape } from '../world/buildings';
 import sheetUrl from './street-row.webp';
@@ -651,8 +652,28 @@ function returns(
   return pieces;
 }
 
-type PavingPoint = { wall: GroundPoint; curb: GroundPoint; dipped?: boolean };
-function pavingStrip(points: PavingPoint[]) {
+export type PavingPoint = { wall: GroundPoint; curb: GroundPoint; dipped?: boolean };
+type PavingFinish = 'dusty' | 'painted';
+
+function pavingHeight(p: PavingPoint, finish?: PavingFinish) {
+  if (finish === 'dusty') return p.dipped ? 0.061 : 0.093;
+  return p.dipped ? 0.094 : 0.215;
+}
+
+/** Walkable floor quads matching pavingStrip's surface heights. */
+export function pavingFloors(points: PavingPoint[], collider: CollisionWorld, finish?: PavingFinish) {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!,
+      b = points[i]!;
+    const y = (pavingHeight(a, finish) + pavingHeight(b, finish)) / 2 + 0.022;
+    collider.addFloor(
+      [a.wall.x, a.wall.y, b.wall.x, b.wall.y, b.curb.x, b.curb.y, a.curb.x, a.curb.y],
+      y,
+    );
+  }
+}
+
+export function pavingStrip(points: PavingPoint[], finish?: PavingFinish) {
   const positions: number[] = [],
     colors: number[] = [];
   const quad = (
@@ -689,13 +710,15 @@ function pavingStrip(points: PavingPoint[]) {
     const colour = new THREE.Color(tint);
     for (let i = 0; i < 6; i++) colors.push(colour.r, colour.g, colour.b);
   };
-  const shades = ['#aa9f93', '#b1a69a', '#a89e93', '#b5aa9f', '#aba397'];
+  const shades = finish === 'dusty'
+    ? ['#a39989', '#a79b89', '#9a9286', '#ae9f8b', '#a79984']
+    : ['#aa9f93', '#b1a69a', '#a89e93', '#b5aa9f', '#aba397'];
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]!,
       b = points[i]!;
     const count = Math.ceil(a.curb.distanceTo(b.curb) / 1.22);
-    const topA = a.dipped ? 0.094 : 0.215,
-      topB = b.dipped ? 0.094 : 0.215;
+    const topA = pavingHeight(a, finish),
+      topB = pavingHeight(b, finish);
     for (let j = 0; j < count; j++) {
       const t = j / count,
         t1 = (j + 1) / count;
@@ -723,6 +746,9 @@ function pavingStrip(points: PavingPoint[]) {
           shade,
         );
       }
+      const kerbPaint = finish === 'painted' && y > 0.15 && y1 > 0.15
+        ? (i + j) % 2 ? '#dad5c9' : '#393936'
+        : undefined;
       quad(
         curb,
         y + 0.022,
@@ -732,9 +758,9 @@ function pavingStrip(points: PavingPoint[]) {
         y1 + 0.022,
         edge,
         y + 0.022,
-        j % 2 ? '#bab3a5' : '#b4ada0',
+        kerbPaint ?? (j % 2 ? '#bab3a5' : '#b4ada0'),
       );
-      quad(curb, 0.053, curb1, 0.053, curb1, y1 + 0.022, curb, y + 0.022, '#8c8375');
+      quad(curb, 0.053, curb1, 0.053, curb1, y1 + 0.022, curb, y + 0.022, kerbPaint ?? '#8c8375');
       quad(edge, y, edge1, y1, edge1, y1 + 0.022, edge, y + 0.022, '#a09a8f');
     }
   }
@@ -748,6 +774,7 @@ function pavingStrip(points: PavingPoint[]) {
 function sidewalk(
   fronts: ReturnType<typeof frontage>[],
   plaza: NonNullable<ReturnType<typeof plazaFootprint>>,
+  collider?: CollisionWorld,
 ) {
   const out = v(-plaza.right.y, plaza.right.x);
   const plazaPoint = (x: number, z: number) =>
@@ -778,7 +805,9 @@ function sidewalk(
   }
   west.push({ wall: plazaPoint(0, -1.48), curb: plazaPoint(0, 4.91) });
   east.unshift({ wall: plazaPoint(plaza.width, -1.48), curb: plazaPoint(plaza.width, 4.91) });
-  return [west, east].filter((points) => points.length > 1).map(pavingStrip);
+  const strips = [west, east].filter((points) => points.length > 1);
+  if (collider) for (const points of strips) pavingFloors(points, collider);
+  return strips.map((points) => pavingStrip(points));
 }
 
 function merged(parts: THREE.BufferGeometry[], material: THREE.Material, name: string) {
@@ -795,6 +824,7 @@ export function buildQfxStreetRow(
   buildings: BuildingRecord[],
   plaza: NonNullable<ReturnType<typeof plazaFootprint>>,
   map: THREE.Texture,
+  collider?: CollisionWorld,
 ) {
   const group = new THREE.Group();
   group.name = 'qfx-street-row';
@@ -827,10 +857,13 @@ export function buildQfxStreetRow(
     group.add(merged(e.masonry, masonry, key));
     if (e.paint.length) group.add(merged(e.paint, painted, key + ' details'));
     replaced.add(record.id);
+    // Shops here stay shuttered: walls follow the lot, columns and the recessed bays.
+    collider?.addRing(ring, 0, design?.height ?? 14);
   }
   const paving = sidewalk(
     fronts.sort((a, b) => a.a.x - b.a.x),
     plaza,
+    collider,
   );
   if (paving.length) {
     const curb = merged(

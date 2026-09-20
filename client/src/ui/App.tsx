@@ -11,11 +11,15 @@ const canWalk = typeof window !== 'undefined' && window.matchMedia('(pointer: fi
 const nepaliNumber = new Intl.NumberFormat('ne', { numberingSystem: 'deva' });
 const englishNumber = new Intl.NumberFormat('en');
 
+const ZONES = ['zone.clothes', 'zone.goods', 'zone.salon', 'zone.lobby', 'zone.qfx'] as const;
+const isZone = (z: string): z is (typeof ZONES)[number] => (ZONES as readonly string[]).includes(z);
+
 export function App() {
   const { t, lang, setLang } = useI18n();
   const [status, setStatus] = useState<WorldStatus>({ state: 'loading' });
   const [mode, setMode] = useState<CameraMode>('orbit');
   const [locked, setLocked] = useState(false);
+  const [zone, setZone] = useState<string | null>(null);
   const worldRef = useRef<World | null>(null);
   const fmt = (n: number) => (lang === 'ne' ? nepaliNumber : englishNumber).format(n);
 
@@ -45,6 +49,7 @@ export function App() {
         worldRef={worldRef}
         onStatus={setStatus}
         onPointerLock={setLocked}
+        onZone={setZone}
       />
       <header className="hud hud-top">
         <div className="hud-title">
@@ -78,6 +83,11 @@ export function App() {
         </div>
       )}
       {mode === 'walk' && locked && <div className="crosshair" aria-hidden="true" />}
+      {mode === 'walk' && zone && isZone(zone) && (
+        <div className="hud hud-zone" role="status">
+          <strong>{t(zone)}</strong> · {t('zone.approx')}
+        </div>
+      )}
       <footer className="hud hud-bottom">{t('attribution')}</footer>
     </>
   );

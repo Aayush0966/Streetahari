@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { RoadRecord } from './phase0';
 
+export type RoadSection = readonly [readonly [number, number], readonly [number, number]];
+
 /**
  * Phase 0 roads: flat ribbons along each centre line, with round joints so bends
  * and junctions have no gaps. One merged mesh, coloured by road class. Proper
@@ -101,6 +103,52 @@ export function buildRoadsMesh(roads: RoadRecord[]): THREE.Mesh {
   });
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'roads';
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** Paved surfaces between photographed road edges, over the mapped routing mesh. */
+export function buildSurveyCarriageways(
+  corridors: Readonly<Record<string, readonly RoadSection[]>>,
+): THREE.Mesh | null {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const asphalt = new THREE.Color(STYLE.trunk!.colour);
+  const shoulder = new THREE.Color('#8b8274');
+  const fractions = [0, 0.035, 0.12, 0.38, 0.62, 0.88, 0.965, 1];
+  const dust = [0.86, 0.55, 0.18, 0.04, 0.02, 0.19, 0.61, 0.89];
+  const tint = new THREE.Color();
+  for (const slices of Object.values(corridors)) {
+    const last = slices.length - 1;
+    const vertex = (index: number, column: number) => {
+      const [a, b] = slices[index]!;
+      const u = fractions[column]!;
+      const blend = Math.min(1, index, last - index);
+      tint.copy(asphalt).lerp(shoulder, blend * dust[column]!);
+      positions.push(THREE.MathUtils.lerp(a[0], b[0], u), 0.06, THREE.MathUtils.lerp(a[1], b[1], u));
+      colors.push(tint.r, tint.g, tint.b);
+    };
+    for (let i = 1; i < slices.length; i++) {
+      for (let j = 1; j < fractions.length; j++) {
+        vertex(i - 1, j - 1);
+        vertex(i, j - 1);
+        vertex(i, j);
+        vertex(i - 1, j - 1);
+        vertex(i, j);
+        vertex(i - 1, j);
+      }
+    }
+  }
+  if (!positions.length) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+  );
+  mesh.name = 'Gol Chowk carriageways and service aprons';
   mesh.receiveShadow = true;
   return mesh;
 }

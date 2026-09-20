@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import type { CollisionWorld } from './collision';
 
 const EYE_HEIGHT = 1.7;
 const WALK_SPEED = 4; // m/s — a brisk game walk; the real 1.4 m/s feels too slow
@@ -8,7 +9,8 @@ const RUN_SPEED = 12;
 /**
  * First-person walk: click to look around (pointer lock), WASD / arrow keys to move,
  * Shift to run, Esc to release the mouse. Desktop only for now; the mobile joystick
- * is a separate P0 item. No collisions yet (Phase 0 lets you walk through walls).
+ * is a separate P0 item. With a collision world the walker slides along walls, climbs
+ * kerbs and steps, and reports the labelled zone (e.g. an approximate interior) it is in.
  */
 export class WalkControls {
   private readonly look: PointerLockControls;
@@ -16,6 +18,10 @@ export class WalkControls {
   private readonly forward = new THREE.Vector3();
   private readonly right = new THREE.Vector3();
   private enabled = false;
+  private collider: CollisionWorld | null = null;
+  private feet = 0;
+  private zone: string | null = null;
+  private zoneListener: ((zone: string | null) => void) | null = null;
 
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
@@ -37,16 +43,42 @@ export class WalkControls {
     this.look.addEventListener('unlock', () => fn(false));
   }
 
+  setCollider(collider: CollisionWorld | null) {
+    this.collider = collider;
+    if (this.enabled) this.place(this.camera.position.x, this.camera.position.z);
+  }
+
+  onZoneChange(fn: (zone: string | null) => void) {
+    this.zoneListener = fn;
+  }
+
+  /** Feet height of the walker (0 on the street, higher on kerbs, steps and floors). */
+  get floor(): number {
+    return this.feet;
+  }
+
   /** Stand at (x, z) facing `towards`. */
   enable(x: number, z: number, towards: THREE.Vector3, lookHeight = EYE_HEIGHT) {
     this.enabled = true;
-    this.camera.position.set(x, EYE_HEIGHT, z);
+    this.place(x, z);
     this.camera.lookAt(towards.x, lookHeight, towards.z);
+  }
+
+  private place(x: number, z: number) {
+    // Never start inside a wall: step out to the nearest open ground.
+    if (this.collider) [x, z] = this.collider.freeSpot(x, z);
+    this.feet = this.collider?.floorAt(x, z, 0) ?? 0;
+    this.camera.position.set(x, this.feet + EYE_HEIGHT, z);
+    this.updateZone();
   }
 
   disable() {
     this.enabled = false;
     this.keys.clear();
+    if (this.zone !== null) {
+      this.zone = null;
+      this.zoneListener?.(null);
+    }
     if (this.look.isLocked) this.look.unlock();
   }
 
@@ -60,16 +92,41 @@ export class WalkControls {
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) f -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) s += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) s -= 1;
-    if (f === 0 && s === 0) return;
+    this.step(f, s, speed, dt);
+  }
 
-    this.camera.getWorldDirection(this.forward);
-    this.forward.y = 0;
-    this.forward.normalize();
-    this.right.crossVectors(this.forward, this.camera.up).normalize();
-    const step = (speed * dt) / Math.hypot(f, s);
-    this.camera.position.addScaledVector(this.forward, f * step);
-    this.camera.position.addScaledVector(this.right, s * step);
-    this.camera.position.y = EYE_HEIGHT;
+  /** Advance one frame of walking input: `f` forward, `s` right, each -1..1. */
+  step(f: number, s: number, speed: number, dt: number) {
+    const pos = this.camera.position;
+    if (f !== 0 || s !== 0) {
+      this.camera.getWorldDirection(this.forward);
+      this.forward.y = 0;
+      this.forward.normalize();
+      this.right.crossVectors(this.forward, this.camera.up).normalize();
+      const step = (speed * dt) / Math.hypot(f, s);
+      const dx = (this.forward.x * f + this.right.x * s) * step;
+      const dz = (this.forward.z * f + this.right.z * s) * step;
+      if (this.collider) {
+        [pos.x, pos.z] = this.collider.move(pos.x, pos.z, dx, dz, this.feet);
+        this.feet = this.collider.floorAt(pos.x, pos.z, this.feet);
+      } else {
+        pos.x += dx;
+        pos.z += dz;
+      }
+      this.updateZone();
+    }
+    // Ease the eye up and down kerbs and stairs instead of snapping a riser at a time.
+    const eye = this.feet + EYE_HEIGHT;
+    pos.y += (eye - pos.y) * Math.min(1, dt * 14);
+    if (Math.abs(eye - pos.y) < 0.002) pos.y = eye;
+  }
+
+  private updateZone() {
+    const p = this.camera.position;
+    const zone = this.collider?.zoneAt(p.x, p.z) ?? null;
+    if (zone === this.zone) return;
+    this.zone = zone;
+    this.zoneListener?.(zone);
   }
 
   dispose() {

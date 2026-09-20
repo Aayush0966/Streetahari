@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
+import { buildJunction } from '../kit/chowkJunction';
+import { loadChowkRows } from '../kit/chowkKit';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
+import { buildChowkRows, getSurveyDynamicSigns } from '../kit/chowkRows';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
+import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
 import { buildSky, HORIZON } from './sky';
 import { buildAreas } from './areas';
 import { buildBuildingsMesh } from './buildings';
+import { CollisionWorld } from './collision';
 import { LandmarkLabels, type LabelLang } from './labels';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord } from './phase0';
-import { applyGroundDetail, buildGroundAO } from './groundShading';
 import { buildRoadsMesh } from './roads';
-import { buildShopSigns, buildStreetLife } from './streetLife';
 import { WalkControls } from './WalkControls';
 
 export type CameraMode = 'orbit' | 'walk';
@@ -30,6 +34,8 @@ export type WorldStatus =
 export interface WorldCallbacks {
   onStatus?: (status: WorldStatus) => void;
   onPointerLock?: (locked: boolean) => void;
+  /** Labelled walk zone the player is in (e.g. 'zone.clothes' for an approximate shop). */
+  onZone?: (zone: string | null) => void;
 }
 
 interface Flight {
@@ -48,14 +54,6 @@ const prefersReducedMotion = () =>
 const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 
 const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
-
-// Golden hour (owner's reference captures: late afternoon, sun low in the west): the sun
-// sits ~14° up, west-south-west, so a 37 m tower throws a ~150 m shadow.
-const SUN_DIR = new THREE.Vector3(-0.94, 0.25, 0.34).normalize();
-const SUN_DISTANCE = 900;
-const SHADOW_MAP = 4096;
-// The shadow frustum follows the view: tight near the street, wider from the air.
-const SHADOW_SPANS = [120, 260, 560];
 // Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
 const WALK_START = new THREE.Vector3(9, 0, 70);
 
@@ -79,11 +77,19 @@ export class World {
   private landmarks = new Map<string, LandmarkRecord>();
   private flight: Flight | null = null;
   private lang: LabelLang = 'ne';
+  private plazaTexture: THREE.Texture | null = null;
+  private plazaView: { target: THREE.Vector3; orbit: THREE.Vector3; street: THREE.Vector3 } | null =
+    null;
+  private streetRowTexture: THREE.Texture | null = null;
+  private readonly rowTarget = new THREE.Vector3(86, 9, 2);
   private facadeAtlas: FacadeAtlas | null = null;
-  private groundAO: THREE.Texture | null = null;
-  private sun!: THREE.DirectionalLight;
-  private shadowSpan = 0;
-  private readonly focus = new THREE.Vector3();
+  private rowsTexture: THREE.Texture | null = null;
+  private junction: ReturnType<typeof buildJunction> | null = null;
+  /** Walls, floors and interiors for walk mode; filled once the city has loaded. */
+  readonly collider = new CollisionWorld();
+  /** Walk-in entrances (door centre on the street side, direction into the room). */
+  readonly entrances: { name: string; kind: string; at: THREE.Vector2; inward: THREE.Vector2 }[] =
+    [];
 
   constructor(
     private readonly container: HTMLElement,
@@ -95,7 +101,7 @@ export class World {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.15;
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
@@ -110,6 +116,7 @@ export class World {
 
     this.walk = new WalkControls(this.camera, this.renderer.domElement);
     this.walk.onLockChange((locked) => this.callbacks.onPointerLock?.(locked));
+    this.walk.onZoneChange((zone) => this.callbacks.onZone?.(zone));
 
     this.labels = new LandmarkLabels(container, (id) => this.flyTo(id));
     this.scene.add(this.labels.group);
@@ -138,9 +145,11 @@ export class World {
   flyTo(id: string) {
     const lm = this.landmarks.get(id);
     if (!lm) return;
-    const target = new THREE.Vector3(lm.x, 0, lm.z);
+    const plaza = id === 'central_plaza' ? this.plazaView : null;
+    const target = plaza?.target ?? new THREE.Vector3(lm.x, 0, lm.z);
     if (this.mode === 'walk') {
-      this.walk.enable(lm.x, lm.z + 25, target);
+      if (plaza) this.walk.enable(plaza.street.x, plaza.street.z, target, target.y);
+      else this.walk.enable(lm.x, lm.z + 25, target);
       return;
     }
     // Keep the current viewing direction, at a distance that fits the landmark.
@@ -148,10 +157,12 @@ export class World {
     if (dir.lengthSq() < 1) dir.set(1, 0, 1);
     dir.normalize();
     const dist = Math.max(70, lm.top * 4);
-    const toPos = target
-      .clone()
-      .addScaledVector(dir, dist)
-      .setY(Math.max(45, dist * 0.7));
+    const toPos =
+      plaza?.orbit ??
+      target
+        .clone()
+        .addScaledVector(dir, dist)
+        .setY(Math.max(45, dist * 0.7));
     if (prefersReducedMotion()) {
       this.orbit.target.copy(target);
       this.camera.position.copy(toPos);
@@ -177,7 +188,12 @@ export class World {
       // Stand where the orbit view was looking, facing the same way.
       this.orbit.enabled = false;
       const { x, z } = this.orbit.target;
-      if (Math.hypot(x, z) < 20) {
+      const plaza = this.plazaView;
+      if (plaza && this.orbit.target.distanceTo(plaza.target) < 1) {
+        this.walk.enable(plaza.street.x, plaza.street.z, plaza.target, plaza.target.y);
+      } else if (plaza && this.orbit.target.distanceTo(this.rowTarget) < 1) {
+        this.walk.enable(plaza.street.x, plaza.street.z, this.rowTarget, this.rowTarget.y);
+      } else if (Math.hypot(x, z) < 20) {
         this.walk.enable(WALK_START.x, WALK_START.z, new THREE.Vector3(0, 0, 0));
       } else {
         this.walk.enable(x, z, new THREE.Vector3(x + forward.x, 0, z + forward.z));
@@ -196,23 +212,24 @@ export class World {
 
   private buildEnvironment() {
     this.scene.background = HORIZON;
-    // Dusty air: buildings soften from ~250 m and fade into the haze by ~2.4 km.
-    this.scene.fog = new THREE.Fog(HORIZON, 250, 2400);
-    this.scene.add(buildSky(SUN_DIR));
+    this.scene.fog = new THREE.Fog(HORIZON, 600, 3000);
+    this.scene.add(buildSky());
 
-    // Warm bounce from the dusty ground, cool fill from the sky.
-    this.scene.add(new THREE.HemisphereLight('#C9D9EC', '#A48D66', 1.15));
+    this.scene.add(new THREE.HemisphereLight('#DDE7F2', '#8A8466', 1.5));
 
-    const sun = new THREE.DirectionalLight('#FFC88E', 3.4);
+    // Afternoon sun from the west-south-west.
+    const sun = new THREE.DirectionalLight('#FFE6C2', 2.8);
+    sun.position.set(-420, 260, 220);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
-    sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = SUN_DISTANCE * 2;
-    sun.shadow.bias = -0.0003;
-    sun.shadow.normalBias = 0.35;
-    this.sun = sun;
+    sun.shadow.mapSize.set(4096, 4096);
+    const cam = sun.shadow.camera;
+    cam.left = cam.bottom = -AREA_HALF * 1.2;
+    cam.right = cam.top = AREA_HALF * 1.2;
+    cam.near = 10;
+    cam.far = 1500;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.6;
     this.scene.add(sun, sun.target);
-    this.updateSun();
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(8000, 8000, 64, 64),
@@ -267,48 +284,90 @@ export class World {
       ]);
       if (this.abort.signal.aborted) return;
       // Facade textures are optional: without them every building stays procedural.
-      const atlas = facadeDoc
-        ? await createFacadeAtlas(
-            facadeDoc,
-            data.buildings,
-            this.renderer.capabilities.getMaxAnisotropy(),
-          ).catch((err: unknown) => {
-            console.warn('facade atlas not loaded; procedural facades only', err);
-            return null;
-          })
-        : null;
+      const plazaSet = facadeDoc?.sets.central_plaza;
+      const footprint = plazaFootprint(
+        data.buildings.filter((b) => b.lm === 'central_plaza'),
+        plazaSet?.front ?? [-0.2924, 0.9563],
+      );
+      const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const [detail, atlas, streetRow, rowsTexture] = await Promise.all([
+        footprint
+          ? loadPlazaDetails(anisotropy).catch((err: unknown) => {
+              console.warn('QFX detail sheet failed to load', err);
+              return null;
+            })
+          : null,
+        facadeDoc
+          ? createFacadeAtlas(facadeDoc, data.buildings, anisotropy).catch((err: unknown) => {
+              console.warn('facade atlas not loaded; procedural facades only', err);
+              return null;
+            })
+          : null,
+        footprint
+          ? loadStreetRow(anisotropy).catch((err: unknown) => {
+              console.warn('QFX row detail sheet failed to load', err);
+              return null;
+            })
+          : null,
+        loadChowkRows(anisotropy, getSurveyDynamicSigns()).catch((err: unknown) => {
+          console.warn('Chowk row sheet failed to load; those lots stay procedural', err);
+          return null;
+        }),
+      ]);
       if (this.abort.signal.aborted) {
+        detail?.dispose();
+        streetRow?.dispose();
+        rowsTexture?.dispose();
         atlas?.texture.dispose();
         atlas?.table.dispose();
         return;
       }
       this.facadeAtlas = atlas;
-      // Baked ground AO + dust, potholes, puddles on the flat layers.
-      const groundAO = buildGroundAO(data.buildings);
-      const roads = buildRoadsMesh(data.roads);
-      const areas = buildAreas(data.areas);
-      applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
-      for (const a of areas) {
-        if (a.name === 'junction' && a instanceof THREE.Mesh) {
-          applyGroundDetail(a.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+      this.plazaTexture = detail;
+      this.streetRowTexture = streetRow;
+      this.rowsTexture = rowsTexture;
+      const collider = this.collider;
+      let ordinaryBuildings = data.buildings;
+      if (footprint && detail) {
+        const plaza = buildCentralPlaza(footprint, detail, atlas?.texture, plazaSet, collider);
+        this.scene.add(plaza);
+        ordinaryBuildings = data.buildings.filter((b) => b.lm !== 'central_plaza');
+        if (streetRow) {
+          const row = buildQfxStreetRow(ordinaryBuildings, footprint, streetRow, collider);
+          this.scene.add(row.group);
+          ordinaryBuildings = ordinaryBuildings.filter((b) => !row.replaced.has(b.id));
         }
+        const door = plaza.localToWorld(new THREE.Vector3(12.45, 0, -1.45));
+        const inside = plaza.localToWorld(new THREE.Vector3(12.45, 0, -3));
+        this.entrances.push({
+          name: 'QFX Central Plaza lobby',
+          kind: 'qfx',
+          at: new THREE.Vector2(door.x, door.z),
+          inward: new THREE.Vector2(inside.x - door.x, inside.z - door.z).normalize(),
+        });
+        this.plazaView = {
+          target: plaza.localToWorld(new THREE.Vector3(12.5, 16, 0)),
+          street: plaza.localToWorld(new THREE.Vector3(16, 0, 40)),
+          orbit: plaza.localToWorld(new THREE.Vector3(39, 25, 46)),
+        };
       }
-      const town = this.scene.getObjectByName('town-ground') as THREE.Mesh | undefined;
-      if (town) applyGroundDetail(town.material as THREE.MeshLambertMaterial, 'earth', groundAO);
-      this.groundAO = groundAO;
+      if (rowsTexture) {
+        const rows = buildChowkRows(ordinaryBuildings, rowsTexture, collider, data.roads);
+        this.scene.add(rows.group);
+        this.entrances.push(...rows.entrances);
+        ordinaryBuildings = ordinaryBuildings.filter((b) => !rows.replaced.has(b.id));
+      }
+      for (const b of ordinaryBuildings)
+        for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
+      this.junction = buildJunction(collider);
+      this.scene.add(this.junction.group);
       this.scene.add(
-        roads,
-        ...areas,
-        buildBuildingsMesh(data.buildings, atlas),
-        buildRoofProps(data.buildings),
+        buildRoadsMesh(data.roads),
+        ...buildAreas(data.areas),
+        buildBuildingsMesh(ordinaryBuildings, atlas),
+        buildRoofProps(ordinaryBuildings),
       );
       this.disposeObject(this.placeholder);
-      // Street clutter and life round the chowk (instanced; see streetLife.ts).
-      const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
-      const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
-      this.scene.add(buildStreetLife(data.roads, data.buildings, centre).group);
-      const signs = buildShopSigns(data.buildings, data.roads, centre);
-      if (signs) this.scene.add(signs);
       for (const lm of data.landmarks) {
         if (lm.monument !== 'itahari_chowk') continue;
         const monument = buildChowkMonument();
@@ -317,10 +376,27 @@ export class World {
         // spans across the view. Orientation not otherwise confirmed.
         monument.rotation.y = Math.PI / 2;
         this.scene.add(monument);
+        collider.addCircle(lm.x, lm.z, 3.35, 0, MONUMENT_HEIGHT, 20);
         lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
       }
       this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
       this.labels.set(data.landmarks, this.lang);
+      this.walk.setCollider(collider);
+      const place = new URLSearchParams(location.search).get('place');
+      if (place === 'chowk') {
+        // The whole junction: crossings, signals and the four approaches.
+        this.camera.position.set(38, 78, 112);
+        this.orbit.target.set(0, 0, 8);
+        this.orbit.update();
+      } else if (this.plazaView && streetRow && place === 'qfx_row') {
+        this.camera.position.set(105, 41, 108);
+        this.orbit.target.copy(this.rowTarget);
+        this.orbit.update();
+      } else if (this.plazaView && place === 'central_plaza') {
+        this.camera.position.copy(this.plazaView.orbit);
+        this.orbit.target.copy(this.plazaView.target);
+        this.orbit.update();
+      }
       this.callbacks.onStatus?.({
         state: 'ready',
         buildings: data.buildings.length,
@@ -342,42 +418,14 @@ export class World {
   private frame(time: number) {
     this.timer.update(time);
     const dt = Math.min(this.timer.getDelta(), 0.1);
+    this.junction?.update(this.timer.getElapsed());
     if (this.mode === 'walk') this.walk.update(dt);
     else {
       if (this.flight) this.stepFlight(dt);
       this.orbit.update();
     }
-    this.updateSun();
     this.renderer.render(this.scene, this.camera);
-    this.labels.render(this.scene, this.camera, this.mode === 'walk');
-  }
-
-  /**
-   * Keep the sun's shadow frustum on what the camera is looking at, sized to the view and
-   * snapped to whole shadow texels so the shadows don't crawl as the camera moves.
-   */
-  private updateSun() {
-    if (!this.sun) return;
-    if (this.mode === 'walk') this.focus.copy(this.camera.position).setY(0);
-    else this.focus.copy(this.orbit.target).setY(0);
-    const dist = this.camera.position.distanceTo(this.orbit.target);
-    const want =
-      this.mode === 'walk'
-        ? SHADOW_SPANS[0]!
-        : (SHADOW_SPANS.find((s) => s >= dist * 0.9) ?? SHADOW_SPANS[SHADOW_SPANS.length - 1]!);
-    const cam = this.sun.shadow.camera;
-    if (want !== this.shadowSpan) {
-      this.shadowSpan = want;
-      cam.left = cam.bottom = -want;
-      cam.right = cam.top = want;
-      cam.updateProjectionMatrix();
-    }
-    const texel = (2 * this.shadowSpan) / SHADOW_MAP;
-    this.focus.x = Math.round(this.focus.x / texel) * texel;
-    this.focus.z = Math.round(this.focus.z / texel) * texel;
-    this.sun.target.position.copy(this.focus);
-    this.sun.position.copy(this.focus).addScaledVector(SUN_DIR, SUN_DISTANCE);
-    this.sun.target.updateMatrixWorld();
+    this.labels.render(this.scene, this.camera, this.mode === 'walk', this.collider);
   }
 
   private stepFlight(dt: number) {
@@ -419,9 +467,11 @@ export class World {
     this.walk.dispose();
     this.labels.dispose();
     this.disposeObject(this.scene);
+    this.plazaTexture?.dispose();
+    this.streetRowTexture?.dispose();
+    this.rowsTexture?.dispose();
     this.facadeAtlas?.texture.dispose();
     this.facadeAtlas?.table.dispose();
-    this.groundAO?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
