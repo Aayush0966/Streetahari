@@ -1,0 +1,354 @@
+{
+  "$comment": "Declarative protection, candidate verification & mapped-geometry rules paired with survey/chowk-photo-survey.json. Edit survey/chowk-photo-survey.json to change storefronts or road details without touching TypeScript.",
+  "candidateReview": {
+    "frontageRings": {
+      "985a57a8": [-80.4, -56.7, -85.2, -57.0, -86.5, -40.7, -81.0, -40.3],
+      "d4a7aea8": [-86.8, -56.7, -93.1, -57.2, -94.6, -42.8, -87.9, -42.0]
+    },
+    "protectedBuildings": {
+      "1bb15b36": "Hand-built Central Plaza / QFX tower (protected from regeneration)",
+      "0429a0d7": "Hand-built Central Plaza / QFX podium block (protected from regeneration)",
+      "1e32257c": "Hand-built Central Plaza / QFX rear tower (protected from regeneration)",
+      "c55b4d89": "Hand-built Kids House / Baral News (qfxStreetRow, protected)",
+      "ef435051": "Hand-built Hotel Swagat (qfxStreetRow, protected)",
+      "6725a242": "Finished QFX-side arcade lot (qfxStreetRow, protected)",
+      "3a654380": "Finished QFX-side blue corner lot (qfxStreetRow, protected)",
+      "b0b366a1": "Finished QFX-side blue corner rear mass (qfxStreetRow, protected)",
+      "bd62db54": "Finished QFX-side cream corner lot (qfxStreetRow, protected)",
+      "1c1b760d": "Finished QFX-side east arcade lot (qfxStreetRow, protected)",
+      "13f804a0": "Finished QFX-side east blue wing (qfxStreetRow, protected)",
+      "36d5fe5d": "Finished Mechi Kali Pokhari pavilion (landmarks.yaml pyramid roof, protected)",
+      "c2eb4893": "Finished Itahari Sub-Metropolitan City Office block (landmarks.yaml, protected)",
+      "2e5cc4de": "Finished Itahari Sub-Metropolitan City Office block (landmarks.yaml, protected)",
+      "e60f0d03": "Finished Itahari Sub-Metropolitan City Office block (landmarks.yaml, protected)"
+    },
+    "rejected": {
+      "west_red_boards": "Footprint way/477638647 (badb42c8) sits back in the NW yard/alley behind utility poles; keep on procedural fallback.",
+      "south_right_rear_2": "Footprint way/479210725 (c0884733) is set back behind south_right_01/03 front row.",
+      "south_right_rear_4": "Footprint way/479210633 (99307e9e) is set back behind dbda8056.",
+      "north_left_rear_2": "Footprint way/1063776572 (4b5b8daa) sits behind 3a0ab39c.",
+      "south_left_rear_3": "Footprint way/1071839600 (be0d577f) is a low rear structure behind e9d4b994.",
+      "west_blue_top": "Footprint way/1063780638 (b8e428ec) shows open unfinished scaffolding concrete framing between ce45c1cb and b1d7f761."
+    },
+    "splits": {
+      "d73db559": [
+        {
+          "facadeId": "blue_tower",
+          "clip": [[0, -1, 25.5]],
+          "sideDirs": [[0, 1]],
+          "row": "north-right"
+        },
+        {
+          "facadeId": "beauty_parlour_front",
+          "clip": [[0, 1, -25.5]],
+          "row": "north-right"
+        }
+      ],
+      "ce45c1cb": [
+        {
+          "facadeId": "kohinoor",
+          "clip": [[-1, 0, 52.5]],
+          "row": "west-left"
+        },
+        {
+          "facadeId": "planet_fitness_west",
+          "clip": [[1, 0, -52.5]],
+          "row": "west-left"
+        }
+      ],
+      "1dcdb25e": [
+        {
+          "facadeId": "fitness_west",
+          "clip": [[0, 1, 29.1]],
+          "faces": [
+            { "dir": [0.13, -0.99], "hint": [-30, 25], "row": "west-left" },
+            { "dir": [0.99, 0.12], "hint": [-23, 27], "row": "south-right", "mode": "observed_secondary" }
+          ]
+        },
+        {
+          "facadeId": "fitness_south",
+          "clip": [[0, -1, -29.1], [0, 1, 34.9]],
+          "faces": [
+            { "dir": [0.99, 0.12], "hint": [-23, 32], "row": "south-right" }
+          ]
+        },
+        {
+          "facadeId": "oasis_fitness",
+          "clip": [[0, -1, -34.9]],
+          "faces": [
+            { "dir": [0.99, 0.12], "hint": [-23.5, 36], "row": "south-right", "facadeId": "oasis_fitness", "mode": "observed" }
+          ]
+        }
+      ],
+      "10b47d89": [
+        {
+          "facadeId": "se_corner_south",
+          "clip": [[0, 1, 59.5]],
+          "faces": [
+            { "dir": [-1, 0.04], "hint": [20.5, 53], "row": "south-left", "facadeId": "se_corner_south", "mode": "observed" },
+            { "dir": [-0.78, -0.63], "hint": [22.5, 45], "row": "se-corner", "facadeId": "se_corner_south", "mode": "observed_secondary" },
+            { "dir": [0.26, -0.96], "hint": [30.6, 43.8], "row": "east-right", "facadeId": "se_corner_east", "mode": "observed_secondary" },
+            { "dir": [0.23, -0.97], "hint": [41.6, 46.6], "row": "east-right", "facadeId": "se_corner_east", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "aakarshan",
+          "clip": [[0, -1, -59.5]],
+          "faces": [
+            { "dir": [-1, 0.04], "hint": [20.8, 64.5], "row": "south-left", "facadeId": "aakarshan", "mode": "observed" }
+          ]
+        }
+      ],
+      "e9d4b994": [
+        {
+          "facadeId": "old_grey",
+          "clip": [[0, 1, 79.5]],
+          "row": "south-left"
+        },
+        {
+          "facadeId": "center_point",
+          "clip": [[0, -1, -79.5]],
+          "row": "south-left"
+        }
+      ]
+    },
+    "cornerFaces": {
+      "aakesh_arcade": {
+        "row": "north-left",
+        "primaryDir": [1, 0],
+        "primaryHint": [-11, -48],
+        "extraDirs": [
+          { "dir": [-0.04, 1], "hint": [-21, -36], "row": "nw-corner", "mode": "observed_secondary" }
+        ]
+      },
+      "gorkha_department_store": {
+        "row": "north-left",
+        "primaryDir": [1, 0],
+        "primaryHint": [-5, -103],
+        "extraDirs": [
+          { "dir": [0, 1], "hint": [-14, -99], "row": "north-left", "mode": "observed_secondary" }
+        ]
+      },
+      "worldlink": {
+        "row": "north-right",
+        "primaryDir": [-1, 0],
+        "primaryHint": [29, -57],
+        "extraDirs": [
+          { "dir": [0, 1], "hint": [38, -52], "row": "north-worldlink-lane", "mode": "observed_secondary" }
+        ]
+      },
+      "east_right_silver_glass": {
+        "row": "east-right",
+        "primaryDir": [0.23, -0.97],
+        "primaryHint": [113.3, 66.2],
+        "extraDirs": []
+      }
+    }
+  },
+  "carriageways": {
+    "north": [
+      [[-17.2, -15.1], [19.1, -9.3]],
+      [[-12.7, -31.4], [21.1, -33]],
+      [[-10.4, -51], [22.5, -50]],
+      [[-7.9, -87], [25.3, -87]],
+      [[-5.9, -110], [27.6, -110]],
+      [[-4.5, -144], [30.7, -144]],
+      [[-3.5, -161], [32.3, -161]],
+      [[-3.0, -173], [33.4, -173]],
+      [[1.5, -200], [36.5, -200]],
+      [[3.0, -217], [39.0, -217]]
+    ],
+    "east": [
+      [[32.3, 11.2], [31.2, 35.0]],
+      [[51.8, 10.0], [43.8, 41.3]],
+      [[74.4, 12.4], [68.0, 47.0]],
+      [[106.9, 20.4], [90.7, 54.3]],
+      [[128.4, 27.0], [115.0, 60.6]],
+      [[144.9, 32.4], [145.0, 68.0]],
+      [[160.2, 39.2], [161.7, 69.6]],
+      [[174.3, 48.7], [175.0, 66.7]],
+      [[188.0, 51.7], [188.1, 72.2]],
+      [[202.0, 55.7], [202.0, 76.0]]
+    ],
+    "south": [
+      [[-16.5, 29.6], [15.0, 32.7]],
+      [[-15.1, 33.9], [11.7, 34.9]],
+      [[-8.3, 49.8], [6.3, 50.0]],
+      [[-2.7, 76.0], [11.8, 76.0]],
+      [[2.6, 102.0], [17.0, 102.0]],
+      [[8.3, 130.0], [22.3, 130.0]],
+      [[11.4, 145.0], [25.8, 145.0]],
+      [[15.1, 162.0], [29.5, 162.0]],
+      [[17.4, 174.0], [31.9, 174.0]]
+    ],
+    "west": [
+      [[-22.0, 23.7], [-25.4, -16.5]],
+      [[-38.5, 15.6], [-38.5, -17.5]],
+      [[-49.6, 13.3], [-48.0, -19.4]],
+      [[-72.0, 8.8], [-72.0, -28.5]],
+      [[-92.1, 5.0], [-90.4, -33.3]],
+      [[-118.2, -4.3], [-118.9, -41.5]],
+      [[-151.4, -16.0], [-156.7, -50.5]],
+      [[-170.0, -24.8], [-172.4, -57.4]]
+    ]
+  },
+  "rows": [
+    { "name": "north-left", "approach": "north", "side": "left", "curb": [[-17.2, -15.1], [-12.7, -31.4], [-10.4, -51], [-7.9, -87], [-5.9, -110], [-4.5, -144], [-3.5, -161]], "maxWidth": 10 },
+    { "name": "nw-corner", "approach": "north", "side": "left", "curb": [], "maxWidth": 2.6 },
+    { "name": "north-right", "approach": "north", "side": "right", "curb": [[19.1, -9.3], [21.1, -33], [22.5, -50], [25.3, -87], [27.6, -110], [30.7, -144], [32.3, -161], [36.5, -200], [39.0, -219]], "maxWidth": 10 },
+    { "name": "north-worldlink-lane", "approach": "north", "side": "right", "curb": [[28.1, -48.5], [47.1, -50.0]], "maxWidth": 3.5, "finish": "dusty" },
+    { "name": "south-left", "approach": "south", "side": "left", "curb": [[6.3, 50.0], [11.8, 76.0], [17.0, 102.0], [22.3, 130.0], [25.8, 145.0], [29.5, 162.0], [31.9, 174.0]], "maxWidth": 12, "finish": "painted" },
+    { "name": "se-corner", "approach": "south", "side": "left", "curb": [], "maxWidth": 2.6 },
+    { "name": "south-right", "approach": "south", "side": "right", "curb": [[-16.5, 29.6], [-15.1, 33.9], [-8.3, 49.8], [-2.7, 76.0], [2.6, 102.0], [8.3, 130.0], [11.4, 145.0], [15.1, 162.0]], "maxWidth": 21, "finish": "dusty" },
+    { "name": "west-left", "approach": "west", "side": "left", "curb": [[-22.0, 23.7], [-38.5, 15.6], [-49.6, 13.3], [-72.0, 8.8], [-92.1, 5.0], [-118.2, -4.3], [-151.4, -16.0]], "maxWidth": 12, "finish": "dusty" },
+    { "name": "west-right", "approach": "west", "side": "right", "curb": [[-25.4, -16.5], [-38.5, -17.5], [-48.0, -19.4], [-72.0, -28.5], [-90.4, -33.3], [-118.9, -41.5], [-156.7, -50.5], [-172.4, -57.4]], "maxWidth": 12 },
+    { "name": "east-left", "approach": "east", "side": "left", "curb": [[174.3, 48.7], [188.0, 51.7], [202.0, 55.7]], "maxWidth": 11, "finish": "dusty" },
+    { "name": "east-right", "approach": "east", "side": "right", "curb": [[31.2, 35.0], [43.8, 41.3], [68.0, 47.0], [90.7, 54.3], [115.0, 60.6], [145.0, 68.0], [161.7, 69.6]], "maxWidth": 9, "finish": "dusty" }
+  ],
+  "roadGeometryAnchors": {
+    "west_planted_median": {
+      "kind": "planted_median",
+      "approach": "west",
+      "mainClass": "trunk",
+      "serviceClass": "unclassified",
+      "sides": ["north", "south"],
+      "blendToService": 0.62,
+      "northRangeX": [-172, -50],
+      "southRangeX": [-154, -52],
+      "northGapBandsX": [[-122, -116]],
+      "southGapBandsX": [[-96, -87]],
+      "solarAtX": [-84.5],
+      "widthM": 2.0,
+      "sponsorPlaques": true,
+      "endSignsAt": [-51.5, 1.4]
+    },
+    "west_lane_markings": {
+      "kind": "lane_markings",
+      "approach": "west",
+      "mainClass": "trunk",
+      "rangeX": [-115, -45],
+      "offsetFromCenter": 4.2,
+      "color": "#e9e6dd",
+      "dashed": true
+    },
+    "west_sidewalk_trees": {
+      "kind": "sidewalk_trees",
+      "approach": "west",
+      "row": "west-left",
+      "rangeX": [-92, -31],
+      "spacingM": 11.5,
+      "offsetZ": -0.9,
+      "conical": true
+    },
+    "east_planted_median": {
+      "kind": "planted_median",
+      "approach": "east",
+      "mainClass": "trunk",
+      "serviceClass": "unclassified",
+      "sides": ["north", "south"],
+      "blendToService": 0.58,
+      "northRangeX": [53, 172],
+      "southRangeX": [56, 145],
+      "solarAtX": [105.8, 135.9],
+      "widthM": 2.1,
+      "sponsorPlaques": true
+    },
+    "east_lane_markings": {
+      "kind": "lane_markings",
+      "approach": "east",
+      "mainClass": "trunk",
+      "rangeX": [56, 138],
+      "offsetFromCenter": 4.2,
+      "color": "#e9e6dd",
+      "dashed": true
+    },
+    "east_outer_apron": {
+      "kind": "sidewalk_trees",
+      "row": "east-left",
+      "treePositions": [[176.8, 43.6], [195.4, 48.2]]
+    },
+    "north_planted_divider": {
+      "kind": "center_divider",
+      "approach": "north",
+      "mainClass": "primary",
+      "rangeZ": [-204, -46],
+      "gapBandsZ": [[-183, -174], [-104, -98]],
+      "widthM": 2.65
+    },
+    "north_chevron_barrier": {
+      "kind": "chevron_barrier",
+      "approach": "north",
+      "mainClass": "primary",
+      "serviceClass": "unclassified",
+      "blendToService": 0.55,
+      "rangeZ": [-196, -36],
+      "gapBandsZ": [
+        [-112, -103]
+      ],
+      "eastGapBandsZ": [[-183, -174], [-91, -84], [-56, -45]]
+    },
+    "north_lane_markings": {
+      "kind": "lane_markings",
+      "approach": "north",
+      "mainClass": "primary",
+      "rangeZ": [-155, -46],
+      "offsetFromCenter": 4.6,
+      "color": "#e9e6dd",
+      "dashed": true
+    },
+    "north_utility_run": {
+      "kind": "utility_run",
+      "approach": "north",
+      "row": "north-left",
+      "twinAt": [-10.4, -56.0],
+      "hasTransformer": true,
+      "poleSpacingM": 26,
+      "rangeZ": [-110, -28]
+    },
+    "north_raised_rough_edge": {
+      "kind": "rough_strip",
+      "approach": "north",
+      "at": [23.8, -46.2],
+      "lengthM": 6.4,
+      "widthM": 2.0,
+      "angleRad": 0.08
+    },
+    "west_utility_run": {
+      "kind": "utility_run",
+      "approach": "west",
+      "rows": ["west-left", "west-right"],
+      "twinAt": [-53.8, 1.9],
+      "hasTransformer": true,
+      "poleSpacingM": 24,
+      "rangeX": [-98, -36]
+    },
+    "south_center_line": {
+      "kind": "center_line",
+      "approach": "south",
+      "mainClass": "primary",
+      "rangeZ": [62, 155],
+      "color": "#e5bd3b",
+      "widthM": 0.16
+    },
+    "south_painted_curb": {
+      "kind": "painted_curb",
+      "approach": "south",
+      "rows": ["south-left", "south-right"]
+    },
+    "south_sidewalk_trees": {
+      "kind": "sidewalk_trees",
+      "approach": "south",
+      "row": "south-right",
+      "rangeZ": [30, 102],
+      "spacingM": 10.5,
+      "offsetX": -1.5,
+      "conical": true
+    },
+    "south_rough_apron": {
+      "kind": "utility_and_trees",
+      "approach": "south",
+      "row": "south-right",
+      "rangeZ": [28, 102]
+    }
+  }
+}
