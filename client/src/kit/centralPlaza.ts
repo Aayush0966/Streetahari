@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { CollisionWorld } from '../world/collision';
 import type { BuildingRecord } from '../world/phase0';
 import type { FacadeSet } from './facadeAtlas';
 import { mulberry32 } from './random';
@@ -83,6 +84,9 @@ class Elevation {
   readonly solid: THREE.BufferGeometry[] = [];
   readonly painted: THREE.BufferGeometry[] = [];
   readonly atlas: THREE.BufferGeometry[] = [];
+  /** Lobby interior: lit surfaces and ceiling light panels. */
+  readonly inner: THREE.BufferGeometry[] = [];
+  readonly glow: THREE.BufferGeometry[] = [];
   private transform = new THREE.Matrix4();
 
   along(a: Point, b: Point) {
@@ -91,20 +95,29 @@ class Elevation {
     return d.length();
   }
 
-  geometry(geo: THREE.BufferGeometry, colour: string) {
+  geometry(geo: THREE.BufferGeometry, colour: string, into = this.solid) {
     geo.deleteAttribute('uv');
     geo.applyMatrix4(this.transform);
     const c = new THREE.Color(colour);
     const rgb = new Float32Array(geo.getAttribute('position').count * 3);
     for (let i = 0; i < rgb.length; i += 3) c.toArray(rgb, i);
     geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-    this.solid.push(geo);
+    into.push(geo);
   }
 
-  box(x: number, y: number, z: number, w: number, h: number, d: number, colour: string) {
+  box(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    colour: string,
+    into = this.solid,
+  ) {
     const g = new THREE.BoxGeometry(w, h, d);
     g.translate(x + w / 2, y + h / 2, z + d / 2);
-    this.geometry(g, colour);
+    this.geometry(g, colour, into);
   }
 
   face(x: number, y: number, z: number, w: number, h: number, rect: Rect, atlas = false) {
@@ -154,9 +167,38 @@ class Elevation {
 const silver = '#b6b4b2',
   granite = '#535156',
   charcoal = '#353439';
+// The lobby doors stand open between x = 11.05 and 13.85 (plaza units) onto a foyer.
+const DOOR = [11.05, 13.85] as const;
+const FOYER = { x0: 9.6, x1: 15.3, back: -9.2, floor: 0.99, ceiling: 4.55 } as const;
+
+/** Entrance foyer behind the open lobby doors. Not surveyed: a modest placeholder. */
+function foyer(e: Elevation) {
+  const { x0, x1, back, floor, ceiling } = FOYER;
+  const w = x1 - x0,
+    d = -1.45 - back,
+    h = ceiling - floor;
+  e.box(x0, 0.19, back, w, floor - 0.19, d + 0.1, '#d6cfc3', e.inner);
+  for (let i = 0; i < 6; i++)
+    e.box(x0 + 0.05, floor, back + 0.6 + i * 1.2, w - 0.1, 0.004, 0.02, '#b9b1a4', e.inner);
+  e.box(x0, ceiling, back, w, 0.1, d, '#f2eee7', e.inner);
+  for (const sx of [x0, x1 - 0.12]) e.box(sx, floor, back, 0.12, h, d, '#e9e2d6', e.inner);
+  e.box(x0, floor, back - 0.12, w, h, 0.12, '#e3dbcd', e.inner);
+  // Lift doors on the left wall, a ticket counter, and a poster on the back wall.
+  e.box(x0 + 0.12, floor, back + 2.6, 0.05, 2.2, 1.3, '#b8bbbf', e.inner);
+  e.box(x0 + 0.12, floor + 2.25, back + 2.5, 0.06, 0.12, 1.5, '#7d7f83', e.inner);
+  e.box(x1 - 2.25, floor, back + 1.35, 2.0, 1.05, 0.7, '#3a3335', e.inner);
+  e.box(x1 - 2.3, floor + 1.05, back + 1.3, 2.1, 0.05, 0.8, '#c9c1b2', e.inner);
+  e.face(x0 + 2.0, floor + 0.55, back + 0.01, 1.7, 2.4, skin.poster);
+  e.face(x1 - 2.25, floor + 1.9, back + 0.01, 2.0, 0.5, skin.qfx);
+  for (const z of [back + 1.6, back + 4.6]) e.box(x0 + 1.6, ceiling - 0.04, z, 2.5, 0.03, 0.9, '#fff6df', e.glow);
+}
+
 function arcade(e: Elevation, ground?: Rect) {
   // Recess the lobby and shutters inside a two-level shop arcade.
-  e.box(0, 0, -1.56, 25, 8.65, 0.18, '#555051');
+  const [d0, d1] = DOOR;
+  e.box(0, 0, -1.56, d0, 8.65, 0.18, '#555051');
+  e.box(d1, 0, -1.56, 25 - d1, 8.65, 0.18, '#555051');
+  e.box(d0, 3.45, -1.56, d1 - d0, 5.2, 0.18, '#555051');
   for (const [x, w] of [
     [0.4, 3.7],
     [4.55, 4.1],
@@ -170,7 +212,19 @@ function arcade(e: Elevation, ground?: Rect) {
   }
   e.window(9.23, 5.47, -1.16, 6.38, 1.54, 4, 1);
   e.sign(9.18, 4.5, -0.69, 6.48, 0.61, skin.remittance);
-  e.face(9.25, 0.9, -1.33, 6.4, 4.05, skin.lobby);
+  // Glazed lobby screen either side of the open doors, transom glass above them.
+  e.face(9.25, 0.9, -1.33, d0 - 9.25, 4.05, crop(skin.lobby, 0, 0, (d0 - 9.25) / 6.4, 1));
+  e.face(d1, 0.9, -1.33, 15.65 - d1, 4.05, crop(skin.lobby, (d1 - 9.25) / 6.4, 0, 1, 1));
+  e.face(d0, 3.45, -1.33, d1 - d0, 1.5, crop(skin.lobby, (d0 - 9.25) / 6.4, 0, (d1 - 9.25) / 6.4, 0.37));
+  for (const x of [d0 - 0.08, d1]) e.box(x, 0.99, -1.5, 0.08, 2.46, 0.22, '#2d2c30');
+  e.box(d0 - 0.08, 3.41, -1.5, d1 - d0 + 0.16, 0.08, 0.22, '#2d2c30');
+  // Door leaves swung inwards against the foyer's front wall.
+  for (const [x, dir] of [
+    [d0, 1],
+    [d1, -1],
+  ] as const)
+    e.box(dir > 0 ? x : x - 0.05, 0.99, -2.75, 0.05, 2.4, 1.25, '#8fa3ab');
+  foyer(e);
   for (let i = 0; i < 5; i++)
     e.box(9.15, 0.19, -1.35, 6.62, (i + 1) * 0.16, 3.05 - i * 0.32, i % 2 ? '#77716b' : '#807b74');
   e.sign(4.5, 4.55, -1.08, 4.18, 0.74, skin.samsung);
@@ -515,11 +569,55 @@ function batch(parts: THREE.BufferGeometry[], material: THREE.Material, name: st
   return mesh;
 }
 
+/** Walls, steps and floors in plaza units, transformed to the world by the group. */
+function plazaCollision(group: THREE.Group, f: Footprint, collider: CollisionWorld) {
+  group.updateMatrixWorld(true);
+  const p = new THREE.Vector3();
+  const w = (x: number, z: number) => {
+    p.set(x, 0, z).applyMatrix4(group.matrixWorld);
+    return [p.x, p.z];
+  };
+  const wall = (ax: number, az: number, bx: number, bz: number, y1 = 36) =>
+    collider.addWall(...(w(ax, az) as [number, number]), ...(w(bx, bz) as [number, number]), 0, y1);
+  const ring = (pts: [number, number][], y0: number, y1: number) =>
+    collider.addRing(pts.flatMap(([x, z]) => w(x, z)), y0, y1);
+  const rect = (x0: number, x1: number, z0: number, z1: number): [number, number][] => [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+  ];
+  // Shopfronts and lobby screen at the back of the arcade, open at the doors.
+  wall(0.04, -1.45, DOOR[0], -1.45, 8.6);
+  wall(DOOR[1], -1.45, 24.97, -1.45, 8.6);
+  for (const chain of [f.left, f.east])
+    for (let i = 1; i < chain.length; i++)
+      wall(chain[i - 1]!.x, chain[i - 1]!.y, chain[i]!.x, chain[i]!.y);
+  wall(f.left.at(-1)!.x, f.left.at(-1)!.y, f.east.at(-1)!.x, f.east.at(-1)!.y);
+  for (const x of [0.04, 4.13, 8.78, 15.76, 20, 24.55]) ring(rect(x, x + 0.42, -1.32, 0.06), 0, 8.6);
+  ring(rect(1.62, 3.28, 1.71, 3.19), 0, 6);
+  ring(rect(18.42, 20.08, 1.91, 3.39), 0, 6);
+  // Foyer: side and back walls, counter; floors for the forecourt, steps and foyer.
+  const { x0, x1, back, floor } = FOYER;
+  wall(x0, -1.45, x0, back, 4.6);
+  wall(x1, -1.45, x1, back, 4.6);
+  wall(x0, back, x1, back, 4.6);
+  ring(rect(x1 - 2.3, x1 - 0.2, back + 1.3, back + 2.1), floor - 0.2, floor + 1.1);
+  const floorAt = (pts: [number, number][], y: number) =>
+    collider.addFloor(pts.flatMap(([x, z]) => w(x, z)), y);
+  floorAt(rect(0, 25, -1.48, 4.88), 0.215);
+  for (let i = 0; i < 5; i++)
+    floorAt(rect(9.15, 15.77, -1.35, -1.35 + 3.05 - i * 0.32), 0.19 + (i + 1) * 0.16);
+  floorAt(rect(x0, x1, back, -1.35), floor);
+  collider.addZone(rect(x0, x1, back, -1.4).flatMap(([x, z]) => w(x, z)), 'zone.qfx');
+}
+
 export function buildCentralPlaza(
   f: Footprint,
   details: THREE.Texture,
   atlas?: THREE.Texture,
   set?: FacadeSet,
+  collider?: CollisionWorld,
 ) {
   const group = new THREE.Group();
   group.name = 'central_plaza';
@@ -554,6 +652,20 @@ export function buildCentralPlaza(
   );
   if (atlas && e.atlas.length)
     group.add(batch(e.atlas, new THREE.MeshStandardMaterial({ map: atlas }), 'shopfront atlas'));
+  group.add(
+    batch(
+      e.inner,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.7,
+        emissive: '#5d564c',
+        emissiveIntensity: 0.6,
+      }),
+      'lobby foyer',
+    ),
+    batch(e.glow, new THREE.MeshBasicMaterial({ vertexColors: true }), 'foyer lights'),
+  );
+  if (collider) plazaCollision(group, f, collider);
   return group;
 }
 
