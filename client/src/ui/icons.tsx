@@ -85,6 +85,50 @@ const PATHS = {
       <circle cx="12" cy="12" r="2.8" />
     </>
   ),
+  film: (
+    <>
+      <path d="M3.5 6h17v12h-17Z" />
+      <path d="M3.5 9.5h17m-17 5h17" />
+    </>
+  ),
+  years: (
+    <>
+      <path d="M4 20V13h4v7m0-10h4v10m0-14h4v14m0-4h4v4" />
+      <path d="M2.5 20h19" />
+    </>
+  ),
+  sound: (
+    <>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" />
+      <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+    </>
+  ),
+  mute: (
+    <>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" />
+      <path d="m16 9.5 5 5m0-5-5 5" />
+    </>
+  ),
+  rain: (
+    <>
+      <path d="M7 14a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17.2 7.2 3.5 3.5 0 0 1 17 14Z" />
+      <path d="m8.5 17-1 3m5-3-1 3m5-3-1 3" />
+    </>
+  ),
+  fog: <path d="M5 8h10m3 0h1M4 12h3m3 0h10M6 16h9m3 0h1" />,
+  story: (
+    <>
+      <path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z" />
+      <path d="M12 6.5v13" />
+    </>
+  ),
+  brush: (
+    <>
+      <path d="M4 5h13v5H4Z" />
+      <path d="M17 7h3v6h-8v3" />
+      <path d="M10.5 16h3v5h-3Z" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

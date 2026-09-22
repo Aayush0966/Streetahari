@@ -10,6 +10,8 @@ import type { AreaRecord, Ring } from './phase0';
  * polygon-offset stack.
  */
 
+/** Pond surface (m): a touch above the paving, so lens.ts can tell it from the ground. */
+export const WATER_LEVEL = 0.06;
 const WATER = '#5F8A86'; // grey-green pond water, as in photo 13
 const ASPHALT = '#77746D'; // dusty light-grey asphalt, as in the chowk photos
 const GRASS = '#6F9A43';
@@ -23,8 +25,8 @@ function flatShapeGeometry(rings: Ring[], y: number): THREE.BufferGeometry {
   return geo;
 }
 
-function flatMesh(areas: AreaRecord[], colour: string, name: string): THREE.Mesh | null {
-  const parts = areas.flatMap((a) => a.polys.map((rings) => flatShapeGeometry(rings, 0.01)));
+function flatMesh(areas: AreaRecord[], colour: string, name: string, y = 0.01): THREE.Mesh | null {
+  const parts = areas.flatMap((a) => a.polys.map((rings) => flatShapeGeometry(rings, y)));
   if (!parts.length) return null;
   const material = new THREE.MeshLambertMaterial({
     color: colour,
@@ -167,6 +169,7 @@ export function buildAreas(areas: AreaRecord[], windTime = { value: 0 }): THREE.
     areas.filter((a) => a.kind === 'water'),
     WATER,
     'water',
+    WATER_LEVEL,
   );
   if (water) {
     // Two travelling wave trains break up the reflected sky at grazing angles.

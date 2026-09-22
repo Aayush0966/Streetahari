@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AIR } from './atmosphere';
 import type { Daylight } from './daylight';
 
 /**
@@ -8,6 +9,9 @@ import type { Daylight } from './daylight';
  * phase) and stars follow the clock: see daylight.ts.
  */
 export const HORIZON = new THREE.Color('#DCD3BF'); // dusty, warm Terai haze
+
+/** 0 clear … 1 the sky is gone in fog. */
+export const SKY_MIST = { value: 0 };
 
 export function buildSky(
   sunDir: THREE.Vector3,
@@ -26,6 +30,8 @@ export function buildSky(
       moonDir: { value: new THREE.Vector3(0, -1, 0) },
       night: { value: 0 },
       windTime,
+      rain: AIR.rain,
+      mist: SKY_MIST,
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
@@ -41,6 +47,8 @@ export function buildSky(
       uniform vec3 moonDir;
       uniform float night;
       uniform float windTime;
+      uniform float rain;
+      uniform float mist;
       varying vec3 vDir;
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -91,16 +99,28 @@ export function buildSky(
           }
           c += vec3(0.55, 0.62, 0.8) * pow(max(md, 0.0), 900.0) * 0.25 * night;
         }
-        // Scattered fair-weather clouds on a flat layer, thinning into the horizon haze;
-        // sunlit by day, rimmed orange at dusk, dim grey-blue under the moon.
-        if (d.y > 0.02) {
-          vec2 uv = d.xz / d.y * 0.6 + vec2(0.007, -0.002) * windTime;
-          float cl = smoothstep(0.52, 0.78, fbm(uv + 3.7));
-          vec3 lit = mix(vec3(0.95, 0.9, 0.84), vec3(1.0, 0.62, 0.42), low * up);
-          vec3 cloud = mix(lit, vec3(1.0, 0.86, 0.68), pow(sd, 3.0)) * mix(0.18, 1.0, day);
-          cloud *= 0.82 + 0.18 * fbm(uv * 2.0 + 9.0);
-          c = mix(c, cloud, cl * smoothstep(0.02, 0.2, d.y) * mix(0.55, 0.85, day));
+        // Fair-weather cumulus on a flat layer, lit from the sun's side with shaded bases,
+        // over a high thin veil; both thin into the horizon haze. Rain closes the sky.
+        if (d.y > 0.015) {
+          vec2 uv = d.xz / (d.y + 0.05) * 0.62 + vec2(0.007, -0.002) * windTime;
+          vec2 warp = vec2(fbm(uv * 1.3 + 1.7), fbm(uv * 1.3 + 8.3)) - 0.5;
+          float body = fbm(uv + warp * 0.55 + 3.7);
+          float open = mix(0.53, 0.26, rain);
+          float cl = smoothstep(open, open + 0.2, body);
+          vec2 sun2 = normalize(sunDir.xz + 1e-4) * (0.05 + 0.12 * (1.0 - clamp(sunDir.y, 0.0, 1.0)));
+          float shade = clamp((fbm(uv + warp * 0.55 + 3.7 + sun2) - body) * 5.0 + 0.45, 0.0, 1.0);
+          vec3 bright = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.66, 0.42), low * up);
+          vec3 dark = mix(vec3(0.62, 0.67, 0.74), vec3(0.55, 0.38, 0.42), low * up);
+          vec3 cloud = mix(bright, dark, shade * 0.75);
+          cloud += vec3(1.0, 0.8, 0.55) * pow(sd, 8.0) * (1.0 - cl * 0.7) * 0.5 * up;
+          cloud = mix(cloud, mix(horizon, vec3(0.36, 0.39, 0.43), 0.45 + 0.3 * shade), rain);
+          cloud *= mix(0.12, 1.0, day);
+          float thin = smoothstep(0.015, 0.22, d.y);
+          float veil = smoothstep(0.45, 0.85, fbm(uv * vec2(0.35, 1.1) + 20.0)) * 0.3 * (1.0 - rain);
+          c = mix(c, mix(bright, horizon, 0.3) * mix(0.1, 1.0, day), veil * thin * day);
+          c = mix(c, cloud, cl * thin * mix(0.6, 0.92, day));
         }
+        c = mix(c, horizon, mist);
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,

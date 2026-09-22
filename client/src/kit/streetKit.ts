@@ -250,10 +250,10 @@ export function motorbikeGeometry(): THREE.BufferGeometry {
   ]);
 }
 
-// --- People ------------------------------------------------------------------------
+// --- Shop dummies -----------------------------------------------------------------
 
-/** Clothing part of a person: tinted per instance. Feet at y = 0, about 1.65 m tall. */
-export function personBodyGeometry(): THREE.BufferGeometry {
+/** Clothes on a shop dummy: white parts take the tint. For living people see people.ts. */
+export function dummyClothesGeometry(): THREE.BufferGeometry {
   return merge([
     [cyl(0.17, 0.205, 0.62, 7, 0, 0.8).scale(0.7, 1, 1), '#ffffff'],
     [cyl(0.06, 0.085, 0.8, 6, 0.055, 0.05, 0.09), '#494961'],
@@ -263,7 +263,7 @@ export function personBodyGeometry(): THREE.BufferGeometry {
   ]);
 }
 
-export function personHeadGeometry(): THREE.BufferGeometry {
+export function dummyHeadGeometry(): THREE.BufferGeometry {
   return merge([
     [
       new THREE.SphereGeometry(0.115, 6, 5).scale(0.95, 1.12, 0.95).translate(0, 1.55, 0),

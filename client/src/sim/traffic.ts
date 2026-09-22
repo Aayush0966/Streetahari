@@ -59,6 +59,8 @@ export class TrafficSim {
   readonly vehicles: Vehicle[] = [];
   /** Someone on foot: vehicles stop for them. */
   walker: Obstacle | null = null;
+  /** Share of the vehicles out on the road, 0–1; parked ones above it stay away. */
+  busy = 1;
   private entries = 0;
   private readonly p: [number, number] = [0, 0];
   private readonly q: [number, number] = [0, 0];
@@ -97,6 +99,12 @@ export class TrafficSim {
       }
       this.vehicles.push(v);
     }
+  }
+
+  /** Whether this vehicle is off the road at the present level of traffic. */
+  resting(v: Vehicle) {
+    // Spread the order over the kinds: ids run through them one after another.
+    return ((v.id * 0.618034) % 1) >= this.busy;
   }
 
   private pickKind(i: number, count: number): VehicleKind {
@@ -202,6 +210,7 @@ export class TrafficSim {
     for (const v of this.vehicles) {
       const kind = VEHICLES[v.kind];
       if (v.parked) {
+        if (this.resting(v)) continue;
         const route = this.pickRoute(v.kind);
         if (this.roomAt(route, kind.length / 2, kind.length)) this.place(v, route, kind.length / 2);
         continue;

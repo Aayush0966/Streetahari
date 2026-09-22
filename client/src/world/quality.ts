@@ -17,6 +17,8 @@ export interface Tier {
   /** Fog distances and building cut-off at street level (m). */
   walkFog: readonly [number, number];
   walkBuildings: number;
+  /** Balconies, signs and washing are drawn within this distance (m). */
+  details: number;
 }
 
 const NEAR = { walkFog: [120, 290], walkBuildings: 430 } as const;
@@ -24,12 +26,12 @@ const FAR = { walkFog: [170, 1100], walkBuildings: Infinity } as const;
 
 /** Best first. */
 export const TIERS: readonly Tier[] = [
-  { ratio: 1.75, samples: 4, ao: true, shadowMap: 4096, ...FAR },
-  { ratio: 1.5, samples: 4, ao: false, shadowMap: 2048, ...FAR },
-  { ratio: 1.1, samples: 2, ao: false, shadowMap: 2048, ...FAR },
-  { ratio: 1.5, samples: 0, ao: false, shadowMap: 2048, ...NEAR },
-  { ratio: 1, samples: 0, ao: false, shadowMap: 1024, ...NEAR },
-  { ratio: 0.7, samples: 0, ao: false, shadowMap: 1024, ...NEAR },
+  { ratio: 1.75, samples: 4, ao: true, shadowMap: 4096, ...FAR, details: 330 },
+  { ratio: 1.5, samples: 4, ao: false, shadowMap: 2048, ...FAR, details: 260 },
+  { ratio: 1.1, samples: 2, ao: false, shadowMap: 2048, ...FAR, details: 190 },
+  { ratio: 1.5, samples: 0, ao: false, shadowMap: 2048, ...NEAR, details: 130 },
+  { ratio: 1, samples: 0, ao: false, shadowMap: 1024, ...NEAR, details: 90 },
+  { ratio: 0.7, samples: 0, ao: false, shadowMap: 1024, ...NEAR, details: 60 },
 ];
 
 const FIXED: Record<Exclude<Quality, 'auto'>, number> = { high: 0, medium: 2, low: 4 };

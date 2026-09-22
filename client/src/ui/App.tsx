@@ -1,23 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n, type Key } from '../i18n';
 import { QUALITIES, type Quality } from '../world/quality';
+import type { HouseFix } from '../kit/housePlan';
+import { cleanFixes, FIXES_KEY, fixesFile, type Fixes } from '../world/fixes';
+import { FESTIVAL_NAMES, WEATHER_NAMES, type FestivalName, type WeatherName } from '../world/moods';
 import type { TourState } from '../world/tour';
-import type { CameraMode, PickedSpot, World, WorldStatus } from '../world/World';
-import { ClockPanel, type Clock } from './ClockPanel';
+import type {
+  CameraMode,
+  FilmState,
+  PickedSpot,
+  World,
+  WorldStatus,
+  YearsState,
+} from '../world/World';
 import { Dock, type DockChoice } from './Dock';
+import { FilmScreen } from './FilmScreen';
 import { HelpSheet } from './HelpSheet';
+import { HouseCard } from './HouseCard';
 import { Icon } from './icons';
 import { Joystick } from './Joystick';
 import { MiniMap } from './MiniMap';
 import { MoreMenu } from './MoreMenu';
+import { readPhoto } from './photos';
 import { PickCard } from './PickCard';
 import { PlacesPanel } from './PlacesPanel';
 import { Splash } from './Splash';
 import { recall, remember } from './storage';
+import { SkyPanel, type Clock } from './SkyPanel';
+import { PhotoCard, PhotoSheet, StoryCard, type Draft } from './StoryCard';
+import { useStories } from './stories';
 import { TourCard } from './TourCard';
 import { useWorldView } from './useWorldView';
 import { Welcome } from './Welcome';
 import { WorldCanvas } from './WorldCanvas';
+import { YearsPanel } from './YearsPanel';
 
 const touch = window.matchMedia('(pointer: coarse)').matches;
 
@@ -35,8 +51,21 @@ const WELCOMED = 'itahari.welcomed';
 const QUALITY = 'itahari.quality';
 const savedQuality = (): Quality => QUALITIES.find((q) => q === recall(QUALITY)) ?? 'auto';
 
+const SOUND = 'itahari.sound';
+const savedFixes = (): Fixes => {
+  try {
+    return cleanFixes(JSON.parse(recall(FIXES_KEY) ?? '{}'));
+  } catch {
+    return {};
+  }
+};
+/** A shared link can carry its weather and festival. */
+const asked = new URLSearchParams(location.search);
+
 /** Only one of these is open at a time. */
-type Panel = 'places' | 'clock' | 'more' | 'map' | 'help' | null;
+type Panel = 'places' | 'sky' | 'more' | 'map' | 'help' | null;
+/** What the card beside the view is about. */
+type Card = { kind: 'story' | 'photo' | 'house'; id: string } | null;
 
 export function App() {
   const { t, lang, setLang } = useI18n();
@@ -55,11 +84,28 @@ export function App() {
   const [quality, setQuality] = useState<Quality>(savedQuality);
   const [tags, setTags] = useState(true);
   const [clean, setClean] = useState(false);
+  const [film, setFilm] = useState<FilmState | null>(null);
+  const [years, setYears] = useState<YearsState | null>(null);
+  const [muted, setMuted] = useState(() => recall(SOUND) === 'off');
+  const [weather, setWeather] = useState<WeatherName>(
+    () => WEATHER_NAMES.find((w) => w === asked.get('weather')) ?? 'clear',
+  );
+  const [festival, setFestival] = useState<FestivalName | null>(
+    () => FESTIVAL_NAMES.find((f) => f === asked.get('festival')) ?? null,
+  );
+  const [card, setCard] = useState<Card>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [fixes, setFixes] = useState<Fixes>(savedFixes);
+  const [house, setHouse] = useState<Parameters<typeof HouseCard>[0]['start'] | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const photoAt = useRef({ x: 0, z: 0 });
   const worldRef = useRef<World | null>(null);
 
   const ready = status.state === 'ready';
   const welcoming = ready && welcome && !status.placed;
   const view = useWorldView(worldRef, ready);
+  const landmarks = status.state === 'ready' ? status.landmarks : null;
+  const { stories, photos, pins, add, remove } = useStories(landmarks, lang, t('photo.untitled'));
 
   const endWelcome = useCallback(() => {
     setWelcome(false);
@@ -73,14 +119,59 @@ export function App() {
       if (!world) return;
       endWelcome();
       setPanel(null);
+      setCard(null);
       if (c === 'tour') world.startTour();
+      else if (c === 'film') world.startFilm();
+      else if (c === 'years') world.startYears();
       else {
         world.endTour();
+        world.endYears();
         world.setMode(c);
       }
     },
     [endWelcome],
   );
+
+  const toggleSound = useCallback(
+    () =>
+      setMuted((m) => {
+        remember(SOUND, m ? 'on' : 'off');
+        return !m;
+      }),
+    [],
+  );
+
+  const openPin = useCallback((pin: string) => {
+    const [kind, id] = pin.split(/:(.*)/s) as ['story' | 'photo', string];
+    worldRef.current?.clearPick();
+    worldRef.current?.endTour();
+    setPanel(null);
+    setCard({ kind, id });
+  }, []);
+
+  const saveFixes = (next: Fixes) => {
+    setFixes(next);
+    remember(FIXES_KEY, JSON.stringify(next));
+  };
+  const fixHouse = (id: string, fix: HouseFix | null) => {
+    const next = { ...fixes };
+    if (fix) next[id] = fix;
+    else delete next[id];
+    saveFixes(next);
+  };
+
+  const choosePhoto = (at: { x: number; z: number }) => {
+    photoAt.current = { x: at.x, z: at.z };
+    picker.current?.click();
+  };
+  const onPhotoFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setDraft({ ...photoAt.current, ...(await readPhoto(file)) });
+    } catch {
+      setToast(t('photo.unreadable'));
+    }
+  };
 
   useEffect(() => {
     const sync = () => setFullscreen(document.fullscreenElement !== null);
@@ -104,20 +195,24 @@ export function App() {
         Digit2: 'walk',
         Digit3: 'ride',
         Digit4: 'tour',
+        Digit5: 'film',
+        Digit6: 'years',
       };
+      if (document.querySelector('.film')) return; // the film has its own keys
       if (modes[e.code]) choose(modes[e.code]!);
       else if (e.key === '/') {
         setClean(false);
         setPanel('places');
       } else if (e.key === '?') setPanel('help');
       else if (e.code === 'KeyM') setPanel('map');
+      else if (e.code === 'KeyN') toggleSound();
       else if (e.code === 'KeyH') setClean((c) => !c);
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ready, choose]);
+  }, [ready, choose, toggleSound]);
 
   const share = async () => {
     const url = worldRef.current?.shareUrl();
@@ -134,18 +229,22 @@ export function App() {
     }
   };
 
+  const download = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const photo = async () => {
     const blob = await worldRef.current?.snapshot();
     if (!blob) {
       setToast(t('photo.failed'));
       return;
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `itahari-${(clock?.label ?? '').replace(':', '')}.png`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download(blob, `itahari-${(clock?.label ?? '').replace(':', '')}.png`);
     setToast(t('photo.saved'));
   };
 
@@ -169,12 +268,27 @@ export function App() {
             ? 'hint.walk.locked'
             : 'hint.walk';
 
+  const story = card?.kind === 'story' ? stories.find((s) => s.id === card.id) : undefined;
+  const pinned = card?.kind === 'photo' ? photos.find((p) => p.id === card.id) : undefined;
+  const active: DockChoice = tour ? 'tour' : years ? 'years' : mode;
+
   return (
-    <div className="app" data-clean={clean} data-mode={mode} data-welcome={welcoming}>
+    <div
+      className="app"
+      data-clean={clean}
+      data-mode={mode}
+      data-welcome={welcoming}
+      data-film={!!film}
+      data-years={!!years}
+      data-card={!!card || !!tour}
+    >
       <WorldCanvas
         lang={lang}
         quality={quality}
-        tags={tags && !clean && !welcoming}
+        tags={tags && !clean && !welcoming && !film}
+        muted={muted}
+        pins={pins}
+        fixes={fixes}
         worldRef={worldRef}
         onStatus={setStatus}
         onPointerLock={setLocked}
@@ -184,13 +298,20 @@ export function App() {
         onMode={setMode}
         onPick={(s) => {
           setSpot(s);
-          if (s) setPanel(null);
+          if (s) {
+            setPanel(null);
+            setCard(null);
+          }
         }}
         onTour={setTour}
+        onFilm={setFilm}
+        onYears={setYears}
+        onPin={openPin}
         onTakeover={endWelcome}
       />
 
-      {ready && (
+      {film && <FilmScreen film={film} worldRef={worldRef} />}
+      {ready && !film && (
         <>
           <header className="top">
             <PlacesPanel
@@ -200,18 +321,45 @@ export function App() {
               onOpen={show('places')}
               onPick={(id) => {
                 endWelcome();
+                setCard(null);
                 worldRef.current?.flyTo(id);
+              }}
+              pins={pins}
+              onPin={(id) => {
+                endWelcome();
+                const at = pins.find((p) => p.id === id);
+                if (at) worldRef.current?.travel(at.x, at.z);
+                openPin(id);
               }}
             />
             <div className="tools" data-keep-out>
               {clock && (
-                <ClockPanel
+                <SkyPanel
                   clock={clock}
-                  open={panel === 'clock'}
-                  onOpen={show('clock')}
+                  open={panel === 'sky'}
+                  onOpen={show('sky')}
+                  weather={weather}
+                  onWeather={(w) => {
+                    setWeather(w);
+                    worldRef.current?.setWeather(w);
+                  }}
+                  festival={festival}
+                  onFestival={(f) => {
+                    setFestival(f);
+                    worldRef.current?.setFestival(f);
+                  }}
                   worldRef={worldRef}
                 />
               )}
+              <button
+                type="button"
+                className="tool"
+                aria-label={t(muted ? 'sound.on' : 'sound.off')}
+                title={t(muted ? 'sound.on' : 'sound.off')}
+                onClick={toggleSound}
+              >
+                <Icon name={muted ? 'mute' : 'sound'} />
+              </button>
               <button
                 type="button"
                 className="tool wide"
@@ -325,18 +473,71 @@ export function App() {
                 {t(zone)}
               </p>
             )}
-            {spot && !tour && (
-              <PickCard spot={spot} landmarks={status.landmarks} worldRef={worldRef} />
+            {years && <YearsPanel years={years} worldRef={worldRef} />}
+            {spot && !tour && !years && card?.kind !== 'house' && (
+              <PickCard
+                spot={spot}
+                landmarks={status.landmarks}
+                worldRef={worldRef}
+                onPhoto={() => choosePhoto(spot)}
+                onHouse={() => {
+                  const id = spot.building!;
+                  const now = worldRef.current?.describe(id);
+                  if (!now) return;
+                  setHouse(now);
+                  setCard({ kind: 'house', id });
+                }}
+              />
             )}
-            {!spot && !tour && !welcoming && (
+            {!spot && !tour && !years && !card && !welcoming && (
               <p className="hint" key={hint} aria-live="polite">
                 {t(hint)}
               </p>
             )}
-            <Dock active={tour ? 'tour' : mode} onChoose={choose} />
+            <Dock active={active} onChoose={choose} />
           </div>
 
           {tour && <TourCard tour={tour} landmarks={status.landmarks} worldRef={worldRef} />}
+          {story && (
+            <StoryCard
+              key={story.id}
+              story={story}
+              landmarks={status.landmarks}
+              onClose={() => setCard(null)}
+              onPhoto={choosePhoto}
+            />
+          )}
+          {pinned && (
+            <PhotoCard
+              key={pinned.id}
+              photo={pinned}
+              onClose={() => setCard(null)}
+              onDelete={() => {
+                void remove(pinned.id);
+                setCard(null);
+              }}
+            />
+          )}
+          {card?.kind === 'house' && house && (
+            <HouseCard
+              key={card.id}
+              start={house}
+              fix={fixes[card.id]}
+              total={Object.keys(fixes).length}
+              onChange={(fix) => fixHouse(card.id, fix)}
+              onUndo={() => fixHouse(card.id, null)}
+              onDownload={() =>
+                download(
+                  new Blob([fixesFile(fixes)], { type: 'application/json' }),
+                  'itahari-buildings.json',
+                )
+              }
+              onClose={() => {
+                setCard(null);
+                worldRef.current?.clearPick();
+              }}
+            />
+          )}
           {mode === 'walk' && touch && <Joystick worldRef={worldRef} />}
           {mode === 'walk' && locked && <div className="crosshair" aria-hidden="true" />}
           <p className="attribution corner-credit">{t('attribution')}</p>
@@ -352,8 +553,30 @@ export function App() {
             </button>
           )}
           {panel === 'help' && <HelpSheet onClose={() => setPanel(null)} />}
+          {draft && (
+            <PhotoSheet
+              draft={draft}
+              onClose={() => setDraft(null)}
+              onKeep={(caption) => {
+                void add({ ...draft, caption, id: crypto.randomUUID() });
+                setDraft(null);
+                worldRef.current?.clearPick();
+                setToast(t('photo.pinned'));
+              }}
+            />
+          )}
         </>
       )}
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          void onPhotoFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
 
       {toast && (
         <p className="toast" role="status">

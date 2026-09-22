@@ -26,8 +26,6 @@ import {
   crownGeometry,
   microbusGeometry,
   motorbikeGeometry,
-  personBodyGeometry,
-  personHeadGeometry,
   poleGeometry,
   tempoGeometry,
   trunkGeometry,
@@ -1849,6 +1847,7 @@ function carriageways() {
 export class Props {
   private readonly parts: THREE.BufferGeometry[] = [];
   private readonly white = new THREE.Color(1, 1, 1);
+  private readonly people: { x: number; z: number; dx: number; dz: number }[] = [];
 
   constructor(private readonly col: CollisionWorld | null) {}
 
@@ -1880,6 +1879,11 @@ export class Props {
       ),
     );
     this.parts.push(g);
+  }
+
+  /** Someone standing here: World.ts dresses and draws them (townsfolk.ts). */
+  person(x: number, z: number, yaw: number) {
+    this.people.push({ x, z, dx: Math.cos(yaw), dz: -Math.sin(yaw) });
   }
 
   raw(geo: THREE.BufferGeometry, colour: string) {
@@ -1930,6 +1934,7 @@ export class Props {
     mesh.name = name;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    mesh.userData.people = this.people;
     return mesh;
   }
 }
@@ -1955,8 +1960,6 @@ function streetProps(col: CollisionWorld | null) {
   const rand = mulberry32(20261206);
   const pole = poleGeometry(),
     bike = motorbikeGeometry(),
-    body = personBodyGeometry(),
-    head = personHeadGeometry(),
     trunk = trunkGeometry(),
     crown = crownGeometry(),
     ashoka = ashokaGeometry();
@@ -2089,20 +2092,9 @@ function streetProps(col: CollisionWorld | null) {
   }
 
   // People on the footways, at the cafe and in the lane.
-  const clothes = [
-    '#2f4f8f',
-    '#b23a3a',
-    '#e8e2d4',
-    '#3a3a3a',
-    '#6b8e4e',
-    '#d9a441',
-    '#7d3c8c',
-    '#1f6f78',
-    '#c9653a',
-  ];
   const person = (x: number, z: number, yaw: number) => {
-    props.add(body, x, z, yaw, clothes[Math.floor(rand() * clothes.length)]);
-    props.add(head, x, z, yaw);
+    rand(); // keeps every later draw where it was
+    props.person(x, z, yaw);
   };
   for (let i = 0; i < 20; i++) {
     const s = 2 + rand() * 115;
@@ -2123,8 +2115,6 @@ function streetProps(col: CollisionWorld | null) {
 
   pole.dispose();
   bike.dispose();
-  body.dispose();
-  head.dispose();
   trunk.dispose();
   crown.dispose();
   ashoka.dispose();

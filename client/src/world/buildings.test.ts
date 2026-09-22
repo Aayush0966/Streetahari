@@ -85,7 +85,9 @@ describe('facade attributes', () => {
     const u = geo!.getAttribute('aWallU');
     expect(facade.itemSize).toBe(4);
     expect(u.count).toBe(facade.count);
-    expect([facade.getX(0), facade.getY(0), facade.getZ(0)]).toEqual([12, 3, 1]); // shop = 1
+    expect([facade.getX(0), facade.getZ(0)]).toEqual([12, 1]); // shop = 1
+    // Four whole storeys under a 0.9 m parapet.
+    expect(facade.getY(0)).toBeCloseTo((12 - 0.9) / 4);
     expect(facade.getW(0)).toBeCloseTo(0.234);
   });
 
