@@ -417,3 +417,57 @@ export function drainGeometry(): THREE.BufferGeometry {
     [new THREE.PlaneGeometry(0.98, 0.6).rotateX(-Math.PI / 2).translate(0, 0.04, 0.12), '#5E5A52'],
   ]);
 }
+
+/** All median hoardings in one texture (cells stacked vertically) for one instanced mesh. */
+export const HOARDING_CELLS: HoardingKind[] = [
+  'kajaria_blue',
+  'kajaria_white',
+  'energy',
+  'rose',
+  'cafe',
+];
+
+export function hoardingAtlasMaterial(): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 188 * HOARDING_CELLS.length;
+    const g = c.getContext('2d')!;
+    HOARDING_CELLS.forEach((kind, i) => {
+      const t = hoardingTexture(kind) as THREE.CanvasTexture | null;
+      if (t?.image) g.drawImage(t.image as HTMLCanvasElement, 0, i * 188);
+      t?.dispose();
+    });
+    // Weather the boards: sun fade, dust, a few scuffs.
+    g.fillStyle = 'rgba(214,200,170,0.12)';
+    g.fillRect(0, 0, c.width, c.height);
+    for (let k = 0; k < 400; k++) {
+      g.fillStyle = `rgba(60,50,40,${0.05 + Math.random() * 0.1})`;
+      g.fillRect(
+        Math.random() * 512,
+        Math.random() * c.height,
+        2 + Math.random() * 10,
+        1 + Math.random() * 3,
+      );
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    mat.map = tex;
+  }
+  const n = HOARDING_CELLS.length;
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aCell;')
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>
+        #ifdef USE_MAP
+        vMapUv = vec2(uv.x, (${n - 1}.0 - aCell + uv.y) / ${n}.0);
+        #endif`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'median-hoardings';
+  return mat;
+}

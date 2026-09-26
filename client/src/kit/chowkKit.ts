@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyWeathering } from './weathering';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { footprintShape } from '../world/buildings';
 import type { CollisionWorld } from '../world/collision';
@@ -207,7 +208,9 @@ export class Buckets {
 
   meshes(map: THREE.Texture, name: string): THREE.Mesh[] {
     const materials: Record<Bucket, THREE.Material> = {
-      masonry: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }),
+      masonry: applyWeathering(
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }),
+      ),
       paint: new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.8 }),
       glazing: new THREE.MeshPhysicalMaterial({
         vertexColors: true,
