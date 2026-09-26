@@ -6,3 +6,22 @@ survey
 assets
 *.sql
 client/public/textures
+pnpm-lock.yaml
+# Survey-kit files are formatted by their author; keep them byte-for-byte.
+client/src/kit/centralPlaza.ts
+client/src/kit/chowkJunction.ts
+client/src/kit/chowkJunction.test.ts
+client/src/kit/chowkKit.ts
+client/src/kit/chowkKit.test.ts
+client/src/kit/chowkRoadDetails.ts
+client/src/kit/chowkRows.ts
+client/src/kit/chowkSurvey.ts
+client/src/kit/chowkSurveyConfig.json
+client/src/kit/landmarkFrontages.test.ts
+client/src/kit/qfxStreetRow.ts
+client/src/kit/sangeetRoute.test.ts
+client/src/sim/
+client/src/world/collision.ts
+client/src/world/collision.test.ts
+client/src/world/roads.ts
+survey/

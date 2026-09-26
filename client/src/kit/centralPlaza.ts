@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyWeathering } from './weathering';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CollisionWorld } from '../world/collision';
 import type { BuildingRecord } from '../world/phase0';
@@ -639,7 +640,7 @@ export function buildCentralPlaza(
   group.add(
     batch(
       e.solid,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.79 }),
+      applyWeathering(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.79 })),
       'structure',
     ),
   );

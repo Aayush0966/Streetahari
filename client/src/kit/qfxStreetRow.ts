@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyWeathering } from './weathering';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { plazaFootprint } from './centralPlaza';
 import type { CollisionWorld } from '../world/collision';
@@ -830,7 +831,9 @@ export function buildQfxStreetRow(
   group.name = 'qfx-street-row';
   const replaced = new Set<string>();
   const fronts: ReturnType<typeof frontage>[] = [];
-  const masonry = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 });
+  const masonry = applyWeathering(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }),
+  );
   const painted = new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.84 });
   for (const record of buildings) {
     const key = record.lm ?? record.id;
