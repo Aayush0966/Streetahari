@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
 import { buildJunction } from '../kit/chowkJunction';
 import { loadChowkRows } from '../kit/chowkKit';
@@ -14,7 +18,9 @@ import { buildBuildingsMesh } from './buildings';
 import { CollisionWorld } from './collision';
 import { LandmarkLabels, type LabelLang } from './labels';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord } from './phase0';
+import { applyGroundDetail, buildGroundAO } from './groundShading';
 import { buildRoadsMesh } from './roads';
+import { buildFacadeClutter, buildStreetLife } from './streetLife';
 import { WalkControls } from './WalkControls';
 
 export type CameraMode = 'orbit' | 'walk';
@@ -54,6 +60,16 @@ const prefersReducedMotion = () =>
 const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 
 const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
+
+// Golden hour (owner's reference captures: late afternoon, sun low in the west): the sun
+// sits ~14° up, west-south-west, so a 37 m tower throws a ~150 m shadow.
+const SUN_DIR = new THREE.Vector3(-0.94, 0.25, 0.34).normalize();
+const SUN_DISTANCE = 900;
+const SHADOW_MAP = 4096;
+// The shadow frustum follows the view: tight near the street, wider from the air.
+const SHADOW_SPANS = [120, 260, 560];
+// Radius (m) round the chowk where the photo-survey kits model the street furniture.
+const SURVEY_RADIUS = 165;
 // Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
 const WALK_START = new THREE.Vector3(9, 0, 70);
 
@@ -83,6 +99,14 @@ export class World {
   private streetRowTexture: THREE.Texture | null = null;
   private readonly rowTarget = new THREE.Vector3(86, 9, 2);
   private facadeAtlas: FacadeAtlas | null = null;
+  private groundAO: THREE.Texture | null = null;
+  /** Desktop only: ambient occlusion (GTAO) through an effect composer. */
+  private composer: EffectComposer | null = null;
+  private gtao: GTAOPass | null = null;
+  private envMap: THREE.Texture | null = null;
+  private sun!: THREE.DirectionalLight;
+  private shadowSpan = 0;
+  private readonly focus = new THREE.Vector3();
   private rowsTexture: THREE.Texture | null = null;
   private junction: ReturnType<typeof buildJunction> | null = null;
   /** Walls, floors and interiors for walk mode; filled once the city has loaded. */
@@ -101,7 +125,7 @@ export class World {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
@@ -123,6 +147,7 @@ export class World {
     this.orbit.addEventListener('start', () => (this.flight = null)); // user takes over
 
     this.buildEnvironment();
+    this.setupPostProcessing();
     void this.loadCity();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -210,26 +235,72 @@ export class World {
     }
   }
 
+  /**
+   * Ambient occlusion: dark contact shadows in recesses, under balconies and slabs,
+   * where walls meet the ground and between parked vehicles. Desktop only (pointer: fine
+   * and not reduced data): phones keep the plain render for frame rate.
+   */
+  private setupPostProcessing() {
+    const desktop =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(pointer: fine)').matches &&
+      !window.matchMedia('(prefers-reduced-data: reduce)').matches;
+    if (!desktop) return;
+    const composer = new EffectComposer(this.renderer);
+    composer.addPass(new RenderPass(this.scene, this.camera));
+    const { clientWidth: w, clientHeight: h } = this.container;
+    const gtao = new GTAOPass(this.scene, this.camera, Math.max(1, w), Math.max(1, h));
+    gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.4, thickness: 1.5, scale: 1.1 });
+    gtao.updatePdMaterial({
+      lumaPhi: 10,
+      depthPhi: 2,
+      normalPhi: 3,
+      radius: 6,
+      rings: 2,
+      samples: 16,
+    });
+    gtao.blendIntensity = 0.85;
+    composer.addPass(gtao);
+    composer.addPass(new OutputPass()); // tone mapping + sRGB at the end of the chain
+    this.composer = composer;
+    this.gtao = gtao;
+  }
+
   private buildEnvironment() {
     this.scene.background = HORIZON;
-    this.scene.fog = new THREE.Fog(HORIZON, 600, 3000);
-    this.scene.add(buildSky());
+    // Dusty air: buildings soften from ~250 m and fade into the haze by ~2.4 km.
+    this.scene.fog = new THREE.Fog(HORIZON, 250, 2400);
+    const sky = buildSky(SUN_DIR);
+    this.scene.add(sky);
+    // Image-based light from the same sky: glass and painted walls pick up its
+    // reflections and the soft blue-to-dust gradient, as in the reference captures.
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const skyScene = new THREE.Scene();
+    skyScene.add(sky.clone());
+    skyScene.add(
+      new THREE.Mesh(
+        new THREE.CircleGeometry(4000, 32).rotateX(-Math.PI / 2).translate(0, -40, 0),
+        new THREE.MeshBasicMaterial({ color: '#8f8574' }), // dusty ground bounce
+      ),
+    );
+    this.envMap = pmrem.fromScene(skyScene, 0.02).texture;
+    pmrem.dispose();
+    this.scene.environment = this.envMap;
+    this.scene.environmentIntensity = 0.55;
 
-    this.scene.add(new THREE.HemisphereLight('#DDE7F2', '#8A8466', 1.5));
+    // Warm bounce from the dusty ground, cool fill from the sky.
+    this.scene.add(new THREE.HemisphereLight('#C9D9EC', '#A48D66', 1.15));
 
-    // Afternoon sun from the west-south-west.
-    const sun = new THREE.DirectionalLight('#FFE6C2', 2.8);
-    sun.position.set(-420, 260, 220);
+    const sun = new THREE.DirectionalLight('#FFC88E', 3.4);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(4096, 4096);
-    const cam = sun.shadow.camera;
-    cam.left = cam.bottom = -AREA_HALF * 1.2;
-    cam.right = cam.top = AREA_HALF * 1.2;
-    cam.near = 10;
-    cam.far = 1500;
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.6;
+    sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = SUN_DISTANCE * 2;
+    sun.shadow.bias = -0.0003;
+    sun.shadow.normalBias = 0.35;
+    this.sun = sun;
     this.scene.add(sun, sun.target);
+    this.updateSun();
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(8000, 8000, 64, 64),
@@ -328,6 +399,10 @@ export class World {
       this.rowsTexture = rowsTexture;
       const collider = this.collider;
       let ordinaryBuildings = data.buildings;
+      // QFX Central Plaza and its street row carry their own painted signage.
+      const handBuilt = new Set(
+        data.buildings.filter((b) => b.lm === 'central_plaza').map((b) => b.id),
+      );
       if (footprint && detail) {
         const plaza = buildCentralPlaza(footprint, detail, atlas?.texture, plazaSet, collider);
         this.scene.add(plaza);
@@ -335,6 +410,7 @@ export class World {
         if (streetRow) {
           const row = buildQfxStreetRow(ordinaryBuildings, footprint, streetRow, collider);
           this.scene.add(row.group);
+          for (const id of row.replaced) handBuilt.add(id);
           ordinaryBuildings = ordinaryBuildings.filter((b) => !row.replaced.has(b.id));
         }
         const door = plaza.localToWorld(new THREE.Vector3(12.45, 0, -1.45));
@@ -361,13 +437,40 @@ export class World {
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
       this.junction = buildJunction(collider);
       this.scene.add(this.junction.group);
+      // Baked ground AO + dust, potholes, puddles on the flat layers.
+      const groundAO = buildGroundAO(data.buildings);
+      const roads = buildRoadsMesh(data.roads);
+      const areas = buildAreas(data.areas);
+      applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+      for (const a of areas) {
+        if (a.name === 'junction' && a instanceof THREE.Mesh) {
+          applyGroundDetail(a.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+        }
+      }
+      // The survey's photographed carriageways and aprons get the same asphalt detail.
+      const surveyRoads = this.scene.getObjectByName('Gol Chowk carriageways and service aprons');
+      if (surveyRoads instanceof THREE.Mesh) {
+        applyGroundDetail(surveyRoads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+      }
+      const town = this.scene.getObjectByName('town-ground') as THREE.Mesh | undefined;
+      if (town) applyGroundDetail(town.material as THREE.MeshLambertMaterial, 'earth', groundAO);
+      this.groundAO = groundAO;
       this.scene.add(
-        buildRoadsMesh(data.roads),
-        ...buildAreas(data.areas),
+        roads,
+        ...areas,
         buildBuildingsMesh(ordinaryBuildings, atlas),
         buildRoofProps(ordinaryBuildings),
       );
       this.disposeObject(this.placeholder);
+      // Street clutter and life round the chowk (instanced; see streetLife.ts).
+      const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
+      const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
+      // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
+      this.scene.add(
+        buildStreetLife(data.roads, data.buildings, centre, 2024, SURVEY_RADIUS).group,
+        // Flex banners, hanging boards and AC units over the shopfronts (captures).
+        buildFacadeClutter(data.buildings, data.roads, centre, handBuilt),
+      );
       for (const lm of data.landmarks) {
         if (lm.monument !== 'itahari_chowk') continue;
         const monument = buildChowkMonument();
@@ -424,8 +527,38 @@ export class World {
       if (this.flight) this.stepFlight(dt);
       this.orbit.update();
     }
-    this.renderer.render(this.scene, this.camera);
+    this.updateSun();
+    if (this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera, this.mode === 'walk', this.collider);
+  }
+
+  /**
+   * Keep the sun's shadow frustum on what the camera is looking at, sized to the view and
+   * snapped to whole shadow texels so the shadows don't crawl as the camera moves.
+   */
+  private updateSun() {
+    if (!this.sun) return;
+    if (this.mode === 'walk') this.focus.copy(this.camera.position).setY(0);
+    else this.focus.copy(this.orbit.target).setY(0);
+    const dist = this.camera.position.distanceTo(this.orbit.target);
+    const want =
+      this.mode === 'walk'
+        ? SHADOW_SPANS[0]!
+        : (SHADOW_SPANS.find((s) => s >= dist * 0.9) ?? SHADOW_SPANS[SHADOW_SPANS.length - 1]!);
+    const cam = this.sun.shadow.camera;
+    if (want !== this.shadowSpan) {
+      this.shadowSpan = want;
+      cam.left = cam.bottom = -want;
+      cam.right = cam.top = want;
+      cam.updateProjectionMatrix();
+    }
+    const texel = (2 * this.shadowSpan) / SHADOW_MAP;
+    this.focus.x = Math.round(this.focus.x / texel) * texel;
+    this.focus.z = Math.round(this.focus.z / texel) * texel;
+    this.sun.target.position.copy(this.focus);
+    this.sun.position.copy(this.focus).addScaledVector(SUN_DIR, SUN_DISTANCE);
+    this.sun.target.updateMatrixWorld();
   }
 
   private stepFlight(dt: number) {
@@ -443,6 +576,7 @@ export class World {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (w === 0 || h === 0) return;
     this.renderer.setSize(w, h, false);
+    this.composer?.setSize(w, h);
     this.labels.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -472,6 +606,10 @@ export class World {
     this.rowsTexture?.dispose();
     this.facadeAtlas?.texture.dispose();
     this.facadeAtlas?.table.dispose();
+    this.groundAO?.dispose();
+    this.envMap?.dispose();
+    this.gtao?.dispose();
+    this.composer?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

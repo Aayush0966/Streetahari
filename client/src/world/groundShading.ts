@@ -80,6 +80,7 @@ vec3 groundDetail(vec3 base) {
   float fine = 1.0 - smoothstep(0.04, 0.25, px); // small details only up close
   vec3 c = base * (0.9 + 0.2 * gFbm(p * 0.06));
 #if GROUND_KIND == 1
+  c = mix(c, vec3(0.5, 0.49, 0.46), 0.3); // sun-bleached: paler than fresh asphalt
   float dust = smoothstep(0.5, 0.75, gFbm(p * 0.045 + 3.0));
   c = mix(c, vec3(0.66, 0.62, 0.54), dust * 0.32);
   float oil = smoothstep(0.7, 0.8, gFbm(p * 0.3 + 41.0));
