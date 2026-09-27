@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hoardingAtlasMaterial } from './streetKit';
 import type { CollisionWorld } from '../world/collision';
 import type { RoadRecord } from '../world/phase0';
 import type { ChowkSurveyDoc, SurveyConfigDoc, SurveyRoadFeature } from './chowkSurvey';
@@ -232,6 +233,7 @@ export function buildChowkRoadDetails(
   const railPostItems: BatchItem[] = [];
   const railBarItems: BatchItem[] = [];
   const railPanelItems: BatchItem[] = [];
+  const railPanelCells: number[] = [];
   const shrubItems: BatchItem[] = [];
   const trunkItems: BatchItem[] = [];
   const trunkBandItems: BatchItem[] = [];
@@ -343,31 +345,38 @@ export function buildChowkRoadDetails(
             pushBox(railBarItems, s.x + ox, 0.98, s.z + oz, s.len, 0.04, 0.045, s.angle, railColor);
             pushBox(railBarItems, s.x + ox, 0.41, s.z + oz, s.len, 0.035, 0.04, s.angle, railColor);
             if (hasPanelBays) {
-              const plaquePalette = ['#1f2936', '#e9e5d8', '#2d4939', '#3b4a5e'];
-              const plaqueCol = plaquePalette[(segIndex + (side > 0 ? 1 : 0)) % plaquePalette.length]!;
+              // Sponsor boards on the median fence, in runs as in the captures: Kajaria
+              // (alternating blue and white) on the east and south medians, ENERGY with the
+              // odd Rose / Purwanchal Cafe board on the west and north ones.
+              const run = Math.floor(segIndex / 9);
+              const westish = feature.id.startsWith('west') || feature.id.startsWith('north');
+              let cell: number;
+              if (westish) cell = run % 5 === 3 ? 3 : run % 7 === 5 ? 4 : 2;
+              else cell = run % 6 === 4 ? 2 : (segIndex + (side > 0 ? 1 : 0)) % 2;
               pushBox(
                 railPanelItems,
                 s.x + ox,
-                0.63,
+                0.66,
                 s.z + oz,
-                Math.max(0.8, s.len - 0.36),
-                0.34,
+                Math.max(0.8, s.len - 0.3),
+                0.52,
                 0.035,
-                s.angle,
-                plaqueCol,
+                s.angle + (side > 0 ? Math.PI : 0),
               );
+              railPanelCells.push(cell);
             }
           }
         }
 
-        if (hasShrubs && rand() > 0.12) {
-          const shades = ['#487134', '#567f3f', '#3c612d'];
-          for (let j = 0, count = 2 + Math.floor(rand() * 5); j < count; j++) {
+        if ((hasShrubs || highway) && rand() > 0.05) {
+          // Overgrown: the medians in the captures are thick with tall grass and shrubs.
+          const shades = ['#487134', '#567f3f', '#3c612d', '#6b7a3a', '#5a6b30'];
+          for (let j = 0, count = 5 + Math.floor(rand() * 7); j < count; j++) {
             const along = (rand() - 0.5) * s.len * 0.91;
             const across = (rand() - 0.5) * (widthM - 0.48);
             const x = s.x + Math.cos(s.angle) * along - Math.sin(s.angle) * across;
             const z = s.z - Math.sin(s.angle) * along - Math.cos(s.angle) * across;
-            const scale = 0.19 + rand() * 0.44;
+            const scale = 0.3 + rand() * (highway ? 1.25 : 0.7); // up to ~1.5 m bushes
             q.setFromAxisAngle(yAxis, rand() * Math.PI * 2);
             m4.compose(pos.set(x, 0.29 + scale * 0.26, z), q,
               scl.set(scale * (0.8 + rand()), scale * (0.45 + rand() * 1.15), scale));
@@ -496,6 +505,7 @@ export function buildChowkRoadDetails(
     (r) => r.cls === 'primary' && hasPointIn(r.pts, (x, z) => z > 35 && z < 175 && Math.abs(x) < 40),
   ).map((r) => r.pts);
 
+  const laneRand = mulberry32(7331);
   const addLaneMarkings = (
     polys: readonly Pt[][],
     axis: 'x' | 'z',
@@ -508,7 +518,9 @@ export function buildChowkRoadDetails(
     const runs = deriveDividerRuns(polys, polys, axis, range, dashed ? 5.5 : 3.2, 0.0, [], 0);
     for (const run of runs) {
       for (const s of sampleAlongPolyline(run, dashed ? 5.2 : 2.8, 0.2)) {
-        const len = dashed ? Math.min(2.3, s.len * 0.48) : s.len + 0.04;
+        // Worn away along the highways (captures): skip patches, shorten the rest.
+        if (laneRand() < 0.8) continue;
+        const len = (dashed ? Math.min(2.3, s.len * 0.48) : s.len + 0.04) * (0.4 + laneRand() * 0.6);
         const nx = -Math.sin(s.angle) * offset;
         const nz = -Math.cos(s.angle) * offset;
         pushBox(lanePaintItems, s.x + nx, 0.068, s.z + nz, len, 0.015, widthM, s.angle, color);
@@ -714,12 +726,16 @@ export function buildChowkRoadDetails(
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.96), soilItems, 'median beds', false));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.55), railPostItems, 'median rail posts'));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.55), railBarItems, 'median rail bars'));
-  addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.72), railPanelItems, 'median rail panels'));
+  {
+    const panels = instanced(new THREE.BoxGeometry(1, 1, 1), hoardingAtlasMaterial(), railPanelItems, 'median rail panels');
+    panels?.geometry.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(railPanelCells), 1));
+    addInst(panels);
+  }
   addInst(instanced(new THREE.CylinderGeometry(0.057, 0.088, 1, 8), stdMat(0.62, '#787c79'), solarPoleItems, 'solar light poles'));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.42, '#354454'), solarPanelItems, 'solar cells'));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.65), solarArmItems, 'solar lamp arms'));
   addInst(
-    instanced(new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshLambertMaterial(), shrubItems, 'median shrubs'),
+    instanced(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial(), shrubItems, 'median shrubs'),
   );
   addInst(
     instanced(
@@ -758,7 +774,7 @@ export function buildChowkRoadDetails(
   addInst(
     instanced(
       new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }),
+      new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6, transparent: true, opacity: 0.35 }),
       lanePaintItems,
       'lane paint markings',
       false,
