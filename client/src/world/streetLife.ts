@@ -238,6 +238,13 @@ export function buildStreetLife(
   buildings: BuildingRecord[],
   center: { x: number; z: number },
   seed = 2024,
+  /**
+   * Fixed street furniture (median, kerbs, zebras, poles and wires, pavement trees,
+   * corner trees) starts this far from the chowk: inside it the photo survey's own
+   * road details (kit/chowkRoadDetails.ts, kit/chowkJunction.ts) are authoritative.
+   * Traffic, people and parked motorbikes are placed everywhere.
+   */
+  furnitureFrom = 0,
 ): StreetLife {
   const rand = mulberry32(seed);
   const samples = highwaySamples(roads, center.x, center.z);
@@ -306,9 +313,10 @@ export function buildStreetLife(
     const nz = s.dx;
     const yaw = yawOf(s.dx, s.dz);
     const inJunction = s.r < JUNCTION_R;
+    const furniture = s.r >= furnitureFrom;
 
     // --- Median --------------------------------------------------------------------
-    if (!inJunction) {
+    if (!inJunction && furniture) {
       if (s.r < 58) {
         b.chevron.add(s.x, 0, s.z, yaw, 1); // chevron blocks at the median ends
         b.chevron.add(s.x + s.dx * 1.5, 0, s.z + s.dz * 1.5, yaw, 1);
@@ -356,7 +364,7 @@ export function buildStreetLife(
     }
 
     // Kerb and covered drain along both outer road edges near the chowk.
-    if (!inJunction && s.r < 220) {
+    if (!inJunction && furniture && s.r < 220) {
       for (const side of [1, -1]) {
         const ex = s.x + nx * side * (s.half + 0.35);
         const ez = s.z + nz * side * (s.half + 0.35);
@@ -369,7 +377,7 @@ export function buildStreetLife(
 
     // --- Zebra crossing on each approach ----------------------------------------------
     const arm = Math.round(Math.atan2(s.z - center.z, s.x - center.x) / (Math.PI / 2));
-    if (!zebraDone.has(arm) && Math.abs(s.r - ZEBRA_R) < STEP / 2) {
+    if (furnitureFrom <= 0 && !zebraDone.has(arm) && Math.abs(s.r - ZEBRA_R) < STEP / 2) {
       zebraDone.add(arm);
       zebras.push({ x: s.x, z: s.z, dx: s.dx, dz: s.dz, half: s.half });
       for (let o = -s.half + 0.6; o <= s.half - 0.4; o += 1.1) {
@@ -396,12 +404,12 @@ export function buildStreetLife(
       const pz = s.z + nz * side * (s.half + 2.4);
       if (inJunction || blocked.blocked(px, pz, 0.8)) continue;
       // Neat rows of small round-topped trees.
-      if (i % 4 === (side > 0 ? 0 : 2) && s.r > 40) {
+      if (furniture && i % 4 === (side > 0 ? 0 : 2) && s.r > 40) {
         b.trunk.add(px, 0, pz, rand() * 6, 1);
         b.crown.add(px, 0, pz, rand() * 6, 0.9 + rand() * 0.25, pick(rand, GREENS));
       }
       // Concrete poles every ~33 m, wires strung between neighbours on the same side.
-      if (i % 11 === 0 && s.r > 34) {
+      if (furniture && i % 11 === 0 && s.r > 34) {
         const ox = s.x + nx * side * (s.half + 1.2);
         const oz = s.z + nz * side * (s.half + 1.2);
         b.pole.add(ox, 0, oz, yaw + Math.PI / 2, 1, undefined, (rand() - 0.5) * 0.05);
@@ -500,7 +508,7 @@ export function buildStreetLife(
   }
 
   // Big spreading trees, palms and one red-flowering gulmohar round the chowk corners.
-  let placed = 0;
+  let placed = furnitureFrom > 0 ? 7 : 0; // the survey kit models the corners
   for (let k = 0; k < 36 && placed < 7; k++) {
     const a = (k / 36) * Math.PI * 2 + 0.08;
     const r = 44 + (k % 3) * 6;
@@ -662,4 +670,284 @@ export function buildShopSigns(
   inst.receiveShadow = true;
   inst.computeBoundingSphere();
   return inst;
+}
+
+// --- Facade clutter: flex banners, hanging signs and AC units ---------------------------
+
+interface Front {
+  ax: number;
+  az: number;
+  dx: number; // unit vector along the wall, left → right seen from the street
+  dz: number;
+  nx: number; // outward normal
+  nz: number;
+  len: number;
+}
+
+/** The footprint edge that faces the nearest highway, or null. */
+function roadFront(b: BuildingRecord, grid: SampleGrid<Sample>): Front | null {
+  const r = b.polys[0]?.[0];
+  if (!r) return null;
+  const n = r.length / 2;
+  let cx = 0;
+  let cz = 0;
+  for (let i = 0; i < n; i++) {
+    cx += r[i * 2]! / n;
+    cz += r[i * 2 + 1]! / n;
+  }
+  let best: (Front & { d: number }) | null = null;
+  for (let i = 0; i < n; i++) {
+    const ax = r[i * 2]!;
+    const az = r[i * 2 + 1]!;
+    const bx = r[((i + 1) % n) * 2]!;
+    const bz = r[((i + 1) % n) * 2 + 1]!;
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 3) continue;
+    let nx = (bz - az) / len;
+    let nz = -(bx - ax) / len;
+    const mx = (ax + bx) / 2;
+    const mz = (az + bz) / 2;
+    if ((mx - cx) * nx + (mz - cz) * nz < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    for (const s of grid.near(mx, mz)) {
+      const d = Math.hypot(s.x - mx, s.z - mz);
+      const facing = ((s.x - mx) * nx + (s.z - mz) * nz) / d;
+      if (facing > 0.75 && d < 45 && (!best || d < best.d)) {
+        // Run left → right as seen from the road: right of the viewer is (-nz, nx)·(-1).
+        let dx = (bx - ax) / len;
+        let dz = (bz - az) / len;
+        let sx = ax;
+        let sz = az;
+        if (dx * nz - dz * nx < 0) {
+          dx = -dx;
+          dz = -dz;
+          sx = bx;
+          sz = bz;
+        }
+        best = { ax: sx, az: sz, dx, dz, nx, nz, len, d };
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * The layer of signage that covers every shopfront in the reference captures: vinyl flex
+ * banners on the upper floors (institutes, consultancies, collections, mobile shops),
+ * hanging vertical boards and AC units. Wording is generic trade wording of the kind seen
+ * in the captures, not the real tenants (those are on the survey kit's own boards).
+ * Three instanced meshes in all.
+ */
+export function buildFacadeClutter(
+  buildings: BuildingRecord[],
+  roads: RoadRecord[],
+  center: { x: number; z: number },
+  exclude: Set<string>,
+  radius = 175,
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'facade-clutter';
+  const samples = highwaySamples(roads, center.x, center.z);
+  const grid = new SampleGrid(samples, 45);
+  const banners: { m: THREE.Matrix4; cell: number }[] = [];
+  const acs = new Batch();
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const pos = new THREE.Vector3();
+  const scl = new THREE.Vector3();
+
+  for (const b of buildings) {
+    if (exclude.has(b.id) || b.a === 'plain' || b.a === 'shed' || b.h < 5.5) continue;
+    const r = b.polys[0]?.[0];
+    if (!r) continue;
+    if (Math.hypot(r[0]! - center.x, r[1]! - center.z) > radius) continue;
+    const f = roadFront(b, grid);
+    if (!f) continue;
+    const rand = mulberry32(b.seed ^ 0x9e3779b9);
+    const yaw = Math.atan2(f.nx, f.nz); // plane faces +z by default
+    q.setFromAxisAngle(up, yaw);
+    const floors = Math.max(1, Math.min(b.floors, Math.floor((b.h - 0.8) / 3)));
+    const at = (t: number, y: number, out: number) =>
+      pos.set(f.ax + f.dx * t + f.nx * out, y, f.az + f.dz * t + f.nz * out);
+
+    // Flex banners: most upper floors carry at least one, some two side by side.
+    for (let fl = 1; fl < floors; fl++) {
+      if (rand() > 0.62) continue;
+      const pieces = f.len > 9 && rand() < 0.45 ? 2 : 1;
+      for (let k = 0; k < pieces; k++) {
+        const w = Math.min(9, f.len / pieces) * (0.55 + rand() * 0.4);
+        const h = 0.8 + rand() * 0.9;
+        const slot = f.len / pieces;
+        const t = slot * k + slot / 2 + (rand() - 0.5) * (slot - w) * 0.8;
+        const y = fl * 3 + 0.3 + rand() * (2.6 - h) + h / 2;
+        m.compose(at(t, y, 0.42 + k * 0.01), q, scl.set(w, h, 1));
+        banners.push({ m: m.clone(), cell: Math.floor(rand() * BANNERS.length) });
+      }
+    }
+    // Hanging vertical board at one end of some shopfronts.
+    if (rand() < 0.35 && floors >= 2) {
+      const t = rand() < 0.5 ? 0.5 : f.len - 0.5;
+      const yaw2 = yaw + Math.PI / 2;
+      m.compose(
+        pos.set(f.ax + f.dx * t + f.nx * 0.75, 4.6, f.az + f.dz * t + f.nz * 0.75),
+        new THREE.Quaternion().setFromAxisAngle(up, yaw2),
+        scl.set(0.9, 2.6, 1),
+      );
+      banners.push({ m: m.clone(), cell: BANNERS.length + Math.floor(rand() * 4) });
+    }
+    // AC units on the upper floors.
+    for (let fl = 1; fl < floors; fl++) {
+      if (rand() > 0.4) continue;
+      const t = 0.8 + rand() * Math.max(0.1, f.len - 1.6);
+      acs.add(
+        f.ax + f.dx * t + f.nx * 0.28,
+        fl * 3 + 0.9 + rand() * 1.2,
+        f.az + f.dz * t + f.nz * 0.28,
+        Math.atan2(-f.dz, f.dx),
+      );
+    }
+  }
+
+  if (banners.length) {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const cells = new Float32Array(banners.map((b) => b.cell));
+    geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 1));
+    const inst = new THREE.InstancedMesh(geo, bannerMaterial(), banners.length);
+    inst.name = 'flex-banners';
+    banners.forEach((b, i) => inst.setMatrixAt(i, b.m));
+    inst.receiveShadow = true;
+    inst.castShadow = true;
+    inst.computeBoundingSphere();
+    group.add(inst);
+  }
+  const ac = acs.mesh(
+    K.merge([
+      [new THREE.BoxGeometry(0.85, 0.58, 0.3), '#E4E3DE'],
+      [
+        new THREE.CylinderGeometry(0.2, 0.2, 0.02, 14)
+          .rotateX(Math.PI / 2)
+          .translate(0.12, 0, 0.16),
+        '#8E918F',
+      ],
+      [new THREE.BoxGeometry(0.9, 0.04, 0.42).translate(0, -0.31, -0.05), '#6E6A62'],
+    ]),
+    new THREE.MeshLambertMaterial({ vertexColors: true }),
+    'ac-units',
+    false,
+  );
+  if (ac) group.add(ac);
+  return group;
+}
+
+/** Flex banner designs: [background, accent, main text, small text, font colour]. */
+const BANNERS: [string, string, string, string, string][] = [
+  ['#1F5FAE', '#F2C230', 'कोरियन भाषा इन्स्टिच्युट', 'EPS-TOPIK CLASSES', '#FFFFFF'],
+  ['#C8262B', '#FFFFFF', 'जापानी भाषा', 'Study in Japan · JLPT N5-N3', '#FFFFFF'],
+  ['#F4F1E8', '#1F5FAE', 'Work & Study', 'Australia · Canada · UK', '#1F3B72'],
+  ['#2B8A3E', '#F4D03F', 'शैक्षिक परामर्श केन्द्र', 'EDUCATION CONSULTANCY', '#FFFFFF'],
+  ['#F2B705', '#B3201F', 'मोबाइल सेन्टर', 'Repair · Recharge · Accessories', '#7A1414'],
+  ['#5B2C83', '#F2C230', 'फेन्सी कलेक्सन', 'Ladies · Gents · Kids', '#FFFFFF'],
+  ['#0E7C86', '#FFFFFF', 'डेन्टल क्लिनिक', 'Dental & Orthodontic Care', '#FFFFFF'],
+  ['#E8E5DC', '#C8262B', 'होटल एण्ड लज', 'Fooding · Lodging', '#B3201F'],
+  ['#D35400', '#FFFFFF', 'ट्राभल्स एण्ड टुर्स', 'Air · Bus · Tours', '#FFFFFF'],
+  ['#1B1B1E', '#E6B800', 'GYM & FITNESS', 'Cardio · Yoga · Zumba', '#E6B800'],
+  ['#F0EEE8', '#2B8A3E', 'कृषि सहकारी', 'Saving & Credit Co-operative', '#1E6B30'],
+  ['#2C3E50', '#E74C3C', 'COMPUTER INSTITUTE', 'Basic · Accounting · Graphics', '#FFFFFF'],
+];
+
+function bannerMaterial(): THREE.MeshStandardMaterial {
+  const cols = 4;
+  const n = BANNERS.length + 4; // 4 vertical boards after the banners
+  const rows = Math.ceil(n / cols);
+  const cw = 512;
+  const ch = 192;
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide });
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = cw * cols;
+    c.height = ch * rows;
+    const g = c.getContext('2d')!;
+    const font = (w: string, s: number) =>
+      `${w} ${s}px "FreeSans", "Liberation Sans", Arial, sans-serif`;
+    BANNERS.forEach(([bg, accent, main, small, ink], i) => {
+      const x = (i % cols) * cw;
+      const y = Math.floor(i / cols) * ch;
+      g.fillStyle = bg;
+      g.fillRect(x, y, cw, ch);
+      g.fillStyle = accent;
+      g.fillRect(x, y + ch - 34, cw, 34);
+      g.fillRect(x + 14, y + 18, 90, 110); // photo / logo panel
+      g.fillStyle = 'rgba(255,255,255,0.35)';
+      g.beginPath();
+      g.arc(x + 59, y + 60, 26, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = ink;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.font = font('bold', 46);
+      g.fillText(main, x + 120, y + 60, cw - 134);
+      g.font = font('bold', 24);
+      g.fillText(small, x + 120, y + 118, cw - 134);
+      g.fillStyle = bg;
+      g.font = font('bold', 20);
+      g.fillText('९८५२०XXXXX · ०२५-५८XXXX', x + 20, y + ch - 17, cw - 40);
+    });
+    // Vertical boards (rendered sideways in the cell; the quad is portrait).
+    for (let k = 0; k < 4; k++) {
+      const i = BANNERS.length + k;
+      const x = (i % cols) * cw;
+      const y = Math.floor(i / cols) * ch;
+      const [bg, accent, main] = BANNERS[(k * 5 + 2) % BANNERS.length]!;
+      g.fillStyle = bg;
+      g.fillRect(x, y, cw, ch);
+      g.fillStyle = accent;
+      g.fillRect(x, y, 20, ch);
+      g.fillRect(x + cw - 20, y, 20, ch);
+      g.save();
+      g.translate(x + cw / 2, y + ch / 2);
+      g.fillStyle = accent;
+      g.font = font('bold', 64);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(main.split(' ')[0]!, 0, 0, cw - 60);
+      g.restore();
+    }
+    // Weathering: sun-bleach, dust and creases.
+    g.fillStyle = 'rgba(230,220,200,0.14)';
+    g.fillRect(0, 0, c.width, c.height);
+    for (let k = 0; k < 900; k++) {
+      g.fillStyle = `rgba(40,35,30,${0.04 + Math.random() * 0.08})`;
+      g.fillRect(
+        Math.random() * c.width,
+        Math.random() * c.height,
+        1 + Math.random() * 30,
+        1 + Math.random() * 2,
+      );
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    mat.map = tex;
+  }
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aCell;')
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>
+        #ifdef USE_MAP
+        float bc = aCell;
+        vec2 cuv = uv;
+        if (bc >= ${BANNERS.length}.0) cuv = vec2(1.0 - uv.y, uv.x); // portrait board
+        vMapUv = (vec2(mod(bc, ${cols}.0), floor(bc / ${cols}.0)) + vec2(cuv.x, 1.0 - cuv.y)) /
+          vec2(${cols}.0, ${rows}.0);
+        vMapUv.y = 1.0 - vMapUv.y;
+        #endif`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'flex-banners';
+  return mat;
 }
