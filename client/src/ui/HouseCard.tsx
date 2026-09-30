@@ -35,6 +35,8 @@ export function HouseCard({
   const [first] = useState(start);
   const now = { ...first, ...fix };
   const set = (change: HouseFix) => onChange({ ...fix, ...change });
+  // A wall with a colour is painted, unless they say it is tiled.
+  const colour = (wall: string) => set({ wall, finish: now.finish === 'tile' ? 'tile' : 'paint' });
   const choice = <T extends string>(
     legend: Key,
     name: string,
@@ -78,7 +80,7 @@ export function HouseCard({
                   name="colour"
                   aria-label={c}
                   checked={now.wall.toUpperCase() === c}
-                  onChange={() => set({ wall: c })}
+                  onChange={() => colour(c)}
                 />
               </label>
             ))}
@@ -87,7 +89,7 @@ export function HouseCard({
                 type="color"
                 aria-label={t('house.colour.other')}
                 value={now.wall.toLowerCase()}
-                onChange={(e) => set({ wall: e.target.value })}
+                onChange={(e) => colour(e.target.value)}
               />
             </label>
           </div>

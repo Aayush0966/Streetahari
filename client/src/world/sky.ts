@@ -79,7 +79,7 @@ export function buildSky(
           vec3 cell = floor(d * 420.0);
           float s = h3(cell);
           float star = step(0.9965, s) * (0.4 + 0.6 * h3(cell + 7.0));
-          c += vec3(0.85, 0.9, 1.0) * star * night * smoothstep(0.02, 0.35, d.y) * 1.4;
+          c += vec3(0.85, 0.9, 1.0) * star * night * night * (1.0 - rain) * smoothstep(0.02, 0.35, d.y) * 1.4;
         }
         // Moon: a disc lit from the sun's side, so its phase is the real one tonight.
         float md = dot(d, moonDir);
@@ -111,6 +111,10 @@ export function buildSky(
           float shade = clamp((fbm(uv + warp * 0.55 + 3.7 + sun2) - body) * 5.0 + 0.45, 0.0, 1.0);
           vec3 bright = mix(vec3(1.0, 0.97, 0.92), vec3(1.0, 0.66, 0.42), low * up);
           vec3 dark = mix(vec3(0.62, 0.67, 0.74), vec3(0.55, 0.38, 0.42), low * up);
+          // Once the sun is down only the sky itself lights them.
+          float after = 1.0 - smoothstep(-0.11, 0.03, sunDir.y);
+          bright = mix(bright, horizon * 1.04, after);
+          dark = mix(dark, mix(mid, top, 0.4) * 0.72, after);
           vec3 cloud = mix(bright, dark, shade * 0.75);
           cloud += vec3(1.0, 0.8, 0.55) * pow(sd, 8.0) * (1.0 - cl * 0.7) * 0.5 * up;
           cloud = mix(cloud, mix(horizon, vec3(0.36, 0.39, 0.43), 0.45 + 0.3 * shade), rain);

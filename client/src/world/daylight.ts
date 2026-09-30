@@ -29,6 +29,8 @@ export interface Daylight {
   exposure: number;
   /** 0 day … 1 night. */
   night: number;
+  /** Street lamps and windows: people switch them on around sunset, long before it is dark. */
+  lamps: number;
 }
 
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
@@ -57,6 +59,7 @@ export function daylightAt(date: Date): Daylight {
   // Civil twilight stays bright enough to read the street; full night is moonlit blue.
   const dusk = smooth(-10, 2, alt);
   const night = 1 - smooth(-12, -1, alt);
+  const lamps = 1 - smooth(-6, 0.8, alt);
 
   let keyDir: THREE.Vector3, keyColour: THREE.Color, keyIntensity: number;
   if (alt > -1.5 || moon.altitude < 2) {
@@ -91,5 +94,6 @@ export function daylightAt(date: Date): Daylight {
     envIntensity: 0.25 + 0.65 * day,
     exposure: 1.05 + 0.55 * night,
     night,
+    lamps,
   };
 }

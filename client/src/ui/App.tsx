@@ -384,7 +384,10 @@ export function App() {
                 lang={lang === 'ne' ? 'en' : 'ne'}
                 onClick={() => setLang(lang === 'ne' ? 'en' : 'ne')}
               >
-                {t('lang.switch')}
+                <span className="lang-long">{t('lang.switch')}</span>
+                <span className="lang-short" aria-hidden="true">
+                  {lang === 'ne' ? 'EN' : 'ने'}
+                </span>
               </button>
               <MoreMenu
                 open={panel === 'more'}

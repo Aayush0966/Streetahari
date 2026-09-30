@@ -9,7 +9,7 @@ import type { Daylight } from './daylight';
  *
  * Heights are drawn about twice the angle the real peaks subtend, as the eye remembers
  * them on a clear winter morning. The whole horizon is a terrain shell that
- * rides with the camera (it is "at infinity"), lit by the same sun or moon as the town:
+ * rides with the camera, lit by the same sun or moon as the town:
  * pink alpenglow at dusk, silver under the moon, crisp peaks above blue valley haze.
  */
 
@@ -240,6 +240,8 @@ export class Mountains {
 
   constructor() {
     this.group.name = 'northern skyline';
+    // Beyond the edge of the land, so that from high up no field lies behind the hills.
+    this.group.scale.setScalar(3);
     const material = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: /* glsl */ `
@@ -317,7 +319,7 @@ export class Mountains {
     }
   }
 
-  /** Follow the camera (the skyline sits at infinity) and take the hour's light. */
+  /** Follow the camera and take the hour's light. */
   update(camera: THREE.Camera, light?: Daylight, veil = 0) {
     this.group.position.set(camera.position.x, 0, camera.position.z);
     this.group.visible =

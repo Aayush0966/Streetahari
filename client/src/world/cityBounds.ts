@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { insideRing } from '../kit/facadeAtlas';
 import type { AreaRecord, BuildingRecord, Phase0Data, RoadRecord } from './phase0';
 
 /**
@@ -51,6 +52,24 @@ export function keepBuilding(b: BuildingRecord) {
   if (d > 1 + FRINGE || b.floors > 3 || b.lm) return false;
   // Thinning houses: about half survive just past the edge, none at the fringe's end.
   return hash(b.id) < 0.55 * (1 - (d - 1) / FRINGE);
+}
+
+/**
+ * Landmarks the map draws as one building although it is a compound: the outline is a slab
+ * over the real buildings, which are mapped inside it. Returns outline id → those buildings.
+ */
+export function compounds(buildings: readonly BuildingRecord[]) {
+  const out = new Map<string, Set<string>>();
+  for (const b of buildings) {
+    const ring = b.polys[0]?.[0];
+    if (!b.lm || !ring || b.floors > 1) continue;
+    const inside = buildings.filter((o) => {
+      const r = o.polys[0]?.[0];
+      return o !== b && r && insideRing(...centroid(r), ring);
+    });
+    if (inside.length > 2) out.set(b.id, new Set(inside.map((o) => o.id)));
+  }
+  return out;
 }
 
 /** Keep the parts of a polyline with cityDistance <= limit (edge points interpolated). */
@@ -109,13 +128,21 @@ export function trimToCity(data: Phase0Data): TrimmedCity {
     const ring = a.polys[0]?.[0];
     return !!ring && cityDistance(...centroid(ring)) <= 1.15;
   };
+  const yards = compounds(data.buildings);
+  const within = new Set([...yards.values()].flatMap((ids) => [...ids]));
+  const known = new Set(data.buildings.filter((b) => yards.has(b.id)).map((b) => b.lm));
   return {
     data: {
       ...data,
-      buildings: data.buildings.filter(keepBuilding),
+      // A landmark compound is worth the few steps past the edge of town.
+      buildings: data.buildings.filter(
+        (b) => !yards.has(b.id) && (within.has(b.id) || keepBuilding(b)),
+      ),
       roads: clipRoads(data.roads, 1.12, 2.6),
       areas: data.areas.filter(keepArea),
-      landmarks: data.landmarks.filter((lm) => cityDistance(lm.x, lm.z) <= 1.04),
+      landmarks: data.landmarks.filter(
+        (lm) => cityDistance(lm.x, lm.z) <= 1.04 || known.has(lm.id),
+      ),
     },
     townRoads: clipRoads(data.roads, 1.0, 1.0),
   };

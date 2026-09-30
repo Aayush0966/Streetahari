@@ -74,6 +74,8 @@ export class Pins {
   render(camera: THREE.Camera, onFoot: boolean, collider: CollisionWorld) {
     if (!this.items.length || !this.on) return;
     camera.getWorldPosition(this.eye);
+    // From the air the pins stand clear of the place names below them.
+    this.renderer.domElement.toggleAttribute('data-air', !onFoot);
     for (const o of this.items) {
       const d = o.position.distanceTo(this.eye);
       o.visible = d < (onFoot ? RANGE.foot : RANGE.air);

@@ -16,7 +16,7 @@ const HALF = 8000;
 export function buildLand(): THREE.Mesh {
   const map = new THREE.TextureLoader().load('/textures/land.webp');
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
+  map.anisotropy = 16;
   const mat = new THREE.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
@@ -37,41 +37,57 @@ export function buildLand(): THREE.Mesh {
           vec2 i = floor(p), f = fract(p);
           f = f * f * (3.0 - 2.0 * f);
           return mix(mix(lHash(i), lHash(i + vec2(1, 0)), f.x), mix(lHash(i + vec2(0, 1)), lHash(i + vec2(1, 1)), f.x), f.y);
+        }
+        vec2 lUv(vec2 p) { return vec2(p.x, -p.y) / ${(HALF * 2).toFixed(1)} + 0.5; }
+        // Rows of plots lying along the roads here: centre of the plot at p (xy) and the
+        // distance to its edge (z), in metres.
+        vec3 lPlot(vec2 p, vec2 size, float turn) {
+          float c = cos(turn), s = sin(turn);
+          vec2 q = vec2(c * p.x + s * p.y, c * p.y - s * p.x);
+          float row = floor(q.y / size.y);
+          float shift = lHash(vec2(row, turn)) * size.x;
+          vec2 mid = vec2((floor((q.x + shift) / size.x) + 0.5) * size.x - shift, (row + 0.5) * size.y);
+          // Some plots are split across or along, so the rows never read as brickwork.
+          float cut = lHash(floor(mid) + 0.5);
+          vec2 half2 = size * (cut < 0.35 ? vec2(0.25, 0.5) : cut < 0.6 ? vec2(0.5, 0.25) : vec2(0.5));
+          mid += (0.5 * size - half2) * mix(vec2(-1.0), vec2(1.0), step(mid, q));
+          vec2 e = half2 - abs(q - mid);
+          return vec3(c * mid.x - s * mid.y, s * mid.x + c * mid.y, min(e.x, e.y));
         }`,
       )
       .replace(
         '#include <map_fragment>',
         /* glsl */ `#include <map_fragment>
-        // One satellite pixel is 10 m: read it softened, so it gives the lie of the land
-        // (forest, rivers, fields, built-up ground), and add what fields and scrub look
-        // like closer than that. Nothing the picture shows is moved.
-        vec3 soft = texture2D(map, vMapUv, 2.6).rgb;
-        vec3 sharp = diffuseColor.rgb;
-        float lum = dot(soft, vec3(0.3, 0.55, 0.15));
-        float detail = dot(sharp, vec3(0.3, 0.55, 0.15)) / max(lum, 0.02);
-        // Roofs average out to a chalky lilac from space: read it as earth and gardens.
-        float green = smoothstep(-0.02, 0.05, soft.g - max(soft.r, soft.b));
-        float built = (1.0 - green) * smoothstep(0.0, 0.03, soft.b - soft.g * 0.86);
-        vec3 land = mix(soft, lum * mix(vec3(1.02, 1.03, 0.72), vec3(1.14, 1.04, 0.8), lNoise(vLand * 0.012)), 0.35 + 0.55 * built);
-        land *= mix(1.0, clamp(detail, 0.72, 1.3), 0.55);
+        // One satellite pixel is 10 m, a smear when seen from close by. So the land is laid
+        // out in plots, each in the one colour the satellite saw at its middle: small ones
+        // where the ground is built up, fields elsewhere. The plot lines are drawn in; the
+        // colours, and so the forest, rivers, fields and town, are where they really are.
         float px = length(fwidth(vLand));
+        vec3 wide = textureLod(map, lUv(vLand), 3.0).rgb;
+        float chalk = (1.0 - smoothstep(-0.02, 0.05, wide.g - max(wide.r, wide.b))) * smoothstep(0.0, 0.03, wide.b - wide.g * 0.86);
+        float town = step(0.3, chalk + (lNoise(vLand * 0.021) - 0.5) * 0.3);
+        float turn = 0.24 + 0.5 * (lHash(floor(vLand / 370.0)) - 0.5) * (1.0 - town);
+        vec3 plot = lPlot(vLand, mix(vec2(44.0, 22.0), vec2(19.0, 15.0), town), turn);
+        vec3 seen = textureLod(map, lUv(plot.xy), 0.0).rgb;
+        float crisp = 1.0 - smoothstep(4.0, 13.0, px);
+        vec3 land = mix(diffuseColor.rgb, mix(wide, seen, 0.62), crisp);
+        // Roofs and yards average out to a chalky lilac from space: read it as earth, tin,
+        // concrete and gardens. Only a roof with a clear colour of its own keeps it.
+        float lum = dot(land, vec3(0.3, 0.55, 0.15));
+        float bare = smoothstep(-0.03, 0.02, max(land.r, land.b * 1.05) - land.g);
+        float tint = max(land.r, land.b) - land.g;
+        vec3 plain = lum * mix(vec3(0.86, 1.0, 0.62), vec3(1.14, 1.0, 0.76), lHash(floor(plot.xy)));
+        land = mix(land, plain, bare * (1.0 - 0.7 * town * smoothstep(0.03, 0.12, tint)));
+        land *= vec3(0.92, 0.92, 0.8) * mix(1.0, 0.9 + 0.2 * lHash(floor(plot.xy) + 7.0), crisp);
+        float edge = (1.0 - smoothstep(0.3, 0.3 + max(0.9, px), plot.z)) * (1.0 - smoothstep(1.0, 5.0, px));
+        land = mix(land, mix(vec3(0.055, 0.075, 0.03), wide * 0.62, 0.45 + 0.35 * town), edge * 0.6);
         float near = 1.0 - smoothstep(1.5, 9.0, px);
-        vec2 p = vLand * mat2(0.97, 0.24, -0.24, 0.97) + (lNoise(vLand * 0.008) - 0.5) * 60.0;
-        vec2 plot = p / vec2(46.0, 21.0);
-        plot.x += 0.5 * mod(floor(plot.y), 2.0) + 0.3 * lHash(vec2(floor(plot.y), 3.0));
-        vec2 q = abs(fract(plot) - 0.5);
-        float bund = smoothstep(0.44, 0.49, max(q.x, q.y));
-        float tone = lHash(floor(plot));
-        float open = 1.0 - built * 0.75;
-        float farther = 1.0 - smoothstep(6.0, 30.0, px);
-        land *= mix(vec3(1.0), mix(vec3(0.84, 0.9, 0.8), vec3(1.16, 1.1, 1.02), tone), open * farther);
-        land = mix(land, land * vec3(0.66, 0.78, 0.55), bund * open * near * 0.7);
         float fine = 1.0 - smoothstep(0.05, 1.2, px);
-        land *= 1.0 + (lNoise(vLand * 0.35) - 0.5) * 0.3 * near + (lNoise(vLand * 3.0) - 0.5) * 0.3 * fine;
+        land *= 1.0 + (lNoise(vLand * 0.35) - 0.5) * 0.34 * near + (lNoise(vLand * 3.0) - 0.5) * 0.34 * fine;
         diffuseColor.rgb = land * (1.0 - 0.28 * uWet);`,
       );
   };
-  mat.customProgramCacheKey = () => 'land-v1';
+  mat.customProgramCacheKey = () => 'land-v4';
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2, 96, 96).rotateX(-Math.PI / 2),
     mat,

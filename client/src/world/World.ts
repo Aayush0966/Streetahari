@@ -23,7 +23,12 @@ import { Mountains } from './mountains';
 import { buildSwifts } from './swifts';
 import { NightLights } from './nightLights';
 import { buildAreas, WATER_LEVEL } from './areas';
-import { cityDistance as cityDistanceAt, townGroundColour, trimToCity } from './cityBounds';
+import {
+  cityDistance as cityDistanceAt,
+  compounds,
+  townGroundColour,
+  trimToCity,
+} from './cityBounds';
 import { AIR } from './atmosphere';
 import { castTown } from './cast';
 import { CollisionWorld } from './collision';
@@ -335,7 +340,7 @@ export class World {
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 21000);
     this.camera.position.copy(HOME_FROM);
 
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
@@ -742,9 +747,13 @@ export class World {
             ]
           : []),
       ] as [number, number][];
-      const from = street ?? { x, z };
+      // Far from any street, any open side will do.
+      if (!street)
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) views.push([Math.cos(a), Math.sin(a)]);
+      const [ox, oz] = street ? [street.x, street.z] : this.collider.freeSpot(x, z);
+      const from = { x: ox, z: oz };
       const best = views
-        .map(([dx, dz]) => ({ dx, dz, d: this.sight(from.x, from.z, dx, dz) }))
+        .map(([dx, dz]) => ({ dx, dz, d: this.sight(ox, oz, dx, dz) }))
         .sort((a, b) => b.d - a.d)[0]!;
       if (best.d > room) {
         ({ x, z } = from);
@@ -946,9 +955,9 @@ export class World {
     if (dir.y > -0.01 && p.y > 60) return null;
     for (let t = 0; t < range; t += step) {
       p.addScaledVector(dir, step);
-      if (p.y <= 0.05) return { x: p.x, z: p.z, wall: false };
-      if (p.y < 45 && this.collider.insideSolid(p.x, p.z, p.y))
-        return { x: p.x, z: p.z, wall: true };
+      if (p.y <= 0.05) return { x: p.x, y: 0, z: p.z, wall: false };
+      if (p.y < 45 && this.collider.insideSolid(p.x, p.z, p.y - 0.4))
+        return { x: p.x, y: p.y, z: p.z, wall: true };
     }
     return null;
   }
@@ -985,7 +994,7 @@ export class World {
       const hit = this.pickGround(down.x, down.y);
       if (!hit) this.clearPick();
       else if (double) this.landAt(hit.x, hit.z);
-      else this.pick(hit.x, hit.z);
+      else this.pick(hit.x, hit.z, hit.y);
     } else if (this.mode === 'walk') {
       if (double) this.hopTo(down.x, down.y);
       // A second click may follow: then it is "go there", not "hold the mouse".
@@ -994,9 +1003,9 @@ export class World {
     }
   };
 
-  /** Mark a spot on the ground and offer to go there. */
-  private pick(x: number, z: number) {
-    this.pin.show(x, z);
+  /** Mark a spot on the ground, a wall or a roof, and offer to go there. */
+  private pick(x: number, z: number, y = 0) {
+    this.pin.show(x, z, y);
     const building = this.houses?.at(x, z)?.id ?? null;
     this.houses?.highlight(building);
     this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45), building });
@@ -1466,7 +1475,8 @@ export class World {
       ];
       for (const o of country) this.landscape.add(o);
       this.scene.add(...country, this.houses.group, buildTrees(trees, 'near'));
-      const mapped = result.data.buildings;
+      const slabs = compounds(result.data.buildings);
+      const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
       this.makeGrowth = () => new Growth(mapped, extras);
       if (await progress(0.92)) return;
       this.disposeObject(this.placeholder);
@@ -1706,7 +1716,7 @@ export class World {
       const { focus, aperture } = this.fx.lens;
       aperture.value = this.film?.shot.aperture ?? 0;
       focus.value = eye.distanceTo(this.orbit.target);
-      this.fx.update(NIGHT.value, this.mode === 'orbit' && !low, this.film ? 1 : 0);
+      this.fx.update(this.daylight?.night ?? 0, this.mode === 'orbit' && !low, this.film ? 1 : 0);
     }
     this.draw();
     if (!this.film) {
@@ -1924,9 +1934,9 @@ export class World {
     this.sun.castShadow = L.keyIntensity > 0.03;
     this.renderer.toneMappingExposure = L.exposure;
     this.scene.environmentIntensity = L.envIntensity;
-    NIGHT.value = L.night;
-    for (const g of this.glowing) g.mat.emissiveIntensity = g.base * (1 + 0.9 * L.night);
-    this.nightLights?.update(L.night);
+    NIGHT.value = L.lamps;
+    for (const g of this.glowing) g.mat.emissiveIntensity = g.base * (1 + 0.9 * L.lamps);
+    this.nightLights?.update(L.lamps);
     this.mountains.update(this.camera, L, veil);
     if (this.keyDir.angleTo(L.keyDir) > SHADOW_TURN) {
       this.keyDir.copy(L.keyDir);

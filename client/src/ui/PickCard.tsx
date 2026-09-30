@@ -40,24 +40,14 @@ export function PickCard({
         >
           {t('pick.fly')}
         </button>
-        <button
-          type="button"
-          className="tool round"
-          aria-label={t('photo.add')}
-          title={t('photo.add')}
-          onClick={onPhoto}
-        >
+        <button type="button" className="action quiet" onClick={onPhoto}>
           <Icon name="photo" />
+          {t('photo.short')}
         </button>
         {spot.building && (
-          <button
-            type="button"
-            className="tool round"
-            aria-label={t('house.button')}
-            title={t('house.button')}
-            onClick={onHouse}
-          >
+          <button type="button" className="action quiet" onClick={onHouse}>
             <Icon name="brush" />
+            {t('house.short')}
           </button>
         )}
         <button

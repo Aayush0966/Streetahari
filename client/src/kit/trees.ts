@@ -109,6 +109,41 @@ export function crownGeometry(cards: number, size: number) {
   return g;
 }
 
+/**
+ * Crown of a mast tree (false ashoka): a narrow column of drooping leaf cards, radius 1 at
+ * its widest and one unit tall, centred. `slim` is width over height as it will be drawn,
+ * so the leaves keep their shape when the column is stretched.
+ */
+export function columnGeometry(cards: number, slim: number) {
+  const g = crownGeometry(cards, 1.15);
+  const pos = g.getAttribute('position');
+  const nrm = g.getAttribute('normal');
+  const col = g.getAttribute('color');
+  const rand = mulberry32(77);
+  const v = new THREE.Vector3();
+  const mid = new THREE.Vector3();
+  for (let k = 0; k < cards; k++) {
+    mid.set(0, 0, 0);
+    for (let i = 0; i < 6; i++) mid.add(v.fromBufferAttribute(pos, k * 6 + i));
+    mid.divideScalar(6);
+    const t = (k + 0.5) / cards; // from the tip down
+    const wide = Math.min(1, 0.16 + t * 2.1) * (t > 0.86 ? 1 - (t - 0.86) * 3 : 1);
+    const a = k * 2.399963 + rand() * 0.5;
+    const reach = wide * (0.5 + 0.22 * rand());
+    const [cx, cy, cz] = [Math.cos(a) * reach, 0.5 - t * 0.97, Math.sin(a) * reach];
+    const size = 0.5 + 0.5 * wide;
+    for (let i = 0; i < 6; i++) {
+      const n = k * 6 + i;
+      v.fromBufferAttribute(pos, n).sub(mid).multiplyScalar(size);
+      pos.setXYZ(n, cx + v.x, cy + v.y * slim * 1.7, cz + v.z);
+      nrm.setXYZ(n, Math.cos(a) * 0.9, 0.35, Math.sin(a) * 0.9);
+      const shade = 0.62 + 0.42 * (1 - t) + 0.22 * Math.hypot(v.x, v.z);
+      col.setXYZ(n, shade, shade, shade);
+    }
+  }
+  return g;
+}
+
 /** Unit trunk: 1 m tall, 1 m across at the foot, forking into the crown. */
 function trunkGeometry() {
   const parts: THREE.BufferGeometry[] = [

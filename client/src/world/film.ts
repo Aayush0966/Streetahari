@@ -69,7 +69,7 @@ export function shots({ market }: Stage): Shot[] {
     m && {
       id: 'market',
       seconds: 8,
-      path: [row(6.5, 3.4, 1.15), row(2, 3.1, 1.2), row(-3, 3.3, 1.35)],
+      path: [row(6.5, 4.1, 1.2), row(2, 3.6, 1.25), row(-3, 3.6, 1.35)],
       look: [row(0.5, 0.2, 0.55), row(-3, 0.1, 0.6), row(-9, 0.1, 0.8)],
       hours: [7.1, 7.2],
       fov: 38,
@@ -96,7 +96,7 @@ export function shots({ market }: Stage): Shot[] {
     {
       id: 'tower',
       seconds: 9,
-      path: [[112, 4, 34], [124, 24, 44], [128, 52, 52]],
+      path: [[116, 15, 42], [126, 32, 48], [130, 56, 56]],
       look: [[70, 13, -14], [68, 20, -16], [40, 16, -30]],
       hours: [16.7, 16.9],
       fov: 46,
@@ -116,7 +116,7 @@ export function shots({ market }: Stage): Shot[] {
       seconds: 10,
       path: [[7, 1.15, 92], [6.4, 1.2, 80], [5.6, 1.4, 66]],
       look: [[1, 3.2, 20], [0, 3.4, 8], [-2, 3.8, -8]],
-      hours: [18.1, 18.2],
+      hours: [17.05, 17.2],
       weather: 'rain',
       fov: 44,
     },
@@ -135,7 +135,7 @@ export function shots({ market }: Stage): Shot[] {
       seconds: 11,
       path: [[60, 60, 150], [180, 140, 330], [420, 260, 640]],
       look: [[0, 6, 0], [0, 4, 0], [0, 0, -40]],
-      hours: [17.5, 17.95],
+      hours: [17.45, 17.75],
       fov: 44,
     },
   ]; // prettier-ignore

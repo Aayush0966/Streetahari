@@ -164,11 +164,6 @@ ul {
   color: var(--turmeric);
 }
 
-.tool.round {
-  border-radius: 50%;
-  background: var(--lift);
-}
-
 .action {
   display: inline-flex;
   align-items: center;
@@ -267,8 +262,17 @@ legend {
 }
 
 .choices.even label {
-  flex: 1;
+  flex: 1 1 auto;
   text-align: center;
+}
+
+.choices.even span {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.lang-short {
+  display: none;
 }
 
 .choices input {
@@ -562,11 +566,11 @@ legend {
 
 .sky-now {
   position: absolute;
-  inset: 46% 0 auto;
+  inset: 76% 0 auto;
   display: grid;
   justify-items: center;
   font-family: var(--font-title);
-  font-size: 1.9rem;
+  font-size: 1.6rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -1182,6 +1186,10 @@ legend {
 .years-ticks [aria-pressed='true'] {
   color: var(--cream);
   font-weight: 600;
+}
+
+.app[data-film='true'] .fps {
+  display: none;
 }
 
 /* The film: two bars, a title, and controls that leave when nobody needs them */
@@ -1842,6 +1850,24 @@ p.splash-text {
   object-fit: cover;
 }
 
+.pin-layer[data-air] .pin {
+  --size: 32px;
+  margin-top: -44px;
+}
+
+.app[data-years='true'] .pin-layer {
+  display: none;
+}
+
+.pin-layer[data-air] .pin-photo {
+  --size: 44px;
+}
+
+.pin-layer[data-air] .pin::after {
+  width: 1.5px;
+  height: 46px;
+}
+
 .pin:hover,
 .pin:focus-visible {
   z-index: 100000 !important;
@@ -1927,6 +1953,16 @@ p.splash-text {
   .tools .tool {
     min-width: 40px;
     padding: 0 8px;
+  }
+
+  /* The place name matters more here than the hour, which the dial shows. */
+  .sky-time,
+  .lang-long {
+    display: none;
+  }
+
+  .lang-short {
+    display: inline;
   }
 
   .app[data-mode='walk'] .compass,
