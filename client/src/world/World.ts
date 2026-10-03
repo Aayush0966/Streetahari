@@ -286,10 +286,10 @@ export class World {
     this.envMap = pmrem.fromScene(skyScene, 0.02).texture;
     pmrem.dispose();
     this.scene.environment = this.envMap;
-    this.scene.environmentIntensity = 0.55;
+    this.scene.environmentIntensity = 0.9; // shaded walls stay bright in the captures
 
     // Warm bounce from the dusty ground, cool fill from the sky.
-    this.scene.add(new THREE.HemisphereLight('#C9D9EC', '#A48D66', 1.15));
+    this.scene.add(new THREE.HemisphereLight('#C9D9EC', '#A48D66', 1.5));
 
     const sun = new THREE.DirectionalLight('#FFC88E', 3.4);
     sun.castShadow = true;
