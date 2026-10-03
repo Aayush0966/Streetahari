@@ -2230,10 +2230,10 @@
       "archetype_hint": "glazed_commercial",
       "appearance": {
         "palette": [
-          "terracotta",
-          "red",
           "blue",
-          "cream"
+          "red",
+          "cream",
+          "terracotta"
         ],
         "visible_storeys": 5,
         "ground_floor_bays_visible_left_to_right": [
@@ -2246,7 +2246,9 @@
         ],
         "features": [
           "blue glazing",
-          "vertical pilasters",
+          "reflective blue glazing",
+          "red horizontal bands",
+          "red slab bands",
           "top-floor sign",
           "horizontal canopy",
           "flat parapet rail"
@@ -2288,6 +2290,7 @@
           "parapet": 0.25
         }
       },
+      "review_note": "Dec 3 pass (west_right_03/04): a blue glass curtain wall crossed by red horizontal bands, cream return; mostly glass, not a terracotta tower.",
       "model_hint": "chowkKit"
     },
     {
@@ -2753,7 +2756,7 @@
       "appearance": {
         "palette": [
           "pale green",
-          "teal",
+          "pale green",
           "yellow",
           "blue",
           "cream"
@@ -2782,6 +2785,7 @@
         "interior": null,
         "rear_elevation": null
       },
+      "review_note": "Dec 3 pass (north_left_02-04): the spandrels between the white-framed windows are the same pale mint as the walls (second palette colour drives them), not dark teal.",
       "model_hint": "chowkKit"
     },
     {
@@ -3071,9 +3075,9 @@
       "archetype_hint": "shutter_shop",
       "appearance": {
         "palette": [
+          "pale green",
           "green",
-          "cream",
-          "brown"
+          "cream"
         ],
         "visible_storeys": 3,
         "ground_floor_bays_visible_left_to_right": [
@@ -3081,12 +3085,16 @@
           "shutter"
         ],
         "bay_sequence_complete": false,
-        "sign_text_visible": [],
+        "sign_text_visible": [
+          "स्वनिल ब्युटिपार्लर एण्ड ट्रेनिङ सेन्टर"
+        ],
         "features": [
           "green shop fascia",
+          "green fascia",
+          "white-framed",
+          "pink upper glazing",
           "glazed upper strip",
-          "projecting roof canopy",
-          "pitched roof crown"
+          "projecting roof canopy"
         ],
         "interior": null,
         "rear_elevation": null,
@@ -3100,6 +3108,7 @@
           "parapet": 0.41
         }
       },
+      "review_note": "Dec 3 pass (north_right_03/04): pale walls with green bands and fascia, big green Swanil banner, white-framed pinkish top-floor windows, overhanging roof; no pitched crown.",
       "model_hint": "chowkKit"
     },
     {
@@ -3121,11 +3130,11 @@
       "archetype_hint": "glazed_commercial",
       "appearance": {
         "palette": [
+          "light blue",
           "cream",
-          "blue",
-          "dark grey"
+          "blue"
         ],
-        "visible_storeys": 3,
+        "visible_storeys": 4,
         "ground_floor_bays_visible_left_to_right": [
           "entry",
           "shutter"
@@ -3136,9 +3145,10 @@
         ],
         "features": [
           "narrow arched glazed central bay",
+          "white triangular trim",
+          "round logo",
           "projecting roof canopy",
-          "projecting overhang canopy",
-          "dark fascia"
+          "projecting overhang canopy"
         ],
         "interior": null,
         "rear_elevation": null,
@@ -3153,6 +3163,7 @@
           "parapet": 0.28
         }
       },
+      "review_note": "Dec 3 pass (north_right_04): pale blue-grey walls, white pediment with a round window over a tall arched blue-glass bay, dark overhanging roof; not cream with a dark fascia.",
       "model_hint": "chowkKit"
     },
     {
@@ -3174,9 +3185,9 @@
       "archetype_hint": "shutter_shop",
       "appearance": {
         "palette": [
+          "cream",
           "grey",
-          "blue",
-          "cream"
+          "blue"
         ],
         "visible_storeys": 3,
         "ground_floor_bays_visible_left_to_right": [
@@ -3189,9 +3200,9 @@
         ],
         "features": [
           "stacked fascia",
-          "setback top",
-          "horizontal canopy",
-          "dense staggered"
+          "dense staggered",
+          "white-framed",
+          "horizontal canopy"
         ],
         "interior": null,
         "rear_elevation": null,
@@ -3210,6 +3221,7 @@
           "parapet": 0.27
         }
       },
+      "review_note": "Dec 3 pass (north_right_04): cream walls densely covered with boards, AC units, black MOBILE STATION board; not a grey glass block.",
       "model_hint": "chowkKit"
     },
     {
@@ -3479,6 +3491,8 @@
         "features": [
           "wide pale balcony band",
           "stacked white-framed",
+          "white balustrade",
+          "turquoise slab edges",
           "horizontal balcony rails",
           "horizontal canopy"
         ],
@@ -3496,6 +3510,7 @@
           "parapet": 0.36
         }
       },
+      "review_note": "Dec 3 pass (east_right_03): balcony rails are white balusters over turquoise slab edges.",
       "model_hint": "chowkKit"
     },
     {
@@ -3532,6 +3547,9 @@
         ],
         "features": [
           "stacked narrow",
+          "balconies",
+          "white balustrade",
+          "blue slab edges",
           "flat parapet rail",
           "pale ground piers",
           "horizontal canopy"
@@ -3548,6 +3566,7 @@
           "parapet": 0.43
         }
       },
+      "review_note": "Dec 3 pass (east_right_03/04): grey concrete with white baluster balconies and blue slab edges.",
       "model_hint": "chowkKit"
     },
     {
@@ -3675,8 +3694,8 @@
       "archetype_hint": "balcony_block",
       "appearance": {
         "palette": [
-          "cream",
-          "yellow",
+          "off white",
+          "turquoise",
           "grey"
         ],
         "visible_storeys": 4,
@@ -3688,9 +3707,12 @@
         "bay_sequence_complete": false,
         "sign_text_visible": [],
         "features": [
+          "balconies",
           "wide pale balcony band",
+          "white balustrade",
+          "turquoise slab edges",
           "horizontal balcony rails",
-          "dark fascia"
+          "horizontal canopy"
         ],
         "interior": null,
         "rear_elevation": null,
@@ -3710,6 +3732,7 @@
           "parapet": 0.29
         }
       },
+      "review_note": "Dec 3 pass (east_right_03/04): weathered off-white block with continuous balconies, white balusters and turquoise slab edges, shutters below; not cream with a dark fascia.",
       "model_hint": "chowkKit"
     },
     {
@@ -3905,10 +3928,10 @@
       "archetype_hint": "balcony_block",
       "appearance": {
         "palette": [
-          "peach",
-          "cream",
           "grey",
-          "orange"
+          "orange",
+          "cream",
+          "blue"
         ],
         "visible_storeys": 4,
         "ground_floor_bays_visible_left_to_right": [
@@ -3919,17 +3942,20 @@
         "bay_sequence_complete": false,
         "sign_text_visible": [
           "Center Point",
-          "लक्ष्मी सनराइज बैंक"
+          "लक्ष्मी सनराइज बैंक",
+          "Lumbini Bikas Bank Ltd."
         ],
         "features": [
-          "wide pale balcony band",
           "horizontal balcony rails",
           "orange awning",
-          "upper floor sign"
+          "orange balcony band",
+          "upper floor sign",
+          "dark fascia"
         ],
         "interior": null,
         "rear_elevation": null
       },
+      "review_note": "Dec 3 pass (south_left_02-04): weathered grey walls with an orange-brown top balcony band, blue Lumbini Bikas Bank board with a yellow end panel, dark Center Point fascia; not a peach block.",
       "model_hint": "chowkKit"
     },
     {
@@ -4752,8 +4778,8 @@
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
-          "tan",
-          "grey"
+          "grey",
+          "tan"
         ],
         "visible_storeys": 4,
         "ground_floor_bays_visible_left_to_right": [
@@ -4762,7 +4788,11 @@
         ],
         "bay_sequence_complete": true,
         "sign_text_visible": [],
-        "features": [],
+        "features": [
+          "exposed horizontal slabs",
+          "glazed upper strip",
+          "horizontal canopy"
+        ],
         "section": {
           "ground": 3.25,
           "recess": 0.58,
@@ -4776,6 +4806,7 @@
         "interior": null,
         "rear_elevation": null
       },
+      "review_note": "Dec 3 pass (west_left_03): unfinished bare-concrete frame with open floors and bamboo props, shops below; not a finished tan block.",
       "model_hint": "chowkKit"
     },
     {
