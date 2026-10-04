@@ -2322,9 +2322,17 @@
           "dark_shutter"
         ],
         "bay_sequence_complete": true,
-        "sign_text_visible": [],
+        "sign_text_visible": [
+          "Work & Study",
+          "JAPAN JLPT",
+          "कोरियन",
+          "हाना कोरियन"
+        ],
         "features": [
           "white-framed",
+          "dense staggered",
+          "stacked fascia",
+          "upper floor sign",
           "horizontal canopy"
         ],
         "interior": null,
@@ -2340,6 +2348,7 @@
           "parapet": 0.43
         }
       },
+      "review_note": "Dec 3 pass (west_right_03/04): the front between MetLife and the outer blocks is packed with language-institute boards (Work & Study, JAPAN JLPT, Korean institutes) over pale walls and blue glass.",
       "model_hint": "chowkKit"
     },
     {
