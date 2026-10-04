@@ -1,0 +1,13 @@
+name,status,filename,requested_lat,requested_lon,actual_lat,actual_lon,snap_m,heading,pitch,pano_id,requested_url,resolved_url
+front_near_01,TimeoutException,,26.662877629007596,87.2749087166163,,,,53,26,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628776,87.2749087&heading=53&pitch=26&fov=90",
+front_near_02,TimeoutException,,26.66288212561266,87.27496406496071,,,,47,29,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628821,87.2749641&heading=47&pitch=29&fov=90",
+front_near_03,TimeoutException,,26.662886622217723,87.27501941330513,,,,38,33,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628866,87.2750194&heading=38&pitch=33&fov=90",
+front_near_04,TimeoutException,,26.662880626744307,87.27507308442698,,,,25,36,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628806,87.2750731&heading=25&pitch=36&fov=90",
+front_near_05,TimeoutException,,26.66287463127089,87.27512675554884,,,,10,37,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628746,87.2751268&heading=10&pitch=37&fov=90",
+front_near_06,TimeoutException,,26.662868635797473,87.27518042667069,,,,354,37,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628686,87.2751804&heading=354&pitch=37&fov=90",
+front_near_07,TimeoutException,,26.662859642587346,87.27523409779255,,,,341,34,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628596,87.2752341&heading=341&pitch=34&fov=90",
+front_near_08,TimeoutException,,26.66285064937722,87.27528776891441,,,,330,31,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628506,87.2752878&heading=330&pitch=31&fov=90",
+front_near_09,TimeoutException,,26.662841656167092,87.27534144003626,,,,322,27,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628417,87.2753414&heading=322&pitch=27&fov=90",
+front_near_10,TimeoutException,,26.662830414654433,87.27539678838068,,,,316,24,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628304,87.2753968&heading=316&pitch=24&fov=90",
+front_near_11,TimeoutException,,26.662819173141777,87.2754521367251,,,,311,21,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628192,87.2754521&heading=311&pitch=21&fov=90",
+front_near_12,TimeoutException,,26.662807931629118,87.2755074850695,,,,308,19,,"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=26.6628079,87.2755075&heading=308&pitch=19&fov=90",
