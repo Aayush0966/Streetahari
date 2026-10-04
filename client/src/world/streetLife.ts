@@ -746,6 +746,8 @@ export function buildFacadeClutter(
   center: { x: number; z: number },
   exclude: Set<string>,
   radius = 175,
+  /** Lots modelled by the survey kit: their own surveyed signs stand, so no banners. */
+  surveyed: Set<string> = new Set(),
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = 'facade-clutter';
@@ -774,7 +776,7 @@ export function buildFacadeClutter(
       pos.set(f.ax + f.dx * t + f.nx * out, y, f.az + f.dz * t + f.nz * out);
 
     // Flex banners: most upper floors carry at least one, some two side by side.
-    for (let fl = 1; fl < floors; fl++) {
+    for (let fl = surveyed.has(b.id) ? floors : 1; fl < floors; fl++) {
       if (rand() > 0.62) continue;
       const pieces = f.len > 9 && rand() < 0.45 ? 2 : 1;
       for (let k = 0; k < pieces; k++) {
@@ -788,7 +790,7 @@ export function buildFacadeClutter(
       }
     }
     // Hanging vertical board at one end of some shopfronts.
-    if (rand() < 0.35 && floors >= 2) {
+    if (!surveyed.has(b.id) && rand() < 0.35 && floors >= 2) {
       const t = rand() < 0.5 ? 0.5 : f.len - 0.5;
       const yaw2 = yaw + Math.PI / 2;
       m.compose(

@@ -4081,10 +4081,10 @@
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
-          "dark grey",
           "grey",
           "dark grey",
-          "cream"
+          "cream",
+          "yellow"
         ],
         "visible_storeys": 3,
         "ground_floor_bays_visible_left_to_right": [
@@ -4094,26 +4094,28 @@
         ],
         "bay_sequence_complete": false,
         "sign_text_visible": [
+          "RCT Market",
           "PLANET FITNESS & SPA"
         ],
         "features": [
-          "glazed upper strip",
           "exposed horizontal slabs",
-          "brick-toned rooftop screens",
+          "glazed upper strip",
+          "top-floor sign",
           "horizontal canopy"
         ],
         "interior": null,
         "rear_elevation": null,
         "section": {
-          "ground": 3.25,
-          "recess": 1.55,
+          "ground": 3.3,
+          "recess": 1.2,
           "floors": [
-            { "height": 3.05, "kind": "frame", "inset": 1.7, "bays": 3, "trim": "#9c8b71" },
-            { "height": 2.9, "kind": "curtain", "inset": 0.18, "bays": 3, "trim": "#a7a194", "tint": "dark" }
+            { "height": 3.05, "kind": "frame", "inset": 1.4, "bays": 4, "trim": "#9c8b71" },
+            { "height": 3.6, "kind": "curtain", "inset": 3.4, "bays": 4, "trim": "#b8b6ad", "tint": "pale" }
           ],
-          "parapet": 0.34
+          "parapet": 0.7
         }
       },
+      "review_note": "Dec 3 pass, owner's local knowledge + south_right_01/03: this is RCT Market, a big two-level market building right at the road (shops below, an open concrete floor above), with Planet Fitness & Spa as a glazed hall on top set well back from the road front. Oasis Fitness is a separate building on the south slice.",
       "model_hint": "chowkKit"
     },
     {
@@ -4136,15 +4138,16 @@
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
-          "orange",
-          "terracotta",
-          "grey",
-          "cream"
+          "cream",
+          "blue",
+          "teal",
+          "orange"
         ],
-        "visible_storeys": 3,
+        "visible_storeys": 4,
         "ground_floor_bays_visible_left_to_right": [
-          "dark_shutter",
-          "dark_shutter"
+          "blue_shutter",
+          "entry",
+          "blue_shutter"
         ],
         "bay_sequence_complete": false,
         "sign_text_visible": [
@@ -4154,9 +4157,10 @@
         ],
         "features": [
           "glazed upper strip",
-          "red rooftop board",
-          "exposed horizontal slabs",
-          "steps"
+          "yellow-on-dark",
+          "upper floor sign",
+          "steps",
+          "horizontal canopy"
         ],
         "interior": null,
         "rear_elevation": null,
@@ -4164,12 +4168,14 @@
           "ground": 3.05,
           "recess": 0.9,
           "floors": [
-            { "height": 2.65, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#494f50", "tint": "blue" },
-            { "height": 2.75, "kind": "windows", "inset": 0.7, "bays": 2, "trim": "#d37743", "tint": "#a6bc94" }
+            { "height": 2.75, "kind": "balcony", "inset": 0.35, "bays": 2, "trim": "#3d4144" },
+            { "height": 2.65, "kind": "curtain", "inset": 0.2, "bays": 2, "trim": "#494f50", "tint": "blue" },
+            { "height": 2.9, "kind": "windows", "inset": 0.3, "bays": 2, "trim": "#d37743", "tint": "#7fbfae" }
           ],
-          "parapet": 0.24
+          "parapet": 0.3
         }
       },
+      "review_note": "Dec 3 pass (south_right_01-03): Oasis Fitness is its own narrow four-storey building south of RCT Market, taller than the market: blue shutters and steps, dark 'change' boards on the first floor, a blue-glass floor, the black-and-yellow OASIS FITNESS board and a teal top floor with orange edges.",
       "model_hint": "chowkKit"
     },
     {
@@ -4186,7 +4192,7 @@
         "osm_ids": [
           "way/456959921"
         ],
-        "status": "candidate"
+        "status": "unresolved"
       },
       "archetype_hint": "balcony_block",
       "appearance": {
@@ -4227,6 +4233,7 @@
           "parapet": 0.37
         }
       },
+      "review_note": "Dec 3 pass: unmapped from a360c135 (2 m in the 2.5D data, a low structure); the Skill Campus listing is at d8ca7477 further south.",
       "model_hint": "chowkKit"
     },
     {

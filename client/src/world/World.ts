@@ -400,6 +400,7 @@ export class World {
       const collider = this.collider;
       let ordinaryBuildings = data.buildings;
       // QFX Central Plaza and its street row carry their own painted signage.
+      const surveyed = new Set<string>();
       const handBuilt = new Set(
         data.buildings.filter((b) => b.lm === 'central_plaza').map((b) => b.id),
       );
@@ -431,6 +432,7 @@ export class World {
         const rows = buildChowkRows(ordinaryBuildings, rowsTexture, collider, data.roads);
         this.scene.add(rows.group);
         this.entrances.push(...rows.entrances);
+        for (const id of rows.replaced) surveyed.add(id);
         ordinaryBuildings = ordinaryBuildings.filter((b) => !rows.replaced.has(b.id));
       }
       for (const b of ordinaryBuildings)
@@ -469,7 +471,7 @@ export class World {
       this.scene.add(
         buildStreetLife(data.roads, data.buildings, centre, 2024, SURVEY_RADIUS).group,
         // Flex banners, hanging boards and AC units over the shopfronts (captures).
-        buildFacadeClutter(data.buildings, data.roads, centre, handBuilt),
+        buildFacadeClutter(data.buildings, data.roads, centre, handBuilt, 175, surveyed),
       );
       for (const lm of data.landmarks) {
         if (lm.monument !== 'itahari_chowk') continue;
