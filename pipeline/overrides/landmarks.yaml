@@ -131,14 +131,18 @@
     roof (2.5D: 13.5 m including the billboard).
 
 - id: rct_market
-  name_en: RCT Market
+  name_en: RCT Market (Planet Fitness & Spa on top)
   kind: commercial
-  buildings: [way/456959831]
-  status: needs_check
+  # The big market building at the south road's west edge, and its low rear block.
+  buildings: [way/456959733, way/479210725]
+  status: from_photo
   evidence: >-
-    OSM names this footprint; an Overture place "Rct Market Itahari" sits in another
-    building (way/479210725) ~80 m away. Which one is right?
-
+    Owner's local knowledge (Dec 3) with captures south_right_01/03: RCT Market is the big
+    two-level market right at the road, with Planet Fitness & Spa as a glazed hall on its
+    roof, set back from the front; Oasis Fitness is a separate, taller narrow building
+    just south of it. The business listing for RCT Market falls in way/479210725
+    (c0884733), the large low block behind. OSM's "RCT Market" name on way/456959831,
+    further west, is wrong.
 - id: gorkha_department_store
   name_en: Gorkha Department Store
   kind: commercial
