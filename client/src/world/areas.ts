@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import { mulberry32 } from '../kit/random';
+import { crownGeometry, leafMaterial } from '../kit/trees';
 import { footprintShape } from './buildings';
 import type { AreaRecord, Ring } from './phase0';
 
@@ -101,8 +102,10 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
 
   const kerbMat = new THREE.MeshLambertMaterial({ color: KERB });
   const grassMat = new THREE.MeshLambertMaterial({ color: GRASS });
-  const shrubMat = new THREE.MeshLambertMaterial({ color: '#3F6B2E', flatShading: true });
-  const leafMat = new THREE.MeshLambertMaterial({ color: '#4E7F35', flatShading: true });
+  const shrubMat = leafMaterial();
+  shrubMat.color.set('#88b066');
+  const leafMat = leafMaterial();
+  leafMat.color.set('#93b96c');
   const trunkMat = new THREE.MeshLambertMaterial({ color: '#6B4F36' });
 
   const shrubs: THREE.Matrix4[] = [];
@@ -143,7 +146,7 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
     }
   });
 
-  const shrubGeo = new THREE.IcosahedronGeometry(0.7, 0);
+  const shrubGeo = crownGeometry(18, 1.1).scale(0.7, 0.7, 0.7);
   const shrubMesh = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubs.length);
   shrubs.forEach((mat, i) => shrubMesh.setMatrixAt(i, mat));
   shrubMesh.castShadow = true;
@@ -151,7 +154,7 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
 
   // Small trees: trunk + crown, both instanced with the same matrices.
   const trunkGeo = new THREE.CylinderGeometry(0.12, 0.16, 2.2, 6).translate(0, 1.1, 0);
-  const crownGeo = new THREE.IcosahedronGeometry(1.4, 0).translate(0, 3.0, 0);
+  const crownGeo = crownGeometry(54, 0.95).scale(1.45, 1.35, 1.45).translate(0, 3.0, 0);
   for (const [g, mat] of [
     [trunkGeo, trunkMat],
     [crownGeo, leafMat],

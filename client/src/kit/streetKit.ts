@@ -95,12 +95,6 @@ export function palmGeometry(): THREE.BufferGeometry {
   return merge(parts);
 }
 
-export function bushGeometry(): THREE.BufferGeometry {
-  return merge([
-    [new THREE.IcosahedronGeometry(0.55, 0).scale(1.2, 0.8, 1).translate(0, 0.4, 0), '#FFFFFF'],
-  ]);
-}
-
 /** One 3 m panel of the green median fence. */
 export function fenceGeometry(): THREE.BufferGeometry {
   const g = '#2F6B3E';

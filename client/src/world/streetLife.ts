@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crownGeometry, leafMaterial } from '../kit/trees';
 import { mulberry32 } from '../kit/random';
 import * as K from '../kit/streetKit';
 import { pointInPolygon } from './collision';
@@ -574,12 +575,23 @@ export function buildStreetLife(
   group.name = 'street-life';
   const lambert = (opts: THREE.MeshLambertMaterialParameters = {}) =>
     new THREE.MeshLambertMaterial({ vertexColors: true, ...opts });
+  const leaves = leafMaterial();
+  leaves.color.setScalar(1.7); // the tints were picked for solid crowns
   const meshes: (THREE.Object3D | null)[] = [
     b.pole.mesh(K.poleGeometry(), lambert(), 'poles'),
     b.trunk.mesh(K.trunkGeometry(), lambert(), 'tree-trunks'),
-    b.crown.mesh(K.crownGeometry(), lambert(), 'tree-crowns'),
+    b.crown.mesh(
+      crownGeometry(54, 0.95).scale(1.62, 1.5, 1.62).translate(0, 3.45, 0),
+      leaves,
+      'tree-crowns',
+    ),
     b.palm.mesh(K.palmGeometry(), lambert({ flatShading: true }), 'palms'),
-    b.bush.mesh(K.bushGeometry(), lambert({ flatShading: true }), 'bushes', false),
+    b.bush.mesh(
+      crownGeometry(16, 1.15).scale(0.66, 0.46, 0.55).translate(0, 0.4, 0),
+      leaves,
+      'bushes',
+      false,
+    ),
     b.fence.mesh(K.fenceGeometry(), lambert(), 'median-fence', false),
     b.cone.mesh(K.coneGeometry(), lambert(), 'cones', false),
     b.tripod.mesh(K.tripodGeometry(), lambert(), 'tripods', false),
