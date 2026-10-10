@@ -4308,9 +4308,9 @@
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
-          "cream",
+          "white",
           "blue",
-          "grey"
+          "red"
         ],
         "visible_storeys": 5,
         "ground_floor_bays_visible_left_to_right": [
@@ -4319,7 +4319,8 @@
         ],
         "bay_sequence_complete": true,
         "sign_text_visible": [
-          "EVERGREEN COLLECTION"
+          "EVERGREEN COLLECTION",
+          "pahiran boutique"
         ],
         "features": [
           "stacked white-framed",
@@ -4341,6 +4342,256 @@
           "parapet": 0.5
         }
       },
+      "review_note": "Dec 3 pass (north_left_08/10_front): white walls with blue floor bands and red-framed windows above green shutters; OM EVERGREEN COLLECTION board and a pahiran boutique board; GORAKHA HOTEL blade sign at its south corner.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_left_bamboo_hut",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_10_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d5b18953-4b92-4ced-b5be-8c2baf7ba7c6",
+        "osm_ids": [
+          "way/1063776579"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "pavilion",
+      "appearance": {
+        "palette": [
+          "tan",
+          "brown"
+        ],
+        "visible_storeys": 1,
+        "ground_floor_bays_visible_left_to_right": [
+          "blank",
+          "open",
+          "blank"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 2.7,
+          "recess": 0.3,
+          "floors": [],
+          "roof": {
+            "kind": "twin-gable",
+            "depth": 5.5,
+            "rise": 1.1,
+            "colour": "#b49a6c"
+          },
+          "parapet": 0.0
+        }
+      },
+      "review_note": "Dec 3 pass (north_left_10_front): small open bamboo-lattice shed with a gabled bamboo roof, right next to the Evergreen Collection building.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_left_brick_tower",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_10_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d4ba4a83-963e-4ba8-8924-eccd9f587b73",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "#8e5a44",
+          "terracotta"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "blank"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.0,
+          "recess": 0.1,
+          "floors": [
+            {
+              "height": 2.8,
+              "kind": "blank",
+              "inset": 0.0,
+              "bays": 1,
+              "trim": "#7d4d3a"
+            },
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.1,
+              "bays": 1,
+              "trim": "#7d4d3a"
+            },
+            {
+              "height": 2.8,
+              "kind": "blank",
+              "inset": 0.0,
+              "bays": 1,
+              "trim": "#7d4d3a"
+            }
+          ],
+          "parapet": 0.3
+        }
+      },
+      "review_note": "Dec 3 pass (north_left_10_front): narrow unplastered red-brick tower, four storeys, almost windowless, behind the bamboo shed.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_left_pagoda_roof",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_10_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "55a1959e-db54-4c3e-8820-9e9ce18f9327",
+        "osm_ids": [
+          "way/1063776578"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "pale green",
+          "cream",
+          "dark brown"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "TEJ SHOP"
+        ],
+        "features": [
+          "pitched roof crown",
+          "dark grey roof",
+          "balconies",
+          "stacked fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 4,
+              "trim": "#7d6a58"
+            },
+            {
+              "height": 2.9,
+              "kind": "balcony",
+              "inset": 1.1,
+              "bays": 4,
+              "trim": "#d8d3c4"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 1.2,
+              "bays": 4,
+              "trim": "#7aa59a"
+            }
+          ],
+          "parapet": 0.0
+        }
+      },
+      "review_note": "Dec 3 pass (north_left_10_front): four storeys of pale green and cream with deep balconies and a dark pagoda-style hipped roof on top; shop boards and a faded mural on the first floor.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_left_orange_balcony",
+      "approach": "north",
+      "side": "left",
+      "evidence": [
+        "north_left_10_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "f7297001-7472-4038-9ecf-59304d763e8e",
+        "osm_ids": [
+          "way/1063776581"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "orange",
+          "yellow",
+          "pink"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "stacked fascia",
+          "balconies"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#8b5f45"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 3,
+              "trim": "#b9775f"
+            },
+            {
+              "height": 2.7,
+              "kind": "balcony",
+              "inset": 1.1,
+              "bays": 3,
+              "trim": "#e08a8a"
+            }
+          ],
+          "parapet": 0.0
+        }
+      },
+      "review_note": "Dec 3 pass (north_left_10_front): orange and yellow block with a pink balcony rail along the top floor, next north of the pagoda-roof building.",
       "model_hint": "chowkKit"
     },
     {
@@ -4890,20 +5141,23 @@
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
+          "white",
           "grey",
-          "cream"
+          "red"
         ],
-        "visible_storeys": 3,
+        "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
-          "dark_shutter",
           "shutter",
-          "dark_shutter"
+          "red shutter",
+          "red shutter",
+          "shutter"
         ],
         "bay_sequence_complete": true,
         "sign_text_visible": [],
         "features": [
-          "large rooftop board",
-          "horizontal canopy"
+          "horizontal canopy",
+          "stacked fascia",
+          "red shutters"
         ],
         "section": {
           "ground": 3.1,
@@ -4917,6 +5171,7 @@
         "interior": null,
         "rear_elevation": null
       },
+      "review_note": "Dec 3 pass (north_right_05_from_chowk, 2025): long low white two-storey row just north of Mobile Station with maroon shutters and IFB boards; the rooftop billboard belongs to the old grey block further north (north_right_05_billboard_block).",
       "model_hint": "chowkKit"
     },
     {
@@ -4965,6 +5220,424 @@
         "interior": null,
         "rear_elevation": null
       },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_05_billboard_block",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_05_front",
+        "north_right_06_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "235a91eb-4258-419b-8374-902da89684d4",
+        "osm_ids": [
+          "way/457200696"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "#9c9d97",
+          "dark grey",
+          "blue"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "dark_shutter",
+          "shutter",
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "Flex"
+        ],
+        "features": [
+          "large rooftop board",
+          "stacked fascia",
+          "blue glazing"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.7,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 4,
+              "trim": "#8d8f8a"
+            },
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 4,
+              "trim": "#8d8f8a"
+            },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.4,
+              "bays": 3,
+              "trim": "#6f7a84",
+              "tint": "blue"
+            }
+          ],
+          "parapet": 0.5
+        }
+      },
+      "review_note": "Dec 3 pass (north_right_05_front, 06_from_chowk): old rain-stained grey concrete block, 4 storeys, blue glazed box on the top floor, boards on every floor, huge dark billboard on a steel frame on the roof. Footprint sits back from the road in OSM; frontage ring brings it to the road line seen in the captures.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_dd_market",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_05_front",
+        "north_right_06_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "c68cf3db-5d8c-4594-b33c-443a526e175c",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "cream",
+          "red",
+          "green"
+        ],
+        "visible_storeys": 1,
+        "ground_floor_bays_visible_left_to_right": [
+          "green shutter",
+          "green shutter",
+          "shutter",
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "DD MARKET"
+        ],
+        "features": [
+          "red fascia",
+          "green shutters",
+          "stacked fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.4,
+          "recess": 0.5,
+          "floors": [],
+          "parapet": 0.9
+        }
+      },
+      "review_note": "Dec 3 pass (north_right_05_front): one-storey shop row with a red-brown fascia, green LIBRA shutters at the north end, DD MARKET board; taller blocks stand behind it.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_hbl",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_05_front",
+        "north_right_06_front",
+        "north_right_06_from_chowk"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d5328a8a-8196-4951-8f2a-2d1bd75247d3",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "white",
+          "terracotta",
+          "red"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "HBL"
+        ],
+        "features": [
+          "red signboard",
+          "top-floor sign",
+          "white-framed",
+          "terracotta piers"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.4,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 3.0,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#efede7"
+            },
+            {
+              "height": 3.0,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#efede7"
+            },
+            {
+              "height": 3.0,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#efede7"
+            }
+          ],
+          "parapet": 0.5
+        }
+      },
+      "review_note": "Dec 3 pass: Himalayan Bank (HBL) building just south of Kundalini: white upper floors over brick-red lower piers, red HBL board across the top floor.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_global_eye",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_08_front",
+        "north_right_09_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "ccfbf4f8-6658-4a49-9c53-36db8192498c",
+        "osm_ids": [
+          "way/455059036"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "dark grey",
+          "cream"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "GLOBAL EYE HOSPITAL"
+        ],
+        "features": [
+          "dark fascia",
+          "upper floor sign",
+          "band of glazed"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 0.7,
+          "floors": [
+            {
+              "height": 3.0,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#3c4246",
+              "tint": "dark"
+            },
+            {
+              "height": 3.0,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#3c4246",
+              "tint": "dark"
+            },
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.4,
+              "bays": 3,
+              "trim": "#8a8f8c"
+            }
+          ],
+          "parapet": 0.8
+        }
+      },
+      "review_note": "Dec 3 pass (north_right_08_front, 2025): Global Eye Hospital, 4 storeys of dark glazing with its name board, potted plants along the roof edge; directly north of Kundalini's blank side wall.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_narrow_tall",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_08_front",
+        "north_right_09_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "5da7bef0-89d3-452e-ad81-dd88693038d9",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "grey",
+          "blue"
+        ],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "entry"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "stacked fascia",
+          "balconies"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 2,
+              "trim": "#b3ad9f"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 2,
+              "trim": "#a8a296"
+            },
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 2,
+              "trim": "#b3ad9f"
+            },
+            {
+              "height": 2.7,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 2,
+              "trim": "#a8a296"
+            }
+          ],
+          "parapet": 0.9
+        }
+      },
+      "review_note": "Dec 3 pass (north_right_08/09_front): narrow five-storey building between Global Eye Hospital and the lane, boards on the lower floors, plants on the roof.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "north_right_grey_concrete",
+      "approach": "north",
+      "side": "right",
+      "evidence": [
+        "north_right_08_front",
+        "north_right_09_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "f0a6021f-e57b-4e56-8333-85667fe0fa30",
+        "osm_ids": [
+          "way/479210680"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "grey",
+          "light blue"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "dark_shutter",
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "overhanging roof",
+          "white-framed"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.25,
+              "bays": 5,
+              "trim": "#7f96b4"
+            },
+            {
+              "height": 2.9,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 5,
+              "trim": "#8f9295"
+            },
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.25,
+              "bays": 5,
+              "trim": "#7f96b4"
+            }
+          ],
+          "roof": {
+            "kind": "shed",
+            "depth": 5.5,
+            "rise": 1.0,
+            "colour": "#5b5e60"
+          },
+          "parapet": 0.2
+        }
+      },
+      "review_note": "Dec 3 pass (north_right_08/09_front): big unpainted grey concrete block on the lane corner, small blue-framed windows, open balconies, overhanging roof edge.",
       "model_hint": "chowkKit"
     },
     {
