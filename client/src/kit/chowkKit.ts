@@ -1084,8 +1084,8 @@ export interface ChowkAtlas {
 
 const SIGN_SLOT_START_Y = 512;
 const SIGN_SLOT_END_Y = 896;
-const SIGN_SLOT_H = 32;
-const SIGN_ROWS = (SIGN_SLOT_END_Y - SIGN_SLOT_START_Y) / SIGN_SLOT_H; // 12 rows -> 48 quarter-width slots
+const SIGN_SLOT_H = 24;
+const SIGN_ROWS = (SIGN_SLOT_END_Y - SIGN_SLOT_START_Y) / SIGN_SLOT_H; // 16 rows x 8 half-quarter units
 
 /**
  * Deterministically allocate UV slots in the atlas (y = 512..896) for dynamic
@@ -1093,12 +1093,16 @@ const SIGN_ROWS = (SIGN_SLOT_END_Y - SIGN_SLOT_START_Y) / SIGN_SLOT_H; // 12 row
  */
 export function allocateSignSkins(specs: readonly DynamicSignSpec[]): Map<string, Skin> {
   const out = new Map<string, Skin>();
+  // Half-quarter units (128 px): short names such as "HBL" take one, ordinary boards two,
+  // long or wide boards four; 8 units per row.
   let col = 0;
   let row = 0;
   for (const s of specs) {
     if (out.has(s.key)) continue;
-    const colsNeeded = s.wide || (!s.vertical && s.text.length > 18) ? 2 : 1;
-    if (col + colsNeeded > 4) {
+    const len = [...s.text.trim()].length;
+    const colsNeeded =
+      s.wide || (!s.vertical && len > 18) ? 4 : !s.vertical && len > 0 && len <= 9 ? 1 : 2;
+    if (col + colsNeeded > 8) {
       col = 0;
       row++;
     }
@@ -1106,9 +1110,9 @@ export function allocateSignSkins(specs: readonly DynamicSignSpec[]): Map<string
       out.set(s.key, art.boardBlue);
       continue;
     }
-    const x = col * 256;
+    const x = col * 128;
     const y = SIGN_SLOT_START_Y + row * SIGN_SLOT_H;
-    const w = colsNeeded * 256;
+    const w = colsNeeded * 128;
     out.set(s.key, tile(x, y, w, SIGN_SLOT_H));
     col += colsNeeded;
   }
