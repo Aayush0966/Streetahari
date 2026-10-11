@@ -6117,7 +6117,9 @@
             "panel_text_examples": [
               "Kajaria"
             ],
-            "panel_creative_is_transient": true
+            "panel_creative_is_transient": true,
+            "vegetation_note": "From about 60 m out the median is a close row of tall columnar ashoka trees (east_right_01..08, east_left_04..08).",
+            "conifer_row_beyond_m": 62
           }
         },
         {

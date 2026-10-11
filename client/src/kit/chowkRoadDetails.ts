@@ -238,6 +238,7 @@ export function buildChowkRoadDetails(
   const trunkItems: BatchItem[] = [];
   const trunkBandItems: BatchItem[] = [];
   const canopyItems: BatchItem[] = [];
+  const coniferItems: BatchItem[] = [];
   const chevronItems: BatchItem[] = [];
   const paintedCurbItems: BatchItem[] = [];
   const poleItems: BatchItem[] = [];
@@ -382,6 +383,30 @@ export function buildChowkRoadDetails(
               scl.set(scale * (0.8 + rand()), scale * (0.45 + rand() * 1.15), scale));
             shrubItems.push({ matrix: m4.clone(), color: new THREE.Color(shades[j % shades.length]!) });
           }
+        }
+
+        // Columnar conifers (ashoka) planted in a close row along the outer median, as in
+        // the east_left_04..08 captures; survey gives the distance from the chowk where they start.
+        const coniferFrom = typeof app.conifer_row_beyond_m === 'number' ? app.conifer_row_beyond_m : null;
+        if (coniferFrom !== null && Math.hypot(s.x, s.z) > coniferFrom) {
+          if (segIndex % 2 === 0) {
+            // Bare, white-painted trunk to ~2.3 m, then the narrow drooping crown.
+            const h = 6.8 + rand() * 3.0;
+            const r = 0.95 + rand() * 0.35;
+            q.setFromAxisAngle(yAxis, rand() * Math.PI);
+            m4.compose(pos.set(s.x, 0.28 + 1.25, s.z), q, scl.set(1, 2.5, 1));
+            trunkItems.push({ matrix: m4.clone() });
+            m4.compose(pos.set(s.x, 0.28 + 0.6, s.z), q, scl.set(1, 2.2, 1));
+            trunkBandItems.push({ matrix: m4.clone(), color: new THREE.Color('#eae6dc') });
+            m4.compose(pos.set(s.x, 0.28 + 2.1 + h * 0.5, s.z), q, scl.set(r, h, r));
+            coniferItems.push({
+              matrix: m4.clone(),
+              color: new THREE.Color(['#2f5a2c', '#36632f', '#2b5229', '#3b6a33'][segIndex % 4]!),
+            });
+          }
+          collider?.addBox(s.x, s.z, s.len / 2, widthM / 2, -s.angle, 0, hasRail ? 1.1 : 0.7);
+          segIndex++;
+          continue;
         }
 
         // A clear nose at each break, then irregularly spaced specimens among low plants.
@@ -759,6 +784,20 @@ export function buildChowkRoadDetails(
       new THREE.MeshLambertMaterial({ flatShading: true }),
       canopyItems,
       'median tree canopies',
+    ),
+  );
+  addInst(
+    instanced(
+      // Slender cone with a rounded shoulder: radius 1 at the base, unit height.
+      new THREE.LatheGeometry(
+        [[0, -0.5], [0.62, -0.47], [1, -0.3], [0.9, -0.05], [0.62, 0.2], [0.3, 0.4], [0, 0.5]].map(
+          ([x, y]) => new THREE.Vector2(x, y),
+        ),
+        8,
+      ),
+      new THREE.MeshLambertMaterial({ flatShading: true }),
+      coniferItems,
+      'median conifers',
     ),
   );
   addInst(
