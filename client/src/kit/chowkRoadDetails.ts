@@ -392,7 +392,7 @@ export function buildChowkRoadDetails(
           if (segIndex % 2 === 0) {
             // Bare, white-painted trunk to ~2.3 m, then the narrow drooping crown.
             const h = 6.8 + rand() * 3.0;
-            const r = 0.95 + rand() * 0.35;
+            const r = 1.15 + rand() * 0.4;
             q.setFromAxisAngle(yAxis, rand() * Math.PI);
             m4.compose(pos.set(s.x, 0.28 + 1.25, s.z), q, scl.set(1, 2.5, 1));
             trunkItems.push({ matrix: m4.clone() });
@@ -401,7 +401,7 @@ export function buildChowkRoadDetails(
             m4.compose(pos.set(s.x, 0.28 + 2.1 + h * 0.5, s.z), q, scl.set(r, h, r));
             coniferItems.push({
               matrix: m4.clone(),
-              color: new THREE.Color(['#2f5a2c', '#36632f', '#2b5229', '#3b6a33'][segIndex % 4]!),
+              color: new THREE.Color(['#4a7a36', '#558540', '#426e33', '#5e8c44'][(segIndex / 2) % 4]!),
             });
           }
           collider?.addBox(s.x, s.z, s.len / 2, widthM / 2, -s.angle, 0, hasRail ? 1.1 : 0.7);
@@ -790,10 +790,10 @@ export function buildChowkRoadDetails(
     instanced(
       // Slender cone with a rounded shoulder: radius 1 at the base, unit height.
       new THREE.LatheGeometry(
-        [[0, -0.5], [0.62, -0.47], [1, -0.3], [0.9, -0.05], [0.62, 0.2], [0.3, 0.4], [0, 0.5]].map(
+        [[0, -0.5], [0.7, -0.46], [1, -0.26], [0.96, 0], [0.76, 0.2], [0.44, 0.38], [0, 0.5]].map(
           ([x, y]) => new THREE.Vector2(x, y),
         ),
-        8,
+        10,
       ),
       new THREE.MeshLambertMaterial({ flatShading: true }),
       coniferItems,

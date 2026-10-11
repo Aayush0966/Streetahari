@@ -6485,7 +6485,9 @@
             "panel_text_examples": [
               "ENERGY"
             ],
-            "panel_creative_is_transient": true
+            "panel_creative_is_transient": true,
+            "vegetation_note": "Past the first block (about 70 m out) the median carries the same close row of tall columnar ashoka trees as the east approach (west_right_03_from_chowk, 05_from_far, 07, 08, 09).",
+            "conifer_row_beyond_m": 70
           }
         },
         {
