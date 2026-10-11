@@ -4742,6 +4742,118 @@
       "model_hint": "chowkKit"
     },
     {
+      "id": "south_right_07_tin_roof_row",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_07_front",
+        "south_right_06_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "075d826f-accf-4ee8-8ef4-75dba8262ec6",
+        "osm_ids": [
+          "local/075d826f"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "cream",
+          "grey",
+          "red"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "open",
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "डि. एस. डाइ"
+        ],
+        "features": [
+          "corrugated terrace shed",
+          "grey roof",
+          "stacked fascia",
+          "balconies"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 0.9,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "balcony",
+              "inset": 1.3,
+              "bays": 4,
+              "trim": "#a8a397"
+            }
+          ],
+          "parapet": 0.6
+        }
+      },
+      "review_note": "Dec 3 pass (south_right_07_front): old two-storey shop row with a deep first-floor balcony under a big corrugated-metal shed roof, faded boards, dusty forecourt with young street trees.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_08_blue_shutter_frame",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_08_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "194b865c-2fc6-429a-b15a-f87ea9e557e4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "white",
+          "grey",
+          "blue"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "blank",
+          "blue_shutter",
+          "blue_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": [
+          "pale piers"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.2,
+          "recess": 0.5,
+          "floors": [
+            {
+              "height": 3.0,
+              "kind": "frame",
+              "inset": 1.2,
+              "bays": 3,
+              "trim": "#e6e2d8"
+            }
+          ],
+          "parapet": 0.3
+        }
+      },
+      "review_note": "Dec 3 pass (south_right_08_front): two-storey white concrete frame next south of the twin-gable KONKA building, blue shutters below, open half-finished first floor, rubble forecourt.",
+      "model_hint": "chowkKit"
+    },
+    {
       "id": "south_right_twin_gable",
       "approach": "south",
       "side": "right",
