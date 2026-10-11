@@ -848,7 +848,7 @@ export function buildFacadeClutter(
 const BANNERS: [string, string, string, string, string][] = [
   ['#1F5FAE', '#F2C230', 'कोरियन भाषा इन्स्टिच्युट', 'EPS-TOPIK CLASSES', '#FFFFFF'],
   ['#C8262B', '#FFFFFF', 'जापानी भाषा', 'Study in Japan · JLPT N5-N3', '#FFFFFF'],
-  ['#F4F1E8', '#1F5FAE', 'Work & Study', 'Australia · Canada · UK', '#1F3B72'],
+  ['#F4F1E8', '#1F5FAE', 'STUDY ABROAD', 'Australia · Canada · UK', '#1F3B72'],
   ['#2B8A3E', '#F4D03F', 'शैक्षिक परामर्श केन्द्र', 'EDUCATION CONSULTANCY', '#FFFFFF'],
   ['#F2B705', '#B3201F', 'मोबाइल सेन्टर', 'Repair · Recharge · Accessories', '#7A1414'],
   ['#5B2C83', '#F2C230', 'फेन्सी कलेक्सन', 'Ladies · Gents · Kids', '#FFFFFF'],
