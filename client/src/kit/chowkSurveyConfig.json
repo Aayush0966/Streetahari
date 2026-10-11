@@ -2,6 +2,7 @@
   "$comment": "Declarative protection, candidate verification & mapped-geometry rules paired with survey/chowk-photo-survey.json. Edit survey/chowk-photo-survey.json to change storefronts or road details without touching TypeScript.",
   "candidateReview": {
     "frontageRings": {
+      "19d44c1b": [-6.0, 99.4, -20.0, 99.4, -20.0, 110.4, -6.4, 110.4],
       "f7297001": [-7.2, -150.0, -18.3, -150.0, -18.3, -141.2, -7.2, -141.2],
       "55a1959e": [-7.4, -141.2, -22.0, -141.2, -22.0, -128.6, -7.4, -128.6],
       "d4ba4a83": [-7.2, -128.6, -13.0, -128.6, -13.0, -124.4, -7.2, -124.4],
