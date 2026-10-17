@@ -311,6 +311,9 @@ function signStyleFor(facade: SurveyFacade, text: string): { bg: string; fg: str
   if (lowText.includes('mobile')) {
     return { bg: '#f1efe9', fg: '#232528', border: '#3569a4' };
   }
+  if (lowText.includes('बजार') || lowText.includes('bazaar')) {
+    return { bg: '#f3f0e8', fg: '#b3201f', border: '#b3201f' };
+  }
   if (lowText.includes('study in canada')) {
     return { bg: '#f1eee5', fg: '#a52c36' };
   }
