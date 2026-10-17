@@ -2352,6 +2352,323 @@
       "model_hint": "chowkKit"
     },
     {
+      "id": "west_right_10_red_board_market",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_10_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "214895c6-5fcb-40a3-bfda-8e760062150b",
+        "osm_ids": [
+          "way/457200699"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "white",
+          "grey",
+          "red"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "red shutter",
+          "shutter",
+          "open"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "red fascia",
+          "stacked fascia",
+          "red signboard"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.5,
+          "recess": 0.8,
+          "floors": [
+            {
+              "height": 3.1,
+              "kind": "windows",
+              "inset": 0.5,
+              "bays": 5,
+              "trim": "#d9d6cf"
+            }
+          ],
+          "roof": {
+            "kind": "shed",
+            "depth": 6.0,
+            "rise": 1.1,
+            "colour": "#5d6366"
+          },
+          "parapet": 0.3
+        }
+      },
+      "review_note": "Dec 3 pass (west_right_10_from_far): wide two-storey white-and-grey market block at the west end of the row, red signboards along the ground and first floor, low sloping metal roof.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_right_09_red_board_market_east",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_10_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "5dc88aed-4558-47ff-8cd9-bd28d2ffafaa",
+        "osm_ids": [
+          "way/1063778713"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "white",
+          "grey",
+          "red"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "red shutter",
+          "shutter",
+          "open"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "red fascia",
+          "stacked fascia",
+          "red signboard"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.5,
+          "recess": 0.8,
+          "floors": [
+            {
+              "height": 3.1,
+              "kind": "windows",
+              "inset": 0.5,
+              "bays": 5,
+              "trim": "#d9d6cf"
+            }
+          ],
+          "roof": {
+            "kind": "shed",
+            "depth": 6.0,
+            "rise": 1.1,
+            "colour": "#5d6366"
+          },
+          "parapet": 0.3
+        }
+      },
+      "review_note": "Dec 3 pass (west_right_10_from_far): wide two-storey white-and-grey market block at the west end of the row, red signboards along the ground and first floor, low sloping metal roof.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_right_08_vishal_bazaar",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_09_front",
+        "west_right_10_from_far",
+        "west_right_06_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "df3d0fb1-04a8-445b-a53b-30eb3b05e64b",
+        "osm_ids": [
+          "way/457200459"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "cream",
+          "white",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "open",
+          "shutter",
+          "open"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "विशाल बजार"
+        ],
+        "features": [
+          "stacked fascia",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 4.5,
+              "bays": 2,
+              "trim": "#b9b2a4"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 5.2,
+              "bays": 2,
+              "trim": "#a9a294"
+            }
+          ],
+          "parapet": 0.4
+        }
+      },
+      "review_note": "Dec 3 pass: one-storey bazaar shopfront along the road with white boards in red lettering (विशाल बजार), canopies and goods out front; the upper floors stand well back from the street.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_right_07_vishal_bazaar",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_09_front",
+        "west_right_10_from_far",
+        "west_right_06_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "cd366e12-b20c-41d8-af60-5dc0727222cd",
+        "osm_ids": [
+          "way/457189979"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "cream",
+          "white",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "open",
+          "shutter",
+          "open"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [
+          "विशाल बजार"
+        ],
+        "features": [
+          "stacked fascia",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 4.5,
+              "bays": 2,
+              "trim": "#b9b2a4"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 5.2,
+              "bays": 2,
+              "trim": "#a9a294"
+            }
+          ],
+          "parapet": 0.4
+        }
+      },
+      "review_note": "Dec 3 pass: one-storey bazaar shopfront along the road with white boards in red lettering (विशाल बजार), canopies and goods out front; the upper floors stand well back from the street.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "west_right_06_bazaar_row",
+      "approach": "west",
+      "side": "right",
+      "evidence": [
+        "west_right_09_front",
+        "west_right_10_from_far",
+        "west_right_06_from_far"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "3d240b96-5645-4603-8407-da88b4d1a6ba",
+        "osm_ids": [
+          "way/457190115"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "cream",
+          "white",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "open",
+          "shutter",
+          "open"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "stacked fascia",
+          "horizontal canopy"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.3,
+          "recess": 0.6,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 4.5,
+              "bays": 2,
+              "trim": "#b9b2a4"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 5.2,
+              "bays": 2,
+              "trim": "#a9a294"
+            }
+          ],
+          "parapet": 0.4
+        }
+      },
+      "review_note": "Dec 3 pass: one-storey bazaar shopfront along the road with white boards in red lettering (विशाल बजार), canopies and goods out front; the upper floors stand well back from the street.",
+      "model_hint": "chowkKit"
+    },
+    {
       "id": "fitness_west",
       "approach": "west",
       "side": "left",
@@ -5204,7 +5521,7 @@
         "osm_ids": [
           "way/1063778713"
         ],
-        "status": "candidate"
+        "status": "unresolved"
       },
       "archetype_hint": "commercial",
       "appearance": {
@@ -5232,6 +5549,7 @@
         "interior": null,
         "rear_elevation": null
       },
+      "review_note": "Dec 3 pass: the orange three-storey building in west_right_06/07_from_far and 09_front stands on the far corner of the side road, not on 5dc88aed at the west end of the row (that lot is the red-board market in 10_from_far). Unresolved until its footprint is identified.",
       "model_hint": "chowkKit"
     },
     {
