@@ -243,7 +243,8 @@ vec3 houseColour(vec3 wall, float px) {
   vec3 N = normalize(vec3(vFacadeN.x, 0.0, vFacadeN.y));
   vec3 T = vec3(N.z, 0.0, -N.x);
   vec3 V = normalize(cameraPosition - vAt);
-  vec3 v = vec3(dot(V, T), V.y, max(dot(V, N), 0.09));
+  // Never above 1, or pow(1.0 - v.z, …) has no answer when you face a wall squarely.
+  vec3 v = vec3(dot(V, T), V.y, clamp(dot(V, N), 0.09, 1.0));
   vec3 s = vec3(dot(uSunDir, T), uSunDir.y, dot(uSunDir, N));
   float L = vWall.x;
   int code = int(vWall.y + 0.5);

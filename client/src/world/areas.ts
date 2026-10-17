@@ -208,7 +208,7 @@ export function buildAreas(areas: AreaRecord[], windTime = { value: 0 }): THREE.
           }
           vec3 n = normalize(vec3(-slope.x * breeze, 1.0, -slope.y * breeze));
           vec3 r = reflect(-eye, n);
-          float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(n, eye), 0.0), 5.0);
+          float fresnel = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, eye), 0.0, 1.0), 5.0);
           vec3 sky = airSky(vec3(r.x, max(r.y, 0.0), r.z));
           float light = dot(outgoingLight, vec3(0.33));
           vec3 bank = mix(vec3(0.36, 0.33, 0.27), vec3(0.2, 0.26, 0.16), 0.5 + 0.5 * sin(p.x * 0.4 + p.y * 0.3)) * light * 1.3;

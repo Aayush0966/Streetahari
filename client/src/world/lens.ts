@@ -157,7 +157,9 @@ export class LensPass extends Pass {
             c += uSunColour * (lit / 22.0) * exp(-dot(away, away) * 2.6) * 0.34 * uSunAt.z;
           }
           #endif
-          gl_FragColor = vec4(c, 1.0);
+          // One broken pixel would be spread over the whole screen by the bloom.
+          if (!(dot(c, c) < 1e8) || isnan(c.r + c.g + c.b)) c = vec3(0.0);
+          gl_FragColor = vec4(max(c, 0.0), 1.0);
         }`,
     });
     airUniforms(this.material.uniforms);
