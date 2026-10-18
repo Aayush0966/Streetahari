@@ -350,7 +350,12 @@ export function buildChowkRoadDetails(
               // (alternating blue and white) on the east and south medians, ENERGY with the
               // odd Rose / Purwanchal Cafe board on the west and north ones.
               const run = Math.floor(segIndex / 9);
-              const westish = feature.id.startsWith('west') || feature.id.startsWith('north');
+              // East median: Kajaria faces the north carriageway only; the south face carries
+              // the ENERGY / Rose / Purwanchal Cafe run (east_left_06..08 captures).
+              const westish =
+                feature.id.startsWith('west') ||
+                feature.id.startsWith('north') ||
+                (feature.id.startsWith('east') && oz > 0);
               let cell: number;
               if (westish) cell = run % 5 === 3 ? 3 : run % 7 === 5 ? 4 : 2;
               else cell = run % 6 === 4 ? 2 : (segIndex + (side > 0 ? 1 : 0)) % 2;
