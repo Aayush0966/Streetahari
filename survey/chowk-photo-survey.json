@@ -3785,6 +3785,209 @@
       "review_note": "Protected finished building in qfxStreetRow.ts."
     },
     {
+      "id": "east_left_06_red_roof_cream",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_06_front",
+        "east_left_07_front",
+        "east_left_08_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "bd62db54-f2b9-4a02-9657-2aa31446926d",
+        "osm_ids": [
+          "way/596620232"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "pink",
+          "red"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "open",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "pitched roof crown",
+          "red roof",
+          "balconies",
+          "stacked fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.4,
+          "recess": 0.8,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#c9a99b"
+            },
+            {
+              "height": 2.9,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 3,
+              "trim": "#d8cfc0"
+            },
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#c9a99b"
+            }
+          ],
+          "parapet": 0.6
+        }
+      },
+      "review_note": "Dec 3 pass (east_left_06/07_front): cream and pale-pink four-storey block behind the median trees, arched first-floor window, two red pitched roof crowns; shops open onto a parking forecourt.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_left_07_billboard_block",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_06_front",
+        "east_left_07_front",
+        "east_left_08_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "1c1b760d-4195-44dc-8c9d-527f4bcb930c",
+        "osm_ids": [
+          "way/1063775319"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "blue",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "open"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "large rooftop board",
+          "band of glazed",
+          "stacked fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.4,
+          "recess": 0.8,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 4,
+              "trim": "#c7bfae"
+            },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 4,
+              "trim": "#3e6a96",
+              "tint": "blue"
+            }
+          ],
+          "parapet": 0.6
+        }
+      },
+      "review_note": "Dec 3 pass (east_left_07/08_front): three-storey cream block with a blue-glazed top floor and a big white rooftop billboard on a steel frame (bank/payment ad with a red ring logo).",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "east_left_08_blue_band_row",
+      "approach": "east",
+      "side": "left",
+      "evidence": [
+        "east_left_06_front",
+        "east_left_07_front",
+        "east_left_08_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "13f804a0-8705-417f-a6ec-4e0ee01c1818",
+        "osm_ids": [
+          "way/1071872042"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "blue",
+          "grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "open",
+          "shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "band of glazed",
+          "blue fascia",
+          "stacked fascia"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.4,
+          "recess": 0.8,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 5,
+              "trim": "#c7bfae"
+            },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 5,
+              "trim": "#3e6a96",
+              "tint": "blue"
+            }
+          ],
+          "parapet": 0.6
+        }
+      },
+      "review_note": "Dec 3 pass (east_left_08_front): long three-storey cream row continuing east, blue window band on the top floor, blue shop boards, awnings over the forecourt.",
+      "model_hint": "chowkKit"
+    },
+    {
       "id": "east_right_tall",
       "approach": "east",
       "side": "right",
