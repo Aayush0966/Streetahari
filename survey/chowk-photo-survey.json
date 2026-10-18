@@ -6276,6 +6276,64 @@
       "model_hint": "chowkKit"
     },
     {
+      "id": "east_right_09_old_grey_row",
+      "approach": "east",
+      "side": "right",
+      "evidence": [
+        "east_right_09_front",
+        "east_right_10_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "6d18bae1-cc8c-4524-a56e-1e32ec9e9714",
+        "osm_ids": [
+          "way/596603175"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "grey",
+          "cream",
+          "red"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "open",
+          "shutter",
+          "dark_shutter",
+          "shutter"
+        ],
+        "bay_sequence_complete": false,
+        "sign_text_visible": [],
+        "features": [
+          "red fascia",
+          "stacked fascia",
+          "white-framed"
+        ],
+        "interior": null,
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.4,
+          "recess": 0.9,
+          "floors": [
+            {
+              "height": 3.0,
+              "kind": "windows",
+              "inset": 0.35,
+              "bays": 5,
+              "trim": "#3d5f8a"
+            }
+          ],
+          "parapet": 1.1
+        }
+      },
+      "review_note": "Dec 3 pass (east_right_09/10_front): old flat-roofed two-storey grey and cream row by the side-road junction, small blue-framed windows, red shop boards along the ground floor, a rooftop stair house; the Dharan / Inaruwa direction sign stands in the median opposite.",
+      "model_hint": "chowkKit"
+    },
+    {
       "id": "east_right_last_shop",
       "approach": "east",
       "side": "right",
