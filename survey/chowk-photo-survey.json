@@ -1856,9 +1856,8 @@
       "requested_frame": "south_right_01",
       "photo_identity": "candidate",
       "observed_facades": [
-        "fitness_south",
-        "oasis_fitness",
-        "fitness_west"
+        "fitness_west",
+        "corner_led_koshi"
       ]
     },
     "way/479210725": {
@@ -1871,8 +1870,11 @@
       },
       "building_id": "c0884733-0405-4959-804b-d8984bca469d",
       "requested_frame": "south_right_02",
-      "photo_identity": "not_verified",
-      "observed_facades": []
+      "photo_identity": "candidate",
+      "observed_facades": [
+        "fitness_south",
+        "oasis_fitness"
+      ]
     },
     "way/456959921": {
       "approach": "south",
@@ -1886,7 +1888,7 @@
       "requested_frame": "south_right_03",
       "photo_identity": "candidate",
       "observed_facades": [
-        "cream_balcony_block"
+        "south_right_03_blue_glass"
       ]
     },
     "way/479210633": {
@@ -2150,9 +2152,27 @@
           "ground": 3.35,
           "recess": 1.28,
           "floors": [
-            { "height": 2.72, "kind": "balcony", "inset": 1.28, "bays": 5, "trim": "#c9c0ac" },
-            { "height": 2.72, "kind": "balcony", "inset": 1.32, "bays": 5, "trim": "#c9c0ac" },
-            { "height": 2.65, "kind": "windows", "inset": 1.05, "bays": 4, "trim": "#b3ab9c" }
+            {
+              "height": 2.72,
+              "kind": "balcony",
+              "inset": 1.28,
+              "bays": 5,
+              "trim": "#c9c0ac"
+            },
+            {
+              "height": 2.72,
+              "kind": "balcony",
+              "inset": 1.32,
+              "bays": 5,
+              "trim": "#c9c0ac"
+            },
+            {
+              "height": 2.65,
+              "kind": "windows",
+              "inset": 1.05,
+              "bays": 4,
+              "trim": "#b3ab9c"
+            }
           ],
           "parapet": 0.45
         }
@@ -2204,8 +2224,20 @@
           "ground": 3.25,
           "recess": 0.82,
           "floors": [
-            { "height": 2.85, "kind": "balcony", "inset": 1.03, "bays": 2, "trim": "#c8bba6" },
-            { "height": 2.65, "kind": "windows", "inset": 0.46, "bays": 2, "trim": "#b2a18a" }
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 1.03,
+              "bays": 2,
+              "trim": "#c8bba6"
+            },
+            {
+              "height": 2.65,
+              "kind": "windows",
+              "inset": 0.46,
+              "bays": 2,
+              "trim": "#b2a18a"
+            }
           ],
           "parapet": 0.55
         }
@@ -2260,8 +2292,22 @@
           "ground": 3.28,
           "recess": 0.45,
           "floors": [
-            { "height": 2.9, "kind": "curtain", "inset": 0.28, "bays": 2, "trim": "#a14b41", "tint": "blue" },
-            { "height": 2.9, "kind": "curtain", "inset": 0.28, "bays": 2, "trim": "#a14b41", "tint": "blue" },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.28,
+              "bays": 2,
+              "trim": "#a14b41",
+              "tint": "blue"
+            },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.28,
+              "bays": 2,
+              "trim": "#a14b41",
+              "tint": "blue"
+            },
             {
               "height": 2.9,
               "kind": "curtain",
@@ -2287,7 +2333,12 @@
               ]
             }
           ],
-          "roof": { "kind": "shed", "depth": 3.6, "rise": 0.68, "colour": "#3d4042" },
+          "roof": {
+            "kind": "shed",
+            "depth": 3.6,
+            "rise": 0.68,
+            "colour": "#3d4042"
+          },
           "parapet": 0.25
         }
       },
@@ -2341,9 +2392,30 @@
           "ground": 3.3,
           "recess": 1.06,
           "floors": [
-            { "height": 2.87, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#d3cbbd", "tint": "blue" },
-            { "height": 2.87, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#d3cbbd", "tint": "blue" },
-            { "height": 2.87, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#d3cbbd", "tint": "blue" }
+            {
+              "height": 2.87,
+              "kind": "curtain",
+              "inset": 0.22,
+              "bays": 2,
+              "trim": "#d3cbbd",
+              "tint": "blue"
+            },
+            {
+              "height": 2.87,
+              "kind": "curtain",
+              "inset": 0.22,
+              "bays": 2,
+              "trim": "#d3cbbd",
+              "tint": "blue"
+            },
+            {
+              "height": 2.87,
+              "kind": "curtain",
+              "inset": 0.22,
+              "bays": 2,
+              "trim": "#d3cbbd",
+              "tint": "blue"
+            }
           ],
           "parapet": 0.43
         }
@@ -2674,6 +2746,7 @@
       "side": "left",
       "evidence": [
         "west_left_01_front",
+        "west_left_01_from_chowk",
         "south_right_01_from_chowk"
       ],
       "status": "observed",
@@ -2687,36 +2760,134 @@
       "archetype_hint": "shutter_shop",
       "appearance": {
         "palette": [
-          "off white",
           "black",
+          "off white",
           "dark grey"
         ],
         "visible_storeys": 3,
         "ground_floor_bays_visible_left_to_right": [
           "dark_shutter",
+          "shutter",
+          "dark_shutter",
+          "open_shop",
           "dark_shutter"
         ],
-        "bay_sequence_complete": false,
-        "sign_text_visible": [],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.0,
+          0.9,
+          1.2,
+          0.9,
+          1.0
+        ],
+        "sign_text_visible": [
+          "KANCHANJUNGA"
+        ],
         "features": [
           "black-framed white panel",
+          "corner led screen",
           "bold dark horizontal bands",
           "pale ground piers",
           "round logo",
           "zebra crossing lands near this corner"
         ],
-        "interior": null,
-        "rear_elevation": null,
         "section": {
-          "ground": 3.25,
-          "recess": 0.7,
+          "ground": 3.35,
+          "recess": 0.85,
           "floors": [
-            { "height": 3.0, "kind": "blank", "inset": 0.1, "bays": 2, "trim": "#28292b" },
-            { "height": 3.1, "kind": "blank", "inset": 0.1, "bays": 2, "trim": "#28292b" }
+            {
+              "height": 3.05,
+              "kind": "curtain",
+              "inset": 0.25,
+              "bays": 4,
+              "trim": "#212326",
+              "tint": "dark"
+            },
+            {
+              "height": 3.6,
+              "kind": "blank",
+              "inset": 0.12,
+              "bays": 2,
+              "trim": "#1d1f21"
+            }
           ],
-          "parapet": 0.3
-        }
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
       },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "corner_led_koshi",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_01_from_chowk",
+        "south_right_fitness_frontages_wide"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "1dcdb25e-8e54-4433-abf1-cd26d30a7294",
+        "osm_ids": [
+          "way/456959733"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "black",
+          "off white",
+          "dark grey"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "open_stair_bay",
+          "open_shop",
+          "shutter",
+          "dark_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.85,
+          1.05,
+          1.15,
+          1.05
+        ],
+        "sign_text_visible": [],
+        "features": [
+          "corner led screen",
+          "spiral stair pergola",
+          "black-framed white panel",
+          "bold dark horizontal bands"
+        ],
+        "section": {
+          "ground": 3.35,
+          "recess": 0.95,
+          "floors": [
+            {
+              "height": 3.05,
+              "kind": "curtain",
+              "inset": 0.25,
+              "bays": 4,
+              "trim": "#212326",
+              "tint": "dark"
+            },
+            {
+              "height": 3.6,
+              "kind": "blank",
+              "inset": 0.12,
+              "bays": 2,
+              "trim": "#1d1f21"
+            }
+          ],
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "review_note": "SW corner building before Planet Fitness: 2-sided connected 3D corner LED billboard on upper right wrapping Mahendra & Koshi faces, white recessed frame beside it, dark 1F curtain glass ribbon, spiral metal staircase under green translucent pergola at south seam, and busy multi-awning bazaar stalls at ground.",
       "model_hint": "chowkKit"
     },
     {
@@ -2765,8 +2936,20 @@
           "ground": 3.25,
           "recess": 0.75,
           "floors": [
-            { "height": 2.85, "kind": "balcony", "inset": 0.9, "bays": 2, "trim": "#a59a7d" },
-            { "height": 2.85, "kind": "windows", "inset": 0.33, "bays": 3, "trim": "#b0a282" }
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 2,
+              "trim": "#a59a7d"
+            },
+            {
+              "height": 2.85,
+              "kind": "windows",
+              "inset": 0.33,
+              "bays": 3,
+              "trim": "#b0a282"
+            }
           ],
           "parapet": 0.36
         }
@@ -2818,8 +3001,22 @@
           "ground": 3.15,
           "recess": 0.65,
           "floors": [
-            { "height": 2.7, "kind": "windows", "inset": 0.23, "bays": 4, "trim": "#ac997a", "tint": "#b09789" },
-            { "height": 2.7, "kind": "windows", "inset": 0.24, "bays": 4, "trim": "#a69272", "tint": "#b09789" }
+            {
+              "height": 2.7,
+              "kind": "windows",
+              "inset": 0.23,
+              "bays": 4,
+              "trim": "#ac997a",
+              "tint": "#b09789"
+            },
+            {
+              "height": 2.7,
+              "kind": "windows",
+              "inset": 0.24,
+              "bays": 4,
+              "trim": "#a69272",
+              "tint": "#b09789"
+            }
           ],
           "parapet": 0.44
         }
@@ -2871,8 +3068,21 @@
           "ground": 3.25,
           "recess": 1.17,
           "floors": [
-            { "height": 2.72, "kind": "balcony", "inset": 0.92, "bays": 2, "trim": "#454949" },
-            { "height": 2.9, "kind": "curtain", "inset": 0.28, "bays": 3, "trim": "#59594f", "tint": "dark" }
+            {
+              "height": 2.72,
+              "kind": "balcony",
+              "inset": 0.92,
+              "bays": 2,
+              "trim": "#454949"
+            },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.28,
+              "bays": 3,
+              "trim": "#59594f",
+              "tint": "dark"
+            }
           ],
           "parapet": 0.27
         }
@@ -2951,9 +3161,27 @@
           "ground": 3.25,
           "recess": 0.7,
           "floors": [
-            { "height": 2.75, "kind": "windows", "inset": 0.45, "bays": 2, "trim": "#baa98f" },
-            { "height": 2.75, "kind": "frame", "inset": 1.2, "bays": 3, "trim": "#b5aa98" },
-            { "height": 2.65, "kind": "balcony", "inset": 0.96, "bays": 3, "trim": "#a59b8c" }
+            {
+              "height": 2.75,
+              "kind": "windows",
+              "inset": 0.45,
+              "bays": 2,
+              "trim": "#baa98f"
+            },
+            {
+              "height": 2.75,
+              "kind": "frame",
+              "inset": 1.2,
+              "bays": 3,
+              "trim": "#b5aa98"
+            },
+            {
+              "height": 2.65,
+              "kind": "balcony",
+              "inset": 0.96,
+              "bays": 3,
+              "trim": "#a59b8c"
+            }
           ],
           "parapet": 0.32
         }
@@ -3000,9 +3228,27 @@
           "ground": 3.22,
           "recess": 0.75,
           "floors": [
-            { "height": 2.67, "kind": "balcony", "inset": 0.97, "bays": 3, "trim": "#a18471" },
-            { "height": 2.65, "kind": "balcony", "inset": 1.15, "bays": 3, "trim": "#c58d78" },
-            { "height": 2.55, "kind": "windows", "inset": 1.15, "bays": 2, "trim": "#a0806d" }
+            {
+              "height": 2.67,
+              "kind": "balcony",
+              "inset": 0.97,
+              "bays": 3,
+              "trim": "#a18471"
+            },
+            {
+              "height": 2.65,
+              "kind": "balcony",
+              "inset": 1.15,
+              "bays": 3,
+              "trim": "#c58d78"
+            },
+            {
+              "height": 2.55,
+              "kind": "windows",
+              "inset": 1.15,
+              "bays": 2,
+              "trim": "#a0806d"
+            }
           ],
           "parapet": 0.38
         }
@@ -3052,12 +3298,44 @@
           "ground": 3.24,
           "recess": 0.9,
           "floors": [
-            { "height": 2.95, "kind": "curtain", "inset": 0.2, "bays": 3, "trim": "#c0b7a9", "tint": "blue" },
-            { "height": 2.9, "kind": "curtain", "inset": 0.22, "bays": 3, "trim": "#b9afa1", "tint": "blue" },
-            { "height": 2.75, "kind": "curtain", "inset": 0.26, "bays": 3, "trim": "#b9afa1", "tint": "blue" },
-            { "height": 2.6, "kind": "windows", "inset": 0.9, "bays": 2, "trim": "#a8a193" }
+            {
+              "height": 2.95,
+              "kind": "curtain",
+              "inset": 0.2,
+              "bays": 3,
+              "trim": "#c0b7a9",
+              "tint": "blue"
+            },
+            {
+              "height": 2.9,
+              "kind": "curtain",
+              "inset": 0.22,
+              "bays": 3,
+              "trim": "#b9afa1",
+              "tint": "blue"
+            },
+            {
+              "height": 2.75,
+              "kind": "curtain",
+              "inset": 0.26,
+              "bays": 3,
+              "trim": "#b9afa1",
+              "tint": "blue"
+            },
+            {
+              "height": 2.6,
+              "kind": "windows",
+              "inset": 0.9,
+              "bays": 2,
+              "trim": "#a8a193"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 4.1, "rise": 1.01, "colour": "#3d3e43" },
+          "roof": {
+            "kind": "shed",
+            "depth": 4.1,
+            "rise": 1.01,
+            "colour": "#3d3e43"
+          },
           "parapet": 0.25
         }
       },
@@ -3159,11 +3437,34 @@
           "ground": 3.3,
           "recess": 0.65,
           "floors": [
-            { "height": 2.72, "kind": "windows", "inset": 0.2, "bays": 2, "trim": "#b69981" },
-            { "height": 2.7, "kind": "frame", "inset": 1.37, "bays": 3, "trim": "#ad927c" },
-            { "height": 2.7, "kind": "balcony", "inset": 1.22, "bays": 2, "trim": "#b9a48f" }
+            {
+              "height": 2.72,
+              "kind": "windows",
+              "inset": 0.2,
+              "bays": 2,
+              "trim": "#b69981"
+            },
+            {
+              "height": 2.7,
+              "kind": "frame",
+              "inset": 1.37,
+              "bays": 3,
+              "trim": "#ad927c"
+            },
+            {
+              "height": 2.7,
+              "kind": "balcony",
+              "inset": 1.22,
+              "bays": 2,
+              "trim": "#b9a48f"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 3.4, "rise": 0.75, "colour": "#454345" },
+          "roof": {
+            "kind": "shed",
+            "depth": 3.4,
+            "rise": 0.75,
+            "colour": "#454345"
+          },
           "parapet": 0.28
         }
       },
@@ -3217,9 +3518,27 @@
           "ground": 3.28,
           "recess": 0.92,
           "floors": [
-            { "height": 2.8, "kind": "windows", "inset": 0.33, "bays": 3, "trim": "#b7ab99" },
-            { "height": 2.75, "kind": "windows", "inset": 0.31, "bays": 3, "trim": "#b7ab99" },
-            { "height": 2.7, "kind": "balcony", "inset": 1.22, "bays": 2, "trim": "#b0a48f" }
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.33,
+              "bays": 3,
+              "trim": "#b7ab99"
+            },
+            {
+              "height": 2.75,
+              "kind": "windows",
+              "inset": 0.31,
+              "bays": 3,
+              "trim": "#b7ab99"
+            },
+            {
+              "height": 2.7,
+              "kind": "balcony",
+              "inset": 1.22,
+              "bays": 2,
+              "trim": "#b0a48f"
+            }
           ],
           "parapet": 0.55
         }
@@ -3316,11 +3635,41 @@
           "ground": 3.78,
           "recess": 1.46,
           "floors": [
-            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
-            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
-            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
-            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" },
-            { "height": 3.05, "kind": "blank", "inset": 0.13, "bays": 2, "trim": "#63778b" }
+            {
+              "height": 3.05,
+              "kind": "blank",
+              "inset": 0.13,
+              "bays": 2,
+              "trim": "#63778b"
+            },
+            {
+              "height": 3.05,
+              "kind": "blank",
+              "inset": 0.13,
+              "bays": 2,
+              "trim": "#63778b"
+            },
+            {
+              "height": 3.05,
+              "kind": "blank",
+              "inset": 0.13,
+              "bays": 2,
+              "trim": "#63778b"
+            },
+            {
+              "height": 3.05,
+              "kind": "blank",
+              "inset": 0.13,
+              "bays": 2,
+              "trim": "#63778b"
+            },
+            {
+              "height": 3.05,
+              "kind": "blank",
+              "inset": 0.13,
+              "bays": 2,
+              "trim": "#63778b"
+            }
           ],
           "parapet": 0.36
         }
@@ -3372,12 +3721,44 @@
           "ground": 3.3,
           "recess": 1.15,
           "floors": [
-            { "height": 2.8, "kind": "curtain", "inset": 0.23, "bays": 3, "trim": "#bdb8ab", "tint": "blue" },
-            { "height": 2.8, "kind": "curtain", "inset": 0.23, "bays": 3, "trim": "#bdb8ab", "tint": "blue" },
-            { "height": 2.8, "kind": "curtain", "inset": 0.23, "bays": 3, "trim": "#bdb8ab", "tint": "blue" },
-            { "height": 2.65, "kind": "windows", "inset": 0.72, "bays": 3, "trim": "#d2c7ab" }
+            {
+              "height": 2.8,
+              "kind": "curtain",
+              "inset": 0.23,
+              "bays": 3,
+              "trim": "#bdb8ab",
+              "tint": "blue"
+            },
+            {
+              "height": 2.8,
+              "kind": "curtain",
+              "inset": 0.23,
+              "bays": 3,
+              "trim": "#bdb8ab",
+              "tint": "blue"
+            },
+            {
+              "height": 2.8,
+              "kind": "curtain",
+              "inset": 0.23,
+              "bays": 3,
+              "trim": "#bdb8ab",
+              "tint": "blue"
+            },
+            {
+              "height": 2.65,
+              "kind": "windows",
+              "inset": 0.72,
+              "bays": 3,
+              "trim": "#d2c7ab"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 5.1, "rise": 1.0, "colour": "#584647" },
+          "roof": {
+            "kind": "shed",
+            "depth": 5.1,
+            "rise": 1.0,
+            "colour": "#584647"
+          },
           "parapet": 0.3
         }
       },
@@ -3429,8 +3810,20 @@
           "ground": 3.15,
           "recess": 0.73,
           "floors": [
-            { "height": 2.78, "kind": "windows", "inset": 0.29, "bays": 2, "trim": "#bd9e78" },
-            { "height": 2.58, "kind": "balcony", "inset": 1.0, "bays": 2, "trim": "#bf9f79" }
+            {
+              "height": 2.78,
+              "kind": "windows",
+              "inset": 0.29,
+              "bays": 2,
+              "trim": "#bd9e78"
+            },
+            {
+              "height": 2.58,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 2,
+              "trim": "#bf9f79"
+            }
           ],
           "parapet": 0.41
         }
@@ -3483,10 +3876,27 @@
           "ground": 3.22,
           "recess": 0.9,
           "floors": [
-            { "height": 2.68, "kind": "balcony", "inset": 1.16, "bays": 3, "trim": "#6b7865" },
-            { "height": 2.78, "kind": "windows", "inset": 0.3, "bays": 4, "trim": "#8e9a82" }
+            {
+              "height": 2.68,
+              "kind": "balcony",
+              "inset": 1.16,
+              "bays": 3,
+              "trim": "#6b7865"
+            },
+            {
+              "height": 2.78,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 4,
+              "trim": "#8e9a82"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 4.9, "rise": 0.7, "colour": "#465247" },
+          "roof": {
+            "kind": "shed",
+            "depth": 4.9,
+            "rise": 0.7,
+            "colour": "#465247"
+          },
           "parapet": 0.28
         }
       },
@@ -3541,10 +3951,28 @@
           "ground": 3.18,
           "recess": 0.7,
           "floors": [
-            { "height": 2.7, "kind": "windows", "inset": 0.23, "bays": 2, "trim": "#b6af9c" },
-            { "height": 2.75, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#788793", "tint": "blue" }
+            {
+              "height": 2.7,
+              "kind": "windows",
+              "inset": 0.23,
+              "bays": 2,
+              "trim": "#b6af9c"
+            },
+            {
+              "height": 2.75,
+              "kind": "curtain",
+              "inset": 0.27,
+              "bays": 2,
+              "trim": "#788793",
+              "tint": "blue"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 3.9, "rise": 0.92, "colour": "#3f4949" },
+          "roof": {
+            "kind": "shed",
+            "depth": 3.9,
+            "rise": 0.92,
+            "colour": "#3f4949"
+          },
           "parapet": 0.27
         }
       },
@@ -3623,10 +4051,35 @@
           "ground": 3.35,
           "recess": 1.12,
           "floors": [
-            { "height": 2.8, "kind": "windows", "inset": 0.45, "bays": 3, "trim": "#9a9c98" },
-            { "height": 2.75, "kind": "balcony", "inset": 1.0, "bays": 3, "trim": "#486e79" },
-            { "height": 2.75, "kind": "curtain", "inset": 0.28, "bays": 3, "trim": "#426679", "tint": "blue" },
-            { "height": 2.55, "kind": "windows", "inset": 0.53, "bays": 3, "trim": "#a97162" }
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.45,
+              "bays": 3,
+              "trim": "#9a9c98"
+            },
+            {
+              "height": 2.75,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 3,
+              "trim": "#486e79"
+            },
+            {
+              "height": 2.75,
+              "kind": "curtain",
+              "inset": 0.28,
+              "bays": 3,
+              "trim": "#426679",
+              "tint": "blue"
+            },
+            {
+              "height": 2.55,
+              "kind": "windows",
+              "inset": 0.53,
+              "bays": 3,
+              "trim": "#a97162"
+            }
           ],
           "parapet": 0.42
         }
@@ -4032,10 +4485,34 @@
           "ground": 3.35,
           "recess": 1.14,
           "floors": [
-            { "height": 2.85, "kind": "balcony", "inset": 1.28, "bays": 3, "trim": "#b7a68d" },
-            { "height": 2.8, "kind": "balcony", "inset": 1.19, "bays": 3, "trim": "#b7a68d" },
-            { "height": 2.75, "kind": "frame", "inset": 1.45, "bays": 3, "trim": "#b3a389" },
-            { "height": 2.6, "kind": "windows", "inset": 1.5, "bays": 2, "trim": "#b3a389" }
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 1.28,
+              "bays": 3,
+              "trim": "#b7a68d"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 1.19,
+              "bays": 3,
+              "trim": "#b7a68d"
+            },
+            {
+              "height": 2.75,
+              "kind": "frame",
+              "inset": 1.45,
+              "bays": 3,
+              "trim": "#b3a389"
+            },
+            {
+              "height": 2.6,
+              "kind": "windows",
+              "inset": 1.5,
+              "bays": 2,
+              "trim": "#b3a389"
+            }
           ],
           "parapet": 0.36
         }
@@ -4090,8 +4567,20 @@
           "ground": 3.2,
           "recess": 0.8,
           "floors": [
-            { "height": 2.72, "kind": "balcony", "inset": 1.18, "bays": 2, "trim": "#ada18f" },
-            { "height": 2.73, "kind": "windows", "inset": 0.36, "bays": 2, "trim": "#afa18d" }
+            {
+              "height": 2.72,
+              "kind": "balcony",
+              "inset": 1.18,
+              "bays": 2,
+              "trim": "#ada18f"
+            },
+            {
+              "height": 2.73,
+              "kind": "windows",
+              "inset": 0.36,
+              "bays": 2,
+              "trim": "#afa18d"
+            }
           ],
           "parapet": 0.43
         }
@@ -4145,9 +4634,27 @@
           "ground": 3.1,
           "recess": 0.79,
           "floors": [
-            { "height": 2.71, "kind": "balcony", "inset": 1.2, "bays": 2, "trim": "#ae9588" },
-            { "height": 2.78, "kind": "windows", "inset": 0.37, "bays": 2, "trim": "#b9977f" },
-            { "height": 2.57, "kind": "windows", "inset": 0.82, "bays": 2, "trim": "#b29784" }
+            {
+              "height": 2.71,
+              "kind": "balcony",
+              "inset": 1.2,
+              "bays": 2,
+              "trim": "#ae9588"
+            },
+            {
+              "height": 2.78,
+              "kind": "windows",
+              "inset": 0.37,
+              "bays": 2,
+              "trim": "#b9977f"
+            },
+            {
+              "height": 2.57,
+              "kind": "windows",
+              "inset": 0.82,
+              "bays": 2,
+              "trim": "#b29784"
+            }
           ],
           "parapet": 0.44
         }
@@ -4199,8 +4706,20 @@
           "ground": 3.24,
           "recess": 0.79,
           "floors": [
-            { "height": 2.68, "kind": "windows", "inset": 0.34, "bays": 3, "trim": "#9c9b90" },
-            { "height": 2.7, "kind": "balcony", "inset": 1.46, "bays": 3, "trim": "#708582" }
+            {
+              "height": 2.68,
+              "kind": "windows",
+              "inset": 0.34,
+              "bays": 3,
+              "trim": "#9c9b90"
+            },
+            {
+              "height": 2.7,
+              "kind": "balcony",
+              "inset": 1.46,
+              "bays": 3,
+              "trim": "#708582"
+            }
           ],
           "parapet": 0.52
         }
@@ -4255,9 +4774,27 @@
           "ground": 3.22,
           "recess": 0.76,
           "floors": [
-            { "height": 2.67, "kind": "balcony", "inset": 1.05, "bays": 3, "trim": "#b7ac92" },
-            { "height": 2.76, "kind": "balcony", "inset": 1.83, "bays": 3, "trim": "#aaa48c" },
-            { "height": 2.62, "kind": "frame", "inset": 1.42, "bays": 3, "trim": "#b3a489" }
+            {
+              "height": 2.67,
+              "kind": "balcony",
+              "inset": 1.05,
+              "bays": 3,
+              "trim": "#b7ac92"
+            },
+            {
+              "height": 2.76,
+              "kind": "balcony",
+              "inset": 1.83,
+              "bays": 3,
+              "trim": "#aaa48c"
+            },
+            {
+              "height": 2.62,
+              "kind": "frame",
+              "inset": 1.42,
+              "bays": 3,
+              "trim": "#b3a489"
+            }
           ],
           "parapet": 0.29
         }
@@ -4285,9 +4822,9 @@
       "appearance": {
         "palette": [
           "grey",
-          "red",
-          "green",
-          "cream"
+          "dark green",
+          "cream",
+          "red"
         ],
         "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
@@ -4296,12 +4833,15 @@
         ],
         "bay_sequence_complete": false,
         "sign_text_visible": [
-          "सहारा डेन्टल"
+          "सहारा डेन्टल",
+          "ALL IT Solution",
+          "SAMSUNG Galaxy"
         ],
         "features": [
-          "red signboard",
-          "green rooftop board",
-          "white-mullioned"
+          "faded signboard fascia",
+          "teal-framed rooftop glazing",
+          "wraparound upper balcony",
+          "white-mullioned display glazing"
         ],
         "interior": null,
         "rear_elevation": null
@@ -4328,9 +4868,9 @@
       "appearance": {
         "palette": [
           "grey",
-          "red",
-          "green",
-          "cream"
+          "dark green",
+          "cream",
+          "red"
         ],
         "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
@@ -4340,13 +4880,15 @@
         ],
         "bay_sequence_complete": false,
         "sign_text_visible": [
-          "सहारा डेन्टल"
+          "सहारा डेन्टल",
+          "ALL IT Solution",
+          "SAMSUNG Galaxy"
         ],
         "features": [
-          "red signboard",
-          "large rooftop board",
-          "green rooftop board",
-          "white-mullioned"
+          "faded signboard fascia",
+          "teal-framed rooftop glazing",
+          "wraparound upper balcony",
+          "white-mullioned display glazing"
         ],
         "interior": null,
         "rear_elevation": null
@@ -4532,10 +5074,35 @@
           "ground": 3.35,
           "recess": 1.35,
           "floors": [
-            { "height": 2.85, "kind": "balcony", "inset": 1.15, "bays": 2, "trim": "#966f54" },
-            { "height": 2.85, "kind": "balcony", "inset": 1.16, "bays": 2, "trim": "#966f54" },
-            { "height": 2.6, "kind": "curtain", "inset": 0.36, "bays": 2, "trim": "#a87555", "tint": "blue" },
-            { "height": 2.37, "kind": "windows", "inset": 1.1, "bays": 2, "trim": "#a78161" }
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 1.15,
+              "bays": 2,
+              "trim": "#966f54"
+            },
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 1.16,
+              "bays": 2,
+              "trim": "#966f54"
+            },
+            {
+              "height": 2.6,
+              "kind": "curtain",
+              "inset": 0.36,
+              "bays": 2,
+              "trim": "#a87555",
+              "tint": "blue"
+            },
+            {
+              "height": 2.37,
+              "kind": "windows",
+              "inset": 1.1,
+              "bays": 2,
+              "trim": "#a78161"
+            }
           ],
           "parapet": 0.33
         }
@@ -4569,9 +5136,13 @@
           "obscured"
         ],
         "bay_sequence_complete": false,
-        "sign_text_visible": [],
+        "sign_text_visible": [
+          "SIGMA ABROAD STUDY",
+          "बुद्ध सुब्बा ज्वेलरी"
+        ],
         "features": [
-          "blue glazing"
+          "blue glazing",
+          "yellow signboard"
         ],
         "interior": null,
         "rear_elevation": null,
@@ -4579,12 +5150,45 @@
           "ground": 3.35,
           "recess": 0.72,
           "floors": [
-            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" },
-            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" },
-            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" },
-            { "height": 3.1, "kind": "curtain", "inset": 0.3, "bays": 3, "trim": "#c6cbcb", "tint": "blue" }
+            {
+              "height": 3.1,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#c6cbcb",
+              "tint": "blue"
+            },
+            {
+              "height": 3.1,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#c6cbcb",
+              "tint": "blue"
+            },
+            {
+              "height": 3.1,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#c6cbcb",
+              "tint": "blue"
+            },
+            {
+              "height": 3.1,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#c6cbcb",
+              "tint": "blue"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 4.6, "rise": 1.16, "colour": "#373b40" },
+          "roof": {
+            "kind": "shed",
+            "depth": 4.6,
+            "rise": 1.16,
+            "colour": "#373b40"
+          },
           "parapet": 0.28
         }
       },
@@ -4601,28 +5205,38 @@
       ],
       "status": "observed",
       "match": {
-        "building_id": "1dcdb25e-8e54-4433-abf1-cd26d30a7294",
+        "building_id": "c0884733-0405-4959-804b-d8984bca469d",
         "osm_ids": [
-          "way/456959733"
+          "way/479210725"
         ],
         "status": "candidate"
       },
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
+          "off white",
           "grey",
           "dark grey",
-          "cream",
           "yellow"
         ],
         "visible_storeys": 3,
         "ground_floor_bays_visible_left_to_right": [
-          "dark_shutter",
-          "obscured",
-          "dark_shutter"
+          "open",
+          "shutter",
+          "open_stair",
+          "shutter",
+          "shutter"
         ],
-        "bay_sequence_complete": false,
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.3,
+          1.1,
+          0.9,
+          1.1,
+          1.05
+        ],
         "sign_text_visible": [
+          "R 15 DENIM",
           "RCT Market",
           "PLANET FITNESS & SPA"
         ],
@@ -4630,21 +5244,35 @@
           "exposed horizontal slabs",
           "glazed upper strip",
           "top-floor sign",
-          "horizontal canopy"
+          "horizontal canopy",
+          "rct market complex"
         ],
-        "interior": null,
-        "rear_elevation": null,
         "section": {
-          "ground": 3.3,
-          "recess": 1.2,
+          "ground": 3.45,
+          "recess": 2.0,
           "floors": [
-            { "height": 3.05, "kind": "frame", "inset": 1.4, "bays": 4, "trim": "#9c8b71" },
-            { "height": 3.6, "kind": "curtain", "inset": 3.4, "bays": 4, "trim": "#b8b6ad", "tint": "pale" }
+            {
+              "height": 3.15,
+              "kind": "balcony",
+              "inset": 1.35,
+              "bays": 4,
+              "trim": "#dedad0"
+            },
+            {
+              "height": 3.25,
+              "kind": "curtain",
+              "inset": 0.42,
+              "bays": 4,
+              "trim": "#e7e3da",
+              "tint": "dark"
+            }
           ],
-          "parapet": 0.7
-        }
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
       },
-      "review_note": "Dec 3 pass, owner's local knowledge + south_right_01/03: this is RCT Market, a big two-level market building right at the road (shops below, an open concrete floor above), with Planet Fitness & Spa as a glazed hall on top set well back from the road front. Oasis Fitness is a separate building on the south slice.",
+      "review_note": "Full-width 14.2m RCT Market + Planet Fitness & Spa complex: 5 ground shops/stairwell (maroon awning south shop, green-white striped awning stall, open dark interior staircase hall, R 15 DENIM shutter + blue header shutter), continuous white masonry-pier 1F balcony with RCT Market mezzanine sign, and full-width 2F dark curtain glass hall topped by Planet Fitness & Spa sign + rear red-bordered boards.",
       "model_hint": "chowkKit"
     },
     {
@@ -4658,27 +5286,33 @@
       ],
       "status": "observed",
       "match": {
-        "building_id": "1dcdb25e-8e54-4433-abf1-cd26d30a7294",
+        "building_id": "c0884733-0405-4959-804b-d8984bca469d",
         "osm_ids": [
-          "way/456959733"
+          "way/479210725"
         ],
         "status": "candidate"
       },
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
+          "orange",
+          "terracotta",
           "cream",
-          "blue",
           "teal",
-          "orange"
+          "blue"
         ],
-        "visible_storeys": 4,
+        "visible_storeys": 3,
         "ground_floor_bays_visible_left_to_right": [
           "blue_shutter",
-          "entry",
+          "recessed_entry",
           "blue_shutter"
         ],
-        "bay_sequence_complete": false,
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.0,
+          0.85,
+          1.0
+        ],
         "sign_text_visible": [
           "OASIS FITNESS",
           "change",
@@ -4689,22 +5323,114 @@
           "yellow-on-dark",
           "upper floor sign",
           "steps",
-          "horizontal canopy"
+          "horizontal canopy",
+          "full canopy",
+          "multi sign rail"
         ],
-        "interior": null,
-        "rear_elevation": null,
         "section": {
-          "ground": 3.05,
+          "ground": 3.4,
+          "recess": 1.15,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "balcony",
+              "inset": 0.55,
+              "bays": 3,
+              "trim": "#3d4246"
+            },
+            {
+              "height": 3.05,
+              "kind": "windows",
+              "inset": 0.35,
+              "bays": 2,
+              "trim": "#d66434",
+              "tint": "#72b8a3"
+            }
+          ],
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "review_note": "8.2m wide Oasis Fitness building south of Planet Fitness: 3 blue-shuttered ground bays under full pale awning, 1F multi-sign balcony + full black 'change' header beam, 2F bold orange terracotta portal frame with green reflective sliding glass + black/yellow OASIS FITNESS sign, crowned by red-bordered HONGSHI rooftop frame.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_03_blue_glass",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_04_front"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "a360c135-41bc-4a1b-81df-a78b005bface",
+        "osm_ids": [
+          "way/456959921"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "light blue",
+          "dark grey",
+          "cream",
+          "blue"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "recessed_entry",
+          "red_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.55,
+          1.45
+        ],
+        "sign_text_visible": [],
+        "features": [
+          "blue glazing",
+          "blue awning",
+          "full canopy",
+          "horizontal canopy",
+          "blue curtain frame"
+        ],
+        "section": {
+          "ground": 3.35,
           "recess": 0.9,
           "floors": [
-            { "height": 2.75, "kind": "balcony", "inset": 0.35, "bays": 2, "trim": "#3d4144" },
-            { "height": 2.65, "kind": "curtain", "inset": 0.2, "bays": 2, "trim": "#494f50", "tint": "blue" },
-            { "height": 2.9, "kind": "windows", "inset": 0.3, "bays": 2, "trim": "#d37743", "tint": "#7fbfae" }
+            {
+              "height": 3.05,
+              "kind": "curtain",
+              "inset": 0.32,
+              "bays": 2,
+              "trim": "#6c92ba",
+              "tint": "dark"
+            },
+            {
+              "height": 3.05,
+              "kind": "curtain",
+              "inset": 0.32,
+              "bays": 2,
+              "trim": "#6c92ba",
+              "tint": "dark"
+            },
+            {
+              "height": 2.95,
+              "kind": "curtain",
+              "inset": 0.32,
+              "bays": 2,
+              "trim": "#6c92ba",
+              "tint": "dark"
+            }
           ],
-          "parapet": 0.3
-        }
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
       },
-      "review_note": "Dec 3 pass (south_right_01-03): Oasis Fitness is its own narrow four-storey building south of RCT Market, taller than the market: blue shutters and steps, dark 'change' boards on the first floor, a blue-glass floor, the black-and-yellow OASIS FITNESS board and a teal top floor with orange edges.",
+      "review_note": "July 2024 user photos show finished 4-storey narrow light-blue-framed dark grid curtain-glass building directly between Oasis Fitness and Skill Campus / Cloth House.",
       "model_hint": "chowkKit"
     },
     {
@@ -4713,56 +5439,212 @@
       "side": "right",
       "evidence": [
         "south_right_03_front",
-        "south_right_03_from_chowk"
+        "south_right_05_front",
+        "south_right_06_front"
       ],
       "status": "observed",
       "match": {
-        "building_id": "a360c135-41bc-4a1b-81df-a78b005bface",
+        "building_id": "dbda8056-e725-432b-9320-91fc2f186cee",
         "osm_ids": [
-          "way/456959921"
+          "way/1063779305"
         ],
-        "status": "unresolved"
+        "status": "candidate"
       },
       "archetype_hint": "balcony_block",
       "appearance": {
         "palette": [
           "cream",
-          "grey",
-          "dark grey"
+          "off white",
+          "blue",
+          "red"
         ],
-        "visible_storeys": 3,
+        "visible_storeys": 4,
         "ground_floor_bays_visible_left_to_right": [
-          "dark_recessed_shopfront",
-          "entry"
+          "shutter",
+          "open",
+          "open"
         ],
-        "bay_sequence_complete": false,
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.95,
+          1.1,
+          1.1
+        ],
         "sign_text_visible": [
+          "CLOTH HOUSE",
+          "COFFEE SHOP",
           "SKILL CAMPUS",
-          "COFFEE SHOP"
+          "HOTEL MANAGEMENT COLLEGE"
         ],
         "features": [
           "wide pale balcony band",
           "horizontal metal railing",
           "deep column-fronted ground recess",
-          "upper floor sign"
-        ],
-        "interior": null,
-        "rear_elevation": null,
-        "bay_widths_ratio": [
-          1.3,
-          0.85
+          "upper floor sign",
+          "skill campus complex"
         ],
         "section": {
-          "ground": 3.15,
-          "recess": 1.25,
+          "ground": 3.3,
+          "recess": 1.3,
           "floors": [
-            { "height": 2.85, "kind": "balcony", "inset": 1.18, "bays": 2, "trim": "#c6b99f" },
-            { "height": 2.65, "kind": "balcony", "inset": 1.25, "bays": 2, "trim": "#c6b99f" }
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 1.05,
+              "bays": 3,
+              "trim": "#dcd5c5"
+            },
+            {
+              "height": 2.75,
+              "kind": "balcony",
+              "inset": 1.05,
+              "bays": 3,
+              "trim": "#dcd5c5"
+            },
+            {
+              "height": 2.65,
+              "kind": "balcony",
+              "inset": 1.05,
+              "bays": 3,
+              "trim": "#dcd5c5"
+            }
           ],
-          "parapet": 0.37
-        }
+          "roof": {
+            "kind": "shed",
+            "depth": 5.0,
+            "rise": 1.1,
+            "colour": "#5b6268"
+          },
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
       },
-      "review_note": "Dec 3 pass: unmapped from a360c135 (2 m in the 2.5D data, a low structure); the Skill Campus listing is at d8ca7477 further south.",
+      "review_note": "Matched directly north of d8ca7477 on dbda8056 (verified in south_right_06_front and July 2024 user photos): Cloth House south bay + vertical pier banner, ground busy garment shop + green/striped awnings, 1F Coffee Shop with planter rail, 2F Skill Campus balcony, 3F Hotel Management College terrace shed.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "harisiddhi_emporium",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_06_front",
+        "user_pano_01"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d8ca7477-7b4d-4d2a-8816-2e5ca2a8064f",
+        "osm_ids": [
+          "way/479210712"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "yellow",
+          "grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "open"
+        ],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [
+          "हरिसिद्धि इम्पोरियम",
+          "HARISIDDHI"
+        ],
+        "features": [
+          "horizontal canopy",
+          "exposed veranda",
+          "yellow fascia"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 1.1,
+          "floors": [
+            {
+              "height": 2.9,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 1,
+              "trim": "#dcd5c4"
+            }
+          ],
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "gayatri_store",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_06_front",
+        "user_pano_01"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d8ca7477-7b4d-4d2a-8816-2e5ca2a8064f",
+        "osm_ids": [
+          "way/479210712"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": [
+          "white",
+          "black",
+          "light grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "glazed_front",
+          "open"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.2,
+          0.85
+        ],
+        "sign_text_visible": [
+          "GAYATRI STORE",
+          "Gayatri"
+        ],
+        "features": [
+          "dark glazing",
+          "white-framed",
+          "corrugated terrace shed"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.65,
+          "floors": [
+            {
+              "height": 2.95,
+              "kind": "curtain",
+              "inset": 0.22,
+              "bays": 2,
+              "trim": "#eceae4",
+              "tint": "dark"
+            }
+          ],
+          "roof": {
+            "kind": "shed",
+            "depth": 4.2,
+            "rise": 0.45,
+            "colour": "#383b3e"
+          },
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
       "model_hint": "chowkKit"
     },
     {
@@ -4773,11 +5655,11 @@
         "south_right_05_front",
         "south_right_05_from_chowk"
       ],
-      "status": "observed",
+      "status": "not_visible",
       "match": {
         "building_id": "dbda8056-e725-432b-9320-91fc2f186cee",
         "osm_ids": [],
-        "status": "candidate"
+        "status": "unresolved"
       },
       "archetype_hint": "shutter_shop",
       "appearance": {
@@ -4855,10 +5737,34 @@
           "ground": 3.22,
           "recess": 0.59,
           "floors": [
-            { "height": 2.55, "kind": "balcony", "inset": 0.9, "bays": 2, "trim": "#ac9c81" },
-            { "height": 2.68, "kind": "windows", "inset": 0.18, "bays": 3, "trim": "#b18b73" },
-            { "height": 2.66, "kind": "windows", "inset": 0.23, "bays": 3, "trim": "#8d9dad" },
-            { "height": 2.6, "kind": "windows", "inset": 0.88, "bays": 2, "trim": "#bdb2a1" }
+            {
+              "height": 2.55,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 2,
+              "trim": "#ac9c81"
+            },
+            {
+              "height": 2.68,
+              "kind": "windows",
+              "inset": 0.18,
+              "bays": 3,
+              "trim": "#b18b73"
+            },
+            {
+              "height": 2.66,
+              "kind": "windows",
+              "inset": 0.23,
+              "bays": 3,
+              "trim": "#8d9dad"
+            },
+            {
+              "height": 2.6,
+              "kind": "windows",
+              "inset": 0.88,
+              "bays": 2,
+              "trim": "#bdb2a1"
+            }
           ],
           "parapet": 0.5
         }
@@ -5146,7 +6052,8 @@
         ],
         "bay_sequence_complete": true,
         "sign_text_visible": [
-          "PRIME BANK"
+          "PRIME BANK",
+          "न्यू शुभ लाभ स्टोर"
         ],
         "features": [
           "horizontal metal railing",
@@ -5160,8 +6067,20 @@
           "ground": 3.2,
           "recess": 0.75,
           "floors": [
-            { "height": 2.8, "kind": "balcony", "inset": 1.35, "bays": 2, "trim": "#9e9b91" },
-            { "height": 2.8, "kind": "windows", "inset": 0.2, "bays": 2, "trim": "#ebeadf" },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 1.35,
+              "bays": 2,
+              "trim": "#9e9b91"
+            },
+            {
+              "height": 2.8,
+              "kind": "windows",
+              "inset": 0.2,
+              "bays": 2,
+              "trim": "#ebeadf"
+            },
             {
               "height": 2.8,
               "kind": "windows",
@@ -5222,8 +6141,8 @@
       "side": "right",
       "evidence": [
         "south_right_06_front",
-        "south_right_06_from_chowk",
-        "south_right_06_from_far"
+        "user_pano_01",
+        "user_pano_02"
       ],
       "status": "observed",
       "match": {
@@ -5237,24 +6156,108 @@
       "appearance": {
         "palette": [
           "cream",
-          "grey"
+          "tan",
+          "green",
+          "brown"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "open",
+          "open"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.0,
+          1.05
+        ],
+        "sign_text_visible": [
+          "लक्ष्मी वस्त्रालय"
+        ],
+        "features": [
+          "hanging cloth drape",
+          "planter greenery",
+          "solar rooftop panel"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.9,
+          "floors": [
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 0.75,
+              "bays": 2,
+              "trim": "#9c9182"
+            },
+            {
+              "height": 2.75,
+              "kind": "balcony",
+              "inset": 2.4,
+              "bays": 2,
+              "trim": "#bfb4a4"
+            }
+          ],
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "muskan_trade",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_06_front",
+        "user_pano_02",
+        "user_pano_03"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "d8ca7477-7b4d-4d2a-8816-2e5ca2a8064f",
+        "osm_ids": [
+          "way/479210712"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "cream",
+          "yellow",
+          "teal"
         ],
         "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
-          "teal_shutter",
-          "shutter",
-          "dark_shutter"
+          "open",
+          "recess"
         ],
         "bay_sequence_complete": true,
-        "sign_text_visible": [],
-        "features": [],
+        "bay_widths_ratio": [
+          1.5,
+          0.55
+        ],
+        "sign_text_visible": [
+          "MUSKAN TRADE"
+        ],
+        "features": [
+          "wide upper display glazing",
+          "white-mullioned"
+        ],
         "section": {
-          "ground": 3.05,
-          "recess": 0.6,
+          "ground": 3.2,
+          "recess": 1.0,
           "floors": [
-            { "height": 2.65, "kind": "windows", "inset": 0.27, "bays": 3, "trim": "#af9e83" }
+            {
+              "height": 2.9,
+              "kind": "windows",
+              "inset": 0.25,
+              "bays": 2,
+              "trim": "#cfc7b6"
+            }
           ],
-          "parapet": 0.56
+          "parapet": 0.35
         },
         "interior": null,
         "rear_elevation": null
@@ -5267,7 +6270,8 @@
       "side": "right",
       "evidence": [
         "south_right_07_front",
-        "south_right_06_front"
+        "user_pano_02",
+        "user_pano_03"
       ],
       "status": "observed",
       "match": {
@@ -5277,48 +6281,47 @@
         ],
         "status": "candidate"
       },
-      "archetype_hint": "shutter_shop",
+      "archetype_hint": "commercial",
       "appearance": {
         "palette": [
+          "blue",
           "cream",
-          "grey",
-          "red"
+          "white"
         ],
         "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
-          "shutter",
           "open",
-          "shutter",
-          "shutter"
+          "open"
         ],
-        "bay_sequence_complete": false,
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.55,
+          1.45
+        ],
         "sign_text_visible": [
-          "डि. एस. डाइ"
+          "डि. एश. सुटिङ्ग"
         ],
         "features": [
-          "corrugated terrace shed",
-          "grey roof",
-          "stacked fascia",
-          "balconies"
+          "blue fascia",
+          "upper floor sign"
         ],
-        "interior": null,
-        "rear_elevation": null,
         "section": {
-          "ground": 3.3,
-          "recess": 0.9,
+          "ground": 3.2,
+          "recess": 0.85,
           "floors": [
             {
               "height": 2.9,
-              "kind": "balcony",
-              "inset": 1.3,
-              "bays": 4,
-              "trim": "#a8a397"
+              "kind": "windows",
+              "inset": 0.25,
+              "bays": 1,
+              "trim": "#d6d0c4"
             }
           ],
-          "parapet": 0.6
-        }
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
       },
-      "review_note": "Dec 3 pass (south_right_07_front): old two-storey shop row with a deep first-floor balcony under a big corrugated-metal shed roof, faded boards, dusty forecourt with young street trees.",
       "model_hint": "chowkKit"
     },
     {
@@ -5326,7 +6329,10 @@
       "approach": "south",
       "side": "right",
       "evidence": [
-        "south_right_08_front"
+        "south_right_08_front",
+        "user_pano_04",
+        "user_pano_05",
+        "user_pano_06"
       ],
       "status": "observed",
       "match": {
@@ -5334,43 +6340,175 @@
         "osm_ids": [],
         "status": "candidate"
       },
-      "archetype_hint": "shutter_shop",
+      "archetype_hint": "commercial",
       "appearance": {
         "palette": [
-          "white",
+          "off white",
           "grey",
-          "blue"
+          "blue",
+          "red"
         ],
         "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
-          "blank",
           "blue_shutter",
           "blue_shutter",
-          "shutter"
+          "open"
         ],
         "bay_sequence_complete": true,
-        "sign_text_visible": [],
-        "features": [
-          "pale piers"
+        "bay_widths_ratio": [
+          1.0,
+          1.0,
+          1.15
         ],
-        "interior": null,
-        "rear_elevation": null,
+        "sign_text_visible": [
+          "Nail Art"
+        ],
+        "features": [
+          "blue awning",
+          "spiral stair",
+          "red roof shed"
+        ],
         "section": {
-          "ground": 3.2,
-          "recess": 0.5,
+          "ground": 3.3,
+          "recess": 0.75,
           "floors": [
             {
               "height": 3.0,
-              "kind": "frame",
-              "inset": 1.2,
+              "kind": "balcony",
+              "inset": 0.85,
               "bays": 3,
-              "trim": "#e6e2d8"
+              "trim": "#e4e0d6"
             }
           ],
+          "roof": {
+            "kind": "shed",
+            "depth": 6.4,
+            "rise": 0.72,
+            "colour": "#404448"
+          },
           "parapet": 0.3
-        }
+        },
+        "interior": null,
+        "rear_elevation": null
       },
-      "review_note": "Dec 3 pass (south_right_08_front): two-storey white concrete frame next south of the twin-gable KONKA building, blue shutters below, open half-finished first floor, rubble forecourt.",
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_09_white_jeweller",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "user_pano_05",
+        "user_pano_06"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "788c07cd-381a-4201-a5ef-312b2cda01ac",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "white",
+          "red",
+          "grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "recess",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.55,
+          1.4
+        ],
+        "sign_text_visible": [
+          "जयपुर ज्वेलर्स"
+        ],
+        "features": [
+          "red fascia",
+          "balconies"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.85,
+          "floors": [
+            {
+              "height": 2.95,
+              "kind": "balcony",
+              "inset": 0.8,
+              "bays": 1,
+              "trim": "#edeae2"
+            }
+          ],
+          "parapet": 0.32
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_09_bold_red",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "user_pano_05",
+        "user_pano_06",
+        "user_pano_07"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "788c07cd-381a-4201-a5ef-312b2cda01ac",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "red",
+          "cream",
+          "dark brown"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "blue_shutter",
+          "dark_shutter",
+          "recess"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.15,
+          1.25,
+          0.55
+        ],
+        "sign_text_visible": [
+          "शिलालेख / ताम्रपत्र"
+        ],
+        "features": [
+          "red wall",
+          "vertical pier sign",
+          "rooftop board"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.75,
+          "floors": [
+            {
+              "height": 3.05,
+              "kind": "windows",
+              "inset": 0.2,
+              "bays": 2,
+              "trim": "#eeeae0"
+            }
+          ],
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
       "model_hint": "chowkKit"
     },
     {
@@ -5379,8 +6517,8 @@
       "side": "right",
       "evidence": [
         "south_right_08_front",
-        "south_right_08_from_chowk",
-        "south_right_08_from_far"
+        "user_pano_03",
+        "user_pano_04"
       ],
       "status": "observed",
       "match": {
@@ -5394,24 +6532,101 @@
       "appearance": {
         "palette": [
           "tan",
-          "grey"
+          "grey",
+          "blue"
         ],
         "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
-          "blue_shutter",
-          "dark_shutter"
+          "recess",
+          "open",
+          "shutter",
+          "shutter"
         ],
         "bay_sequence_complete": true,
-        "sign_text_visible": [],
-        "features": [],
+        "bay_widths_ratio": [
+          0.55,
+          1.25,
+          1.25,
+          0.95
+        ],
+        "sign_text_visible": [
+          "S.T. Carpet",
+          "आरुष कस्मेटिक",
+          "KONKA"
+        ],
+        "features": [
+          "konka parapet",
+          "twin blue gables"
+        ],
         "section": {
-          "ground": 3.15,
-          "recess": 0.45,
+          "ground": 3.2,
+          "recess": 0.75,
           "floors": [
-            { "height": 2.75, "kind": "balcony", "inset": 0.94, "bays": 2, "trim": "#8c8475" }
+            {
+              "height": 2.85,
+              "kind": "balcony",
+              "inset": 0.95,
+              "bays": 3,
+              "trim": "#9f9788"
+            }
           ],
-          "roof": { "kind": "twin-gable", "depth": 6.4, "rise": 0.62, "colour": "#354652" },
-          "parapet": 0.2
+          "roof": {
+            "kind": "twin-gable",
+            "depth": 6.4,
+            "rise": 0.88,
+            "colour": "#205298"
+          },
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "sagun_jewellers",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_08_front",
+        "user_pano_04",
+        "user_pano_05"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "194b865c-2fc6-429a-b15a-f87ea9e557e4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": [
+          "grey",
+          "red",
+          "blue"
+        ],
+        "visible_storeys": 1,
+        "ground_floor_bays_visible_left_to_right": [
+          "blue_shutter",
+          "blue_shutter"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.0,
+          1.05
+        ],
+        "sign_text_visible": [
+          "सगुन ज्वेलर्स"
+        ],
+        "features": [
+          "red fascia",
+          "flat parapet rail"
+        ],
+        "section": {
+          "ground": 3.45,
+          "recess": 0.65,
+          "floors": [],
+          "parapet": 0.45
         },
         "interior": null,
         "rear_elevation": null
@@ -5427,7 +6642,7 @@
         "south_right_09_from_chowk",
         "south_right_09_from_far"
       ],
-      "status": "observed",
+      "status": "not_visible",
       "match": {
         "building_id": "9c10a900-ae89-4ccc-a315-2eaf08f3f0de",
         "osm_ids": [
@@ -5457,7 +6672,13 @@
           "ground": 3.1,
           "recess": 0.64,
           "floors": [
-            { "height": 2.63, "kind": "windows", "inset": 0.65, "bays": 2, "trim": "#8f8572" }
+            {
+              "height": 2.63,
+              "kind": "windows",
+              "inset": 0.65,
+              "bays": 2,
+              "trim": "#8f8572"
+            }
           ],
           "parapet": 0.34
         },
@@ -5472,8 +6693,8 @@
       "side": "right",
       "evidence": [
         "south_right_10_front",
-        "south_right_10_from_chowk",
-        "south_right_10_from_far"
+        "user_pano_08",
+        "user_pano_09"
       ],
       "status": "observed",
       "match": {
@@ -5486,25 +6707,135 @@
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
+          "dark grey",
           "tan",
-          "grey"
+          "blue"
         ],
-        "visible_storeys": 3,
+        "visible_storeys": 4,
         "ground_floor_bays_visible_left_to_right": [
           "shutter",
-          "dark_shutter"
+          "shutter",
+          "blue_shutter"
         ],
         "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.0,
+          0.85,
+          1.2
+        ],
+        "sign_text_visible": [
+          "अटल फार्मेसी"
+        ],
+        "features": [
+          "bamboo scaffolding",
+          "unfinished concrete"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.75,
+          "floors": [
+            {
+              "height": 2.8,
+              "kind": "frame",
+              "inset": 1.35,
+              "bays": 3,
+              "trim": "#7e786c"
+            },
+            {
+              "height": 2.75,
+              "kind": "frame",
+              "inset": 1.35,
+              "bays": 3,
+              "trim": "#7e786c"
+            },
+            {
+              "height": 2.65,
+              "kind": "frame",
+              "inset": 1.45,
+              "bays": 2,
+              "trim": "#8f8779"
+            }
+          ],
+          "roof": {
+            "kind": "shed",
+            "depth": 5.2,
+            "rise": 0.55,
+            "colour": "#484d52"
+          },
+          "parapet": 0.2
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_last_white_tower",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "user_pano_08",
+        "user_pano_09"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "02ca4f50-3f9a-4ca1-b967-956b08e8f67e",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "white",
+          "off white",
+          "black"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "shutter",
+          "recess",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          1.05,
+          0.85,
+          0.5,
+          1.05
+        ],
         "sign_text_visible": [],
-        "features": [],
+        "features": [
+          "glass balustrade",
+          "exterior left red stair"
+        ],
         "section": {
           "ground": 3.25,
-          "recess": 0.48,
+          "recess": 0.85,
           "floors": [
-            { "height": 2.85, "kind": "frame", "inset": 1.45, "bays": 3, "trim": "#a0947e" },
-            { "height": 2.8, "kind": "frame", "inset": 1.45, "bays": 3, "trim": "#a0947e" }
+            {
+              "height": 2.85,
+              "kind": "windows",
+              "inset": 0.45,
+              "bays": 3,
+              "trim": "#ece9e1"
+            },
+            {
+              "height": 2.95,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 3,
+              "trim": "#f1efe9"
+            },
+            {
+              "height": 2.95,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 3,
+              "trim": "#f1efe9"
+            }
           ],
-          "parapet": 0.18
+          "parapet": 0.45
         },
         "interior": null,
         "rear_elevation": null
@@ -5546,10 +6877,29 @@
           "ground": 3.0,
           "recess": 0.9,
           "floors": [
-            { "height": 3.2, "kind": "curtain", "inset": 0.19, "bays": 3, "trim": "#4c6281", "tint": "dark" },
-            { "height": 3.0, "kind": "curtain", "inset": 0.19, "bays": 3, "trim": "#4c6281", "tint": "dark" }
+            {
+              "height": 3.2,
+              "kind": "curtain",
+              "inset": 0.19,
+              "bays": 3,
+              "trim": "#4c6281",
+              "tint": "dark"
+            },
+            {
+              "height": 3.0,
+              "kind": "curtain",
+              "inset": 0.19,
+              "bays": 3,
+              "trim": "#4c6281",
+              "tint": "dark"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 4.3, "rise": 1.45, "colour": "#3c454a" },
+          "roof": {
+            "kind": "shed",
+            "depth": 4.3,
+            "rise": 1.45,
+            "colour": "#3c454a"
+          },
           "parapet": 0.23
         },
         "interior": null,
@@ -5587,7 +6937,11 @@
           "dark_shutter"
         ],
         "bay_sequence_complete": true,
-        "sign_text_visible": [],
+        "sign_text_visible": [
+          "न्यू गणेश ज्वेलर्स",
+          "शुभलक्ष्मी स्टोर",
+          "गृहलक्ष्मी ज्वेलर्स"
+        ],
         "features": [
           "balustrade",
           "horizontal canopy",
@@ -5597,8 +6951,20 @@
           "ground": 3.02,
           "recess": 0.9,
           "floors": [
-            { "height": 2.7, "kind": "balcony", "inset": 1.35, "bays": 3, "trim": "#afb6b2" },
-            { "height": 2.8, "kind": "balcony", "inset": 1.15, "bays": 3, "trim": "#a8b2b5" }
+            {
+              "height": 2.7,
+              "kind": "balcony",
+              "inset": 1.35,
+              "bays": 3,
+              "trim": "#afb6b2"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 1.15,
+              "bays": 3,
+              "trim": "#a8b2b5"
+            }
           ],
           "parapet": 0.62
         },
@@ -5637,7 +7003,11 @@
           "dark_shutter"
         ],
         "bay_sequence_complete": true,
-        "sign_text_visible": [],
+        "sign_text_visible": [
+          "Japan",
+          "लक्ष्मी भण्डार ज्वेलर्स",
+          "स्वर्ण लक्ष्मी ज्वेलर्स"
+        ],
         "features": [
           "balustrade",
           "horizontal canopy",
@@ -5647,9 +7017,27 @@
           "ground": 3.2,
           "recess": 0.85,
           "floors": [
-            { "height": 2.75, "kind": "balcony", "inset": 1.25, "bays": 3, "trim": "#a88b82" },
-            { "height": 2.8, "kind": "balcony", "inset": 1.25, "bays": 3, "trim": "#a88b82" },
-            { "height": 2.65, "kind": "balcony", "inset": 1.65, "bays": 3, "trim": "#a88b82" }
+            {
+              "height": 2.75,
+              "kind": "balcony",
+              "inset": 1.25,
+              "bays": 3,
+              "trim": "#a88b82"
+            },
+            {
+              "height": 2.8,
+              "kind": "balcony",
+              "inset": 1.25,
+              "bays": 3,
+              "trim": "#a88b82"
+            },
+            {
+              "height": 2.65,
+              "kind": "balcony",
+              "inset": 1.65,
+              "bays": 3,
+              "trim": "#a88b82"
+            }
           ],
           "parapet": 0.68
         },
@@ -5697,9 +7085,27 @@
           "ground": 3.25,
           "recess": 0.58,
           "floors": [
-            { "height": 2.9, "kind": "frame", "inset": 1.55, "bays": 2, "trim": "#a1947f" },
-            { "height": 2.9, "kind": "frame", "inset": 1.55, "bays": 2, "trim": "#a1947f" },
-            { "height": 2.9, "kind": "frame", "inset": 1.55, "bays": 2, "trim": "#a1947f" }
+            {
+              "height": 2.9,
+              "kind": "frame",
+              "inset": 1.55,
+              "bays": 2,
+              "trim": "#a1947f"
+            },
+            {
+              "height": 2.9,
+              "kind": "frame",
+              "inset": 1.55,
+              "bays": 2,
+              "trim": "#a1947f"
+            },
+            {
+              "height": 2.9,
+              "kind": "frame",
+              "inset": 1.55,
+              "bays": 2,
+              "trim": "#a1947f"
+            }
           ],
           "parapet": 0.22
         },
@@ -5744,8 +7150,20 @@
           "ground": 3.05,
           "recess": 0.74,
           "floors": [
-            { "height": 2.75, "kind": "windows", "inset": 0.2, "bays": 2, "trim": "#bc7f53" },
-            { "height": 2.6, "kind": "balcony", "inset": 1.1, "bays": 2, "trim": "#ac794e" }
+            {
+              "height": 2.75,
+              "kind": "windows",
+              "inset": 0.2,
+              "bays": 2,
+              "trim": "#bc7f53"
+            },
+            {
+              "height": 2.6,
+              "kind": "balcony",
+              "inset": 1.1,
+              "bays": 2,
+              "trim": "#ac794e"
+            }
           ],
           "parapet": 0.37
         },
@@ -5797,8 +7215,21 @@
           "ground": 3.1,
           "recess": 0.78,
           "floors": [
-            { "height": 2.65, "kind": "windows", "inset": 0.34, "bays": 3, "trim": "#a39785" },
-            { "height": 2.65, "kind": "curtain", "inset": 0.4, "bays": 3, "trim": "#8a9b9b", "tint": "blue" }
+            {
+              "height": 2.65,
+              "kind": "windows",
+              "inset": 0.34,
+              "bays": 3,
+              "trim": "#a39785"
+            },
+            {
+              "height": 2.65,
+              "kind": "curtain",
+              "inset": 0.4,
+              "bays": 3,
+              "trim": "#8a9b9b",
+              "tint": "blue"
+            }
           ],
           "parapet": 0.4
         },
@@ -5844,11 +7275,34 @@
           "ground": 3.15,
           "recess": 0.85,
           "floors": [
-            { "height": 2.65, "kind": "windows", "inset": 0.3, "bays": 3, "trim": "#9f998e" },
-            { "height": 2.65, "kind": "windows", "inset": 0.37, "bays": 3, "trim": "#a6a396" },
-            { "height": 2.6, "kind": "balcony", "inset": 1.0, "bays": 3, "trim": "#a5a49a" }
+            {
+              "height": 2.65,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#9f998e"
+            },
+            {
+              "height": 2.65,
+              "kind": "windows",
+              "inset": 0.37,
+              "bays": 3,
+              "trim": "#a6a396"
+            },
+            {
+              "height": 2.6,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 3,
+              "trim": "#a5a49a"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 4.8, "rise": 0.9, "colour": "#4e4e4c" },
+          "roof": {
+            "kind": "shed",
+            "depth": 4.8,
+            "rise": 0.9,
+            "colour": "#4e4e4c"
+          },
           "parapet": 0.28
         },
         "interior": null,
@@ -6314,8 +7768,20 @@
           "ground": 3.18,
           "recess": 1.58,
           "floors": [
-            { "height": 2.68, "kind": "balcony", "inset": 1.22, "bays": 3, "trim": "#b6ada0" },
-            { "height": 2.62, "kind": "balcony", "inset": 1.28, "bays": 3, "trim": "#b6ada0" },
+            {
+              "height": 2.68,
+              "kind": "balcony",
+              "inset": 1.22,
+              "bays": 3,
+              "trim": "#b6ada0"
+            },
+            {
+              "height": 2.62,
+              "kind": "balcony",
+              "inset": 1.28,
+              "bays": 3,
+              "trim": "#b6ada0"
+            },
             {
               "height": 2.3,
               "kind": "windows",
@@ -6329,7 +7795,12 @@
             }
           ],
           "parapet": 0.36,
-          "roof": { "kind": "shed", "depth": 3.45, "rise": 0.48, "colour": "#464742" }
+          "roof": {
+            "kind": "shed",
+            "depth": 3.45,
+            "rise": 0.48,
+            "colour": "#464742"
+          }
         },
         "interior": null,
         "rear_elevation": null,
@@ -6375,12 +7846,42 @@
           "ground": 3.2,
           "recess": 0.6,
           "floors": [
-            { "height": 2.77, "kind": "curtain", "inset": 0.22, "bays": 2, "trim": "#b9b9b2", "tint": "blue" },
-            { "height": 2.78, "kind": "windows", "inset": 0.27, "bays": 2, "trim": "#b9b9b2" },
-            { "height": 2.72, "kind": "windows", "inset": 0.31, "bays": 2, "trim": "#b9b9b2" },
-            { "height": 2.45, "kind": "balcony", "inset": 1.17, "bays": 1, "trim": "#abb0a9" }
+            {
+              "height": 2.77,
+              "kind": "curtain",
+              "inset": 0.22,
+              "bays": 2,
+              "trim": "#b9b9b2",
+              "tint": "blue"
+            },
+            {
+              "height": 2.78,
+              "kind": "windows",
+              "inset": 0.27,
+              "bays": 2,
+              "trim": "#b9b9b2"
+            },
+            {
+              "height": 2.72,
+              "kind": "windows",
+              "inset": 0.31,
+              "bays": 2,
+              "trim": "#b9b9b2"
+            },
+            {
+              "height": 2.45,
+              "kind": "balcony",
+              "inset": 1.17,
+              "bays": 1,
+              "trim": "#abb0a9"
+            }
           ],
-          "roof": { "kind": "shed", "depth": 3.6, "rise": 0.65, "colour": "#3c4445" },
+          "roof": {
+            "kind": "shed",
+            "depth": 3.6,
+            "rise": 0.65,
+            "colour": "#3c4445"
+          },
           "parapet": 0.28
         },
         "interior": null,
@@ -6423,8 +7924,22 @@
           "ground": 3.25,
           "recess": 0.72,
           "floors": [
-            { "height": 2.8, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#b3b9b5", "tint": "blue" },
-            { "height": 2.77, "kind": "curtain", "inset": 0.27, "bays": 2, "trim": "#b3b9b5", "tint": "blue" }
+            {
+              "height": 2.8,
+              "kind": "curtain",
+              "inset": 0.27,
+              "bays": 2,
+              "trim": "#b3b9b5",
+              "tint": "blue"
+            },
+            {
+              "height": 2.77,
+              "kind": "curtain",
+              "inset": 0.27,
+              "bays": 2,
+              "trim": "#b3b9b5",
+              "tint": "blue"
+            }
           ],
           "parapet": 0.54
         },
@@ -6468,9 +7983,28 @@
           "ground": 3.28,
           "recess": 0.78,
           "floors": [
-            { "height": 2.81, "kind": "curtain", "inset": 0.24, "bays": 2, "trim": "#c4cac4" },
-            { "height": 2.81, "kind": "curtain", "inset": 0.24, "bays": 2, "trim": "#c4cac4" },
-            { "height": 2.72, "kind": "curtain", "inset": 0.3, "bays": 2, "trim": "#b6beb9", "tint": "blue" }
+            {
+              "height": 2.81,
+              "kind": "curtain",
+              "inset": 0.24,
+              "bays": 2,
+              "trim": "#c4cac4"
+            },
+            {
+              "height": 2.81,
+              "kind": "curtain",
+              "inset": 0.24,
+              "bays": 2,
+              "trim": "#c4cac4"
+            },
+            {
+              "height": 2.72,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 2,
+              "trim": "#b6beb9",
+              "tint": "blue"
+            }
           ],
           "parapet": 0.41
         },
@@ -6573,8 +8107,21 @@
           "ground": 3.13,
           "recess": 0.85,
           "floors": [
-            { "height": 2.64, "kind": "windows", "inset": 0.28, "bays": 3, "trim": "#a9a99b" },
-            { "height": 2.61, "kind": "windows", "inset": 0.53, "bays": 2, "trim": "#b5af9e", "tint": "#6b889e" }
+            {
+              "height": 2.64,
+              "kind": "windows",
+              "inset": 0.28,
+              "bays": 3,
+              "trim": "#a9a99b"
+            },
+            {
+              "height": 2.61,
+              "kind": "windows",
+              "inset": 0.53,
+              "bays": 2,
+              "trim": "#b5af9e",
+              "tint": "#6b889e"
+            }
           ],
           "parapet": 0.52
         },
@@ -6620,10 +8167,1286 @@
           "ground": 3.0,
           "recess": 1.02,
           "floors": [
-            { "height": 2.65, "kind": "windows", "inset": 0.3, "bays": 3, "trim": "#aea297" },
-            { "height": 2.34, "kind": "balcony", "inset": 1.0, "bays": 2, "trim": "#b1927c" }
+            {
+              "height": 2.65,
+              "kind": "windows",
+              "inset": 0.3,
+              "bays": 3,
+              "trim": "#aea297"
+            },
+            {
+              "height": 2.34,
+              "kind": "balcony",
+              "inset": 1.0,
+              "bays": 2,
+              "trim": "#b1927c"
+            }
           ],
           "parapet": 0.36
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_09_billboard_shop",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "user_pano_06",
+        "user_pano_07",
+        "user_pano_08"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "9c10a900-ae89-4ccc-a315-2eaf08f3f0de",
+        "osm_ids": [
+          "way/479210659"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "pink",
+          "black",
+          "grey"
+        ],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "glazed_front",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.95,
+          1.3,
+          0.85
+        ],
+        "sign_text_visible": [
+          "UNLEASH YOUR CALIBER"
+        ],
+        "features": [
+          "pink upper wall",
+          "black showcase",
+          "setback canopy"
+        ],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.7,
+          "floors": [
+            {
+              "height": 2.95,
+              "kind": "windows",
+              "inset": 0.25,
+              "bays": 3,
+              "trim": "#df9eba"
+            }
+          ],
+          "roof": {
+            "kind": "shed",
+            "depth": 5.5,
+            "rise": 0.55,
+            "colour": "#494d50"
+          },
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_saima_traders",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_10_front",
+        "user_pano_07",
+        "user_pano_08",
+        "user_pano_09"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "9c10a900-ae89-4ccc-a315-2eaf08f3f0de",
+        "osm_ids": [
+          "way/479210659"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": [
+          "terracotta",
+          "cream",
+          "green"
+        ],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": [
+          "recess",
+          "shutter"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.55,
+          1.45
+        ],
+        "sign_text_visible": [
+          "SAIMA TRADERS"
+        ],
+        "features": [
+          "green shutter",
+          "red balconies"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.85,
+          "floors": [
+            {
+              "height": 2.75,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 2,
+              "trim": "#c95a3d"
+            },
+            {
+              "height": 2.75,
+              "kind": "balcony",
+              "inset": 0.9,
+              "bays": 2,
+              "trim": "#c95a3d"
+            },
+            {
+              "height": 2.65,
+              "kind": "balcony",
+              "inset": 1.15,
+              "bays": 2,
+              "trim": "#e6e1d6"
+            }
+          ],
+          "parapet": 0.5
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_japan_academy",
+      "approach": "south",
+      "side": "right",
+      "evidence": [
+        "south_right_10_front",
+        "user_pano_08",
+        "user_pano_09"
+      ],
+      "status": "observed",
+      "match": {
+        "building_id": "a33af8ec-edfc-4d16-9fd5-873d4f842dc4",
+        "osm_ids": [
+          "way/479210708"
+        ],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": [
+          "light grey",
+          "blue",
+          "red"
+        ],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": [
+          "shutter",
+          "glazed_front"
+        ],
+        "bay_sequence_complete": true,
+        "bay_widths_ratio": [
+          0.95,
+          1.05
+        ],
+        "sign_text_visible": [
+          "JAPAN"
+        ],
+        "features": [
+          "red gable roof",
+          "upper floor sign"
+        ],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.65,
+          "floors": [
+            {
+              "height": 2.75,
+              "kind": "curtain",
+              "inset": 0.3,
+              "bays": 2,
+              "trim": "#7c8995",
+              "tint": "dark"
+            },
+            {
+              "height": 2.75,
+              "kind": "windows",
+              "inset": 0.25,
+              "bays": 2,
+              "trim": "#7a8692"
+            }
+          ],
+          "roof": {
+            "kind": "twin-gable",
+            "depth": 5.2,
+            "rise": 0.85,
+            "colour": "#b83028"
+          },
+          "parapet": 0.25
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_m_collection",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_01"],
+      "status": "observed",
+      "match": {
+        "building_id": "b33492ef-0a64-4d4c-aac3-ec4e168287e3",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["grey", "lavender", "red"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "recess", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["M Collection", "न्यू बजरंग ज्वेलर्स"],
+        "features": ["balustrade", "geometric parapet"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 3.05, "kind": "balcony", "inset": 0.65, "bays": 3, "trim": "#c9c4d2" }
+          ],
+          "parapet": 0.95
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_blue_awning_2f",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_01"],
+      "status": "observed",
+      "match": {
+        "building_id": "134a9476-c601-4e0c-b888-8cbb8960628f",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "terracotta", "blue"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["blue canopy"],
+        "section": {
+          "ground": 3.15,
+          "recess": 0.55,
+          "floors": [
+            { "height": 2.85, "kind": "windows", "inset": 0.35, "bays": 1, "trim": "#dcc5ad" }
+          ],
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_himal_medical",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_01", "user_pano_02"],
+      "status": "observed",
+      "match": {
+        "building_id": "134a9476-c601-4e0c-b888-8cbb8960628f",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["white", "red", "green"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "recess", "shop_entry"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["हिमाल औषधी पसल", "औषधी पसल"],
+        "features": ["red fascia", "green awning", "setback rear"],
+        "section": {
+          "ground": 3.35,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.95, "kind": "balcony", "inset": 2.4, "bays": 3, "trim": "#d8cfca" },
+            { "height": 2.75, "kind": "balcony", "inset": 3.2, "bays": 2, "trim": "#d8cfca" }
+          ],
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_rear_blue_grid_4f",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_01", "user_pano_02"],
+      "status": "observed",
+      "match": {
+        "building_id": "e8148669-14e3-4f21-9719-2032f9e760e4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["grey", "blue"],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["blue glazing"],
+        "section": {
+          "ground": 3.1,
+          "recess": 0.3,
+          "floors": [
+            { "height": 2.9, "kind": "windows", "inset": 0.22, "bays": 3, "trim": "#b5b4b0" },
+            { "height": 2.9, "kind": "windows", "inset": 0.22, "bays": 3, "trim": "#b5b4b0" },
+            { "height": 2.9, "kind": "windows", "inset": 0.22, "bays": 3, "trim": "#b5b4b0" }
+          ],
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_fenced_lot",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_02"],
+      "status": "observed",
+      "match": {
+        "building_id": "5176de8c-935e-43cf-810e-8529a20dea55",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "corner_garden",
+      "appearance": {
+        "palette": ["green", "grey"],
+        "visible_storeys": 1,
+        "ground_floor_bays_visible_left_to_right": ["open"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["vacant plot"],
+        "section": {
+          "ground": 0.25,
+          "recess": 0.0,
+          "floors": [],
+          "parapet": 0.0
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_completed_arcade",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_02"],
+      "status": "observed",
+      "match": {
+        "building_id": "fd8bd227-f799-4cd7-91f5-cf63435a88e1",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "white", "grey"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["completed commercial", "balconies"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.9, "kind": "balcony", "inset": 0.7, "bays": 3, "trim": "#e6dfd1" },
+            { "height": 2.9, "kind": "balcony", "inset": 0.7, "bays": 3, "trim": "#e6dfd1" }
+          ],
+          "parapet": 0.55
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_stair_frame",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_02"],
+      "status": "observed",
+      "match": {
+        "building_id": "0ff8b6ac-dd36-4e44-88fd-f020413b7be4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "brown"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["open stair bay"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.55,
+          "floors": [
+            { "height": 2.9, "kind": "balcony", "inset": 0.9, "bays": 1, "trim": "#d7cfc0" },
+            { "height": 2.9, "kind": "balcony", "inset": 0.9, "bays": 1, "trim": "#d7cfc0" }
+          ],
+          "parapet": 0.75
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_completed_mid_a",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_02", "user_pano_03"],
+      "status": "observed",
+      "match": {
+        "building_id": "bec7a7df-0331-420a-bce3-716b66d6a79e",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["cream", "green", "grey"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["balconies", "completed commercial"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.7,
+          "floors": [
+            { "height": 2.9, "kind": "balcony", "inset": 0.75, "bays": 3, "trim": "#dcd7c9" },
+            { "height": 2.9, "kind": "balcony", "inset": 0.75, "bays": 3, "trim": "#dcd7c9" }
+          ],
+          "parapet": 0.5
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_completed_mid_b",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_02", "user_pano_03"],
+      "status": "observed",
+      "match": {
+        "building_id": "69bcfdc6-5b3d-4b80-8e9d-fd8a952cf065",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["cream", "terracotta", "grey"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["balconies", "completed commercial"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.7,
+          "floors": [
+            { "height": 2.9, "kind": "windows", "inset": 0.35, "bays": 3, "trim": "#e2d7c8" },
+            { "height": 2.9, "kind": "balcony", "inset": 0.75, "bays": 3, "trim": "#e2d7c8" }
+          ],
+          "parapet": 0.5
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_yellow_completed",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_02", "user_pano_03"],
+      "status": "observed",
+      "match": {
+        "building_id": "138b0e67-e107-4e60-991a-a8659b5be998",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["pale yellow", "cream", "brown"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["completed commercial", "setback canopy"],
+        "section": {
+          "ground": 3.3,
+          "recess": 0.65,
+          "floors": [
+            { "height": 3.0, "kind": "windows", "inset": 0.3, "bays": 3, "trim": "#efe2a8" },
+            { "height": 3.0, "kind": "windows", "inset": 0.3, "bays": 3, "trim": "#efe2a8" }
+          ],
+          "roof": { "kind": "shed", "depth": 5.5, "rise": 0.65, "colour": "#5c3430" },
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_intersection_nw_podium",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_03", "user_pano_05"],
+      "status": "observed",
+      "match": {
+        "building_id": "586d5a5c-0aa6-46fd-b9a6-767a29cbc4c4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "shutter_shop",
+      "appearance": {
+        "palette": ["grey", "green", "yellow"],
+        "visible_storeys": 1,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shop_entry", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["Golden"],
+        "features": ["corner podium"],
+        "section": {
+          "ground": 3.35,
+          "recess": 0.6,
+          "floors": [],
+          "parapet": 0.55
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_shankar_jewellers",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_03", "user_pano_04", "user_pano_05"],
+      "status": "observed",
+      "match": {
+        "building_id": "5cbc6836-eca4-4892-a1a8-dfd7ae765adc",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["red", "yellow", "gold"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["शंकर ज्वेलर्स", "फुजि एकेडेमी"],
+        "features": ["red fascia", "yellow signboard", "upper floor sign"],
+        "section": {
+          "ground": 3.35,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.75, "kind": "windows", "inset": 0.5, "bays": 2, "trim": "#9e322b" }
+          ],
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_fuji_annex",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_04"],
+      "status": "observed",
+      "match": {
+        "building_id": "60892551-9bb7-4f4c-8764-efb113f814a7",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "red", "blue"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["red fascia"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.7, "bays": 2, "trim": "#dfd9cc" }
+          ],
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_right_korean_academy_annex",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_04"],
+      "status": "observed",
+      "match": {
+        "building_id": "0a621a9e-bce0-4e52-a61b-79b857638969",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["white", "cream", "blue"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["balconies"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.75, "bays": 2, "trim": "#e7e3da" },
+            { "height": 2.85, "kind": "balcony", "inset": 0.75, "bays": 2, "trim": "#e7e3da" }
+          ],
+          "parapet": 0.5
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "side_west_pink_balcony",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_03", "user_pano_05"],
+      "status": "observed",
+      "match": {
+        "building_id": "76d1532d-148e-4546-8a93-ffc6e6a85a80",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["pink", "white", "grey"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "recess"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["Fuji Institute"],
+        "features": ["balustrade", "pink plaster"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.7,
+          "floors": [
+            { "height": 2.95, "kind": "balcony", "inset": 0.85, "bays": 3, "trim": "#ebb4c1" },
+            { "height": 2.95, "kind": "balcony", "inset": 0.85, "bays": 3, "trim": "#ebb4c1" }
+          ],
+          "parapet": 0.65
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "side_west_grey_3f",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_03", "user_pano_05"],
+      "status": "observed",
+      "match": {
+        "building_id": "d69056e4-aa5c-45a4-94a9-e8dd4f558955",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["cream", "grey", "terracotta"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["balconies"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.85, "kind": "windows", "inset": 0.35, "bays": 2, "trim": "#dbd4c6" },
+            { "height": 2.85, "kind": "balcony", "inset": 0.75, "bays": 2, "trim": "#dbd4c6" }
+          ],
+          "parapet": 0.55
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "side_west_row_1",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_03", "user_pano_05"],
+      "status": "observed",
+      "match": {
+        "building_id": "80cfea0b-e3a5-4416-aed6-912b45a0b836",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "blue", "grey"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["balconies"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.75, "bays": 2, "trim": "#d8d1c3" }
+          ],
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "side_west_row_2",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_03", "user_pano_05"],
+      "status": "observed",
+      "match": {
+        "building_id": "ca83b0bd-d14f-4b82-88cb-57acdb0b02d4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["white", "slate", "grey"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["windows"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            { "height": 2.85, "kind": "windows", "inset": 0.3, "bays": 2, "trim": "#e3dfd5" }
+          ],
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "side_west_north_row",
+      "approach": "south",
+      "side": "right",
+      "evidence": ["user_pano_03"],
+      "status": "observed",
+      "match": {
+        "building_id": "f6eae5aa-9211-47bc-85f4-6792e0b9c12d",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "peach", "grey"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["balconies"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.7, "bays": 3, "trim": "#e2d6c4" }
+          ],
+          "parapet": 0.45
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_drown_momo",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_11", "user_pano_12"],
+      "status": "observed",
+      "match": {
+        "building_id": "dd57adc9-91f5-4df9-860a-ab0b815881ee",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "terracotta", "grey"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shop_entry", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["DROWN MOMO HOUSE"],
+        "features": ["blue canopy", "red fascia"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.95, "kind": "balcony", "inset": 0.8, "bays": 3, "trim": "#c9c3b8" }
+          ],
+          "parapet": 0.55
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_global_tower",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_11", "user_pano_12"],
+      "status": "observed",
+      "match": {
+        "building_id": "101575eb-3d44-4d10-b941-081a4d92b662",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "glazed_commercial",
+      "appearance": {
+        "palette": ["grey", "blue", "yellow"],
+        "visible_storeys": 5,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "recess", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["Global STUDY ABROAD", "Garima Bikas Bank", "ॐ आभूषण ज्वेलर्स", "SAMSUNG Galaxy"],
+        "features": ["silver ACP grid", "blue glazing", "large rooftop board"],
+        "section": {
+          "ground": 3.35,
+          "recess": 0.6,
+          "floors": [
+            { "height": 2.95, "kind": "curtain", "inset": 0.18, "bays": 4, "trim": "#b8bdc4", "tint": "blue" },
+            { "height": 2.95, "kind": "curtain", "inset": 0.18, "bays": 4, "trim": "#b8bdc4", "tint": "blue" },
+            { "height": 2.95, "kind": "curtain", "inset": 0.18, "bays": 4, "trim": "#b8bdc4", "tint": "blue" },
+            { "height": 2.95, "kind": "curtain", "inset": 0.18, "bays": 4, "trim": "#b8bdc4", "tint": "blue" }
+          ],
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_pink_balcony_3f",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_10", "user_pano_11"],
+      "status": "observed",
+      "match": {
+        "building_id": "b6af8b03-aebd-4675-acc3-3a7527d38c52",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["pink", "green"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shop_entry", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["balustrade", "green awning"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.7,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.9, "bays": 2, "trim": "#e390a8" },
+            { "height": 2.85, "kind": "balcony", "inset": 0.9, "bays": 2, "trim": "#e390a8" }
+          ],
+          "parapet": 0.65
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_aramex_dolly",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_09", "user_pano_10"],
+      "status": "observed",
+      "match": {
+        "building_id": "b6af8b03-aebd-4675-acc3-3a7527d38c52",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "green", "red"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shop_entry"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["aramex", "New Dolly Emporium"],
+        "features": ["striped awning", "horizontal canopy"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.7,
+          "floors": [
+            { "height": 3.0, "kind": "windows", "inset": 0.55, "bays": 2, "trim": "#c6c1b7" }
+          ],
+          "roof": { "kind": "shed", "depth": 5.0, "rise": 0.45, "colour": "#595e5c" },
+          "parapet": 0.35
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_goldstar_3f",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_08", "user_pano_09", "user_pano_10"],
+      "status": "observed",
+      "match": {
+        "building_id": "e2415e49-6c1d-417e-a5c7-062847b928ac",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["white", "blue", "red"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["recess", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["GoldStar", "इटहरी पप्पु टेलर्स"],
+        "features": ["horizontal metal railing", "blue fascia"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.9, "kind": "balcony", "inset": 0.85, "bays": 2, "trim": "#eceae4" },
+            { "height": 2.9, "kind": "balcony", "inset": 0.85, "bays": 2, "trim": "#eceae4" }
+          ],
+          "parapet": 0.7
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_kusum_2f",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_08", "user_pano_09"],
+      "status": "observed",
+      "match": {
+        "building_id": "d3cac4d2-5f34-4e9a-93ca-61c364931c01",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["cream", "blue"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["कुसुम गिफ्ट"],
+        "features": ["horizontal metal railing", "striped awning"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.65,
+          "floors": [
+            { "height": 3.15, "kind": "balcony", "inset": 0.75, "bays": 3, "trim": "#d8c7af" }
+          ],
+          "parapet": 0.6
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_itahari_gahana",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_08"],
+      "status": "observed",
+      "match": {
+        "building_id": "460dbb9e-8df8-4087-8d09-11ecbe7404df",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "red", "yellow"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shop_entry", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["इटहरी गहना गृह", "म म कर्नर"],
+        "features": ["red fascia"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            { "height": 3.05, "kind": "windows", "inset": 0.45, "bays": 3, "trim": "#ede3c8" }
+          ],
+          "parapet": 0.55
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_ashtalaxmi",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_07", "user_pano_08"],
+      "status": "observed",
+      "match": {
+        "building_id": "492a34a6-d462-47a8-b121-9778b4326585",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "red", "yellow"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shop_entry", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["अष्टलक्ष्मी साडी", "मनकामना ज्वेलर्स"],
+        "features": ["red awning", "yellow signboard"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.6,
+          "floors": [
+            { "height": 3.0, "kind": "balcony", "inset": 0.8, "bays": 2, "trim": "#dfd1c2" }
+          ],
+          "parapet": 0.75
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_indradeep_cloth",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_07"],
+      "status": "observed",
+      "match": {
+        "building_id": "8cea8018-15c8-4fcf-923f-ccace8391fbc",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["cream", "blue", "white"],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": ["shop_entry"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["न्यू इन्द्र क्लोथ"],
+        "features": ["blue glazing", "striped awning"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.8, "kind": "balcony", "inset": 0.65, "bays": 1, "trim": "#d6d3cb" },
+            { "height": 2.8, "kind": "curtain", "inset": 0.12, "bays": 2, "trim": "#eceae4", "tint": "blue" },
+            { "height": 2.75, "kind": "windows", "inset": 0.5, "bays": 1, "trim": "#ebe2c8" }
+          ],
+          "parapet": 0.75
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_sohan_kurta",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_07"],
+      "status": "observed",
+      "match": {
+        "building_id": "c7bc7b77-84cf-44cd-b458-d78634355ec4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "balcony_block",
+      "appearance": {
+        "palette": ["cream", "blue", "red"],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "recess"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["सोहन कुर्ता हाउस"],
+        "features": ["red fascia", "blue glazing"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.65,
+          "floors": [
+            { "height": 2.8, "kind": "windows", "inset": 0.45, "bays": 1, "trim": "#d6d3cb" },
+            { "height": 2.8, "kind": "curtain", "inset": 0.12, "bays": 2, "trim": "#eceae4", "tint": "blue" },
+            { "height": 2.75, "kind": "windows", "inset": 0.5, "bays": 1, "trim": "#ebe2c8" }
+          ],
+          "parapet": 0.75
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_lmc_diamond",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_06", "user_pano_07"],
+      "status": "observed",
+      "match": {
+        "building_id": "e62f0205-3a22-49b9-a9f6-50e926637bb4",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["dark grey", "red", "blue"],
+        "visible_storeys": 3,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": ["डाइमण्ड ज्वेलरी", "LMC", "डल्फिन फार्मेसी"],
+        "features": ["dark metallic fascia", "horizontal metal railing"],
+        "section": {
+          "ground": 3.25,
+          "recess": 0.6,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.55, "bays": 3, "trim": "#494d52" },
+            { "height": 2.85, "kind": "balcony", "inset": 0.35, "bays": 3, "trim": "#5e636a" }
+          ],
+          "parapet": 0.95
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_post_arch_corner",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_04", "user_pano_06"],
+      "status": "observed",
+      "match": {
+        "building_id": "c2902a7c-38c4-4920-a213-c99203355675",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["cream", "teal", "blue"],
+        "visible_storeys": 2,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["teal canopy", "balconies"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.6,
+          "floors": [
+            { "height": 2.85, "kind": "balcony", "inset": 0.75, "bays": 2, "trim": "#dcd7cc" }
+          ],
+          "roof": { "kind": "shed", "depth": 5.2, "rise": 0.55, "colour": "#2e736b" },
+          "parapet": 0.4
+        },
+        "interior": null,
+        "rear_elevation": null
+      },
+      "model_hint": "chowkKit"
+    },
+    {
+      "id": "south_left_post_arch_tall",
+      "approach": "south",
+      "side": "left",
+      "evidence": ["user_pano_04", "user_pano_06"],
+      "status": "observed",
+      "match": {
+        "building_id": "b5889100-4681-443b-9341-b06e3b5921cf",
+        "osm_ids": [],
+        "status": "candidate"
+      },
+      "archetype_hint": "commercial",
+      "appearance": {
+        "palette": ["grey", "blue"],
+        "visible_storeys": 4,
+        "ground_floor_bays_visible_left_to_right": ["shutter", "shutter"],
+        "bay_sequence_complete": true,
+        "sign_text_visible": [],
+        "features": ["blue windows"],
+        "section": {
+          "ground": 3.2,
+          "recess": 0.45,
+          "floors": [
+            { "height": 2.9, "kind": "windows", "inset": 0.25, "bays": 3, "trim": "#9ea2a6" },
+            { "height": 2.9, "kind": "windows", "inset": 0.25, "bays": 3, "trim": "#9ea2a6" },
+            { "height": 2.9, "kind": "windows", "inset": 0.25, "bays": 3, "trim": "#9ea2a6" }
+          ],
+          "parapet": 0.5
         },
         "interior": null,
         "rear_elevation": null
@@ -6818,9 +9641,15 @@
           "anchor": "east_left_outer_service_return",
           "precise_segment_id": null,
           "status": "observed",
-          "evidence": ["east_left_09_from_chowk", "east_left_10_from_chowk"],
+          "evidence": [
+            "east_left_09_from_chowk",
+            "east_left_10_from_chowk"
+          ],
           "appearance": {
-            "props": ["dusty concrete apron", "trees outside the protected row"]
+            "props": [
+              "dusty concrete apron",
+              "trees outside the protected row"
+            ]
           }
         },
         {
@@ -6944,7 +9773,9 @@
               "uneven patchy apron",
               "shallow puddles in some captures",
               "trees",
+              "utility poles",
               "utility wires",
+              "overhead cable bundles",
               "parked motorcycles"
             ],
             "temporary_elements": [
