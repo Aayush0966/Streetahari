@@ -2,7 +2,6 @@
   "$comment": "Declarative protection, candidate verification & mapped-geometry rules paired with survey/chowk-photo-survey.json. Edit survey/chowk-photo-survey.json to change storefronts or road details without touching TypeScript.",
   "candidateReview": {
     "frontageRings": {
-      "19d44c1b": [-6.0, 99.4, -20.0, 99.4, -20.0, 110.4, -6.4, 110.4],
       "f7297001": [-7.2, -150.0, -18.3, -150.0, -18.3, -141.2, -7.2, -141.2],
       "55a1959e": [-7.4, -141.2, -22.0, -141.2, -22.0, -128.6, -7.4, -128.6],
       "d4ba4a83": [-7.2, -128.6, -13.0, -128.6, -13.0, -124.4, -7.2, -124.4],
@@ -13,7 +12,49 @@
       "c68cf3db": [46.0, -133.0, 31.6, -133.0, 31.6, -117.2, 46.0, -117.2],
       "235a91eb": [52.0, -117.2, 31.6, -117.2, 31.6, -98.6, 52.0, -98.6],
       "985a57a8": [-80.4, -56.7, -85.2, -57.0, -86.5, -40.7, -81.0, -40.3],
-      "d4a7aea8": [-86.8, -56.7, -93.1, -57.2, -94.6, -42.8, -87.9, -42.0]
+      "d4a7aea8": [-86.8, -56.7, -93.1, -57.2, -94.6, -42.8, -87.9, -42.0],
+      "1dcdb25e": [-19.18, 36.62, -22.0, 26.2, -38.4, 24.1, -39.0, 36.8],
+      "c0884733": [-13.33, 58.25, -19.18, 36.62, -33.18, 40.41, -27.32, 62.04],
+      "a360c135": [-12.05, 62.98, -13.33, 58.25, -24.91, 61.38, -23.63, 66.11],
+      "dbda8056": [-10.2, 69.8, -12.05, 62.98, -23.63, 66.11, -22.5, 69.7],
+      "d8ca7477": [-5.08, 90.08, -9.2, 70.0, -21.93, 72.61, -17.81, 92.69],
+      "075d826f": [-4.15, 94.59, -5.08, 90.08, -15.36, 92.19, -14.43, 96.7],
+      "19d44c1b": [-1.86, 105.75, -4.15, 94.59, -15.42, 96.9, -13.12, 108.06],
+      "194b865c": [0.99, 119.67, -1.86, 105.75, -14.6, 108.37, -11.74, 122.28],
+      "788c07cd": [3.38, 131.32, 0.99, 119.67, -11.74, 122.28, -9.35, 133.94],
+      "9c10a900": [6.36, 145.82, 3.38, 131.32, -9.84, 134.04, -6.87, 148.53],
+      "a33af8ec": [8.93, 158.36, 6.36, 145.82, -6.87, 148.53, -4.29, 161.07],
+      "02ca4f50": [10.7, 166.98, 8.93, 158.36, -4.29, 161.07, -2.52, 169.69],
+      "b33492ef": [10.97, 167.2, 12.45, 174.5, -5.19, 178.08, -6.67, 170.78],
+      "134a9476": [13.36, 179.0, 16.1, 192.5, 3.85, 194.99, 1.11, 181.49],
+      "e8148669": [1.8, 190.5, 3.2, 199.5, -9.8, 201.5, -11.2, 192.5],
+      "5176de8c": [16.16, 192.8, 17.73, 200.5, 8.91, 202.3, 7.34, 194.6],
+      "fd8bd227": [17.79, 200.8, 19.55, 209.5, 8.77, 211.68, 7.01, 202.98],
+      "0ff8b6ac": [19.55, 209.5, 20.47, 214.0, 9.69, 216.2, 8.77, 211.7],
+      "bec7a7df": [20.47, 214.0, 22.8, 225.5, 11.53, 227.78, 9.2, 216.28],
+      "69bcfdc6": [22.8, 225.5, 24.93, 237.5, 13.61, 239.51, 11.48, 227.51],
+      "138b0e67": [24.93, 237.5, 26.86, 251.5, 13.0, 253.48, 11.07, 239.48],
+      "586d5a5c": [26.86, 251.5, 27.65, 257.2, 15.8, 253.0, 14.9, 247.3],
+      "f6eae5aa": [15.8, 253.0, 4.1, 248.6, 8.3, 237.4, 20.0, 241.8],
+      "5cbc6836": [29.95, 271.5, 31.9, 280.0, 21.18, 282.46, 19.23, 273.96],
+      "60892551": [31.9, 280.0, 33.07, 285.1, 19.91, 288.12, 18.74, 283.02],
+      "0a621a9e": [33.07, 285.1, 34.22, 290.1, 22.04, 292.9, 20.89, 287.9],
+      "76d1532d": [19.23, 273.96, 9.86, 270.46, 5.84, 281.24, 15.21, 284.74],
+      "d69056e4": [9.86, 270.46, 0.96, 267.14, -2.89, 277.45, 6.01, 280.77],
+      "80cfea0b": [0.96, 267.14, -7.95, 263.82, -11.79, 274.13, -2.89, 277.45],
+      "ca83b0bd": [-7.95, 263.82, -16.38, 260.68, -20.05, 270.52, -11.61, 273.66],
+      "dd57adc9": [34.19, 170.5, 35.87, 178.8, 50.57, 175.82, 48.89, 167.52],
+      "101575eb": [35.95, 179.2, 38.45, 191.5, 61.97, 186.72, 59.47, 174.42],
+      "b6af8b03": [38.45, 191.5, 41.29, 205.5, 58.93, 201.92, 56.09, 187.92],
+      "e2415e49": [41.29, 205.5, 42.91, 213.5, 54.67, 211.12, 53.05, 203.12],
+      "d3cac4d2": [42.91, 213.5, 44.54, 221.5, 57.28, 218.9, 55.65, 210.9],
+      "460dbb9e": [44.54, 221.5, 46.43, 230.8, 57.21, 228.61, 55.32, 219.31],
+      "492a34a6": [46.43, 230.8, 47.66, 238.8, 67.43, 235.76, 66.2, 227.76],
+      "8cea8018": [47.66, 238.8, 48.69, 246.0, 60.07, 244.37, 59.04, 237.17],
+      "c7bc7b77": [48.69, 246.0, 49.62, 252.5, 63.0, 250.59, 62.07, 244.09],
+      "e62f0205": [49.66, 252.8, 51.34, 264.5, 63.22, 262.79, 61.54, 251.09],
+      "c2902a7c": [54.5, 280.2, 56.98, 291.0, 67.21, 288.65, 64.73, 277.85],
+      "b5889100": [65.2, 281.0, 67.6, 291.5, 74.5, 289.9, 72.1, 279.4]
     },
     "protectedBuildings": {
       "1bb15b36": "Hand-built Central Plaza / QFX tower (protected from regeneration)",
@@ -34,7 +75,6 @@
     },
     "rejected": {
       "west_red_boards": "Footprint way/477638647 (badb42c8) sits back in the NW yard/alley behind utility poles; keep on procedural fallback.",
-      "south_right_rear_2": "Footprint way/479210725 (c0884733) is set back behind south_right_01/03 front row.",
       "south_right_rear_4": "Footprint way/479210633 (99307e9e) is set back behind dbda8056.",
       "north_left_rear_2": "Footprint way/1063776572 (4b5b8daa) sits behind 3a0ab39c.",
       "south_left_rear_3": "Footprint way/1071839600 (be0d577f) is a low rear structure behind e9d4b994.",
@@ -66,27 +106,19 @@
           "row": "west-left"
         }
       ],
-      "1dcdb25e": [
-        {
-          "facadeId": "fitness_west",
-          "clip": [[0, 1, 27.8]],
-          "faces": [
-            { "dir": [0.13, -0.99], "hint": [-30, 25], "row": "west-left" },
-            { "dir": [0.99, 0.12], "hint": [-23, 27], "row": "south-right", "mode": "observed_secondary" }
-          ]
-        },
+      "c0884733": [
         {
           "facadeId": "fitness_south",
-          "clip": [[0, -1, -27.8], [0, 1, 35.6]],
+          "clip": [[0.2612, 0.9653, 44.541]],
           "faces": [
-            { "dir": [0.99, 0.12], "hint": [-23, 31.7], "row": "south-right" }
+            { "dir": [0.9653, -0.2612], "hint": [-17.3, 43.5], "row": "south-right", "facadeId": "fitness_south", "mode": "observed" }
           ]
         },
         {
           "facadeId": "oasis_fitness",
-          "clip": [[0, -1, -35.6]],
+          "clip": [[-0.2612, -0.9653, -44.541]],
           "faces": [
-            { "dir": [0.99, 0.12], "hint": [-23.8, 37.2], "row": "south-right", "facadeId": "oasis_fitness", "mode": "observed" }
+            { "dir": [0.9653, -0.2612], "hint": [-14.4, 54.3], "row": "south-right", "facadeId": "oasis_fitness", "mode": "observed" }
           ]
         }
       ],
@@ -120,9 +152,227 @@
           "clip": [[0, -1, -79.5]],
           "row": "south-left"
         }
+      ],
+      "d8ca7477": [
+        {
+          "facadeId": "harisiddhi_emporium",
+          "clip": [[0.2010, 0.9796, 71.519]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [-8.7, 72.3], "row": "south-right", "facadeId": "harisiddhi_emporium", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "gayatri_store",
+          "clip": [[-0.2010, -0.9796, -71.519], [0.2010, 0.9796, 76.226]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [-7.7, 77.0], "row": "south-right", "facadeId": "gayatri_store", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "south_right_low_shop_row",
+          "clip": [[-0.2010, -0.9796, -76.226], [0.2010, 0.9796, 82.525]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [-6.6, 82.4], "row": "south-right", "facadeId": "south_right_low_shop_row", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "muskan_trade",
+          "clip": [[-0.2010, -0.9796, -82.525]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [-5.5, 87.8], "row": "south-right", "facadeId": "muskan_trade", "mode": "observed" }
+          ]
+        }
+      ],
+      "194b865c": [
+        {
+          "facadeId": "sagun_jewellers",
+          "clip": [[0.2010, 0.9796, 108.617]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [-1.3, 108.4], "row": "south-right", "facadeId": "sagun_jewellers", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "south_right_08_blue_shutter_frame",
+          "clip": [[-0.2010, -0.9796, -108.617]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [0.1, 115.3], "row": "south-right", "facadeId": "south_right_08_blue_shutter_frame", "mode": "observed" }
+          ]
+        }
+      ],
+      "788c07cd": [
+        {
+          "facadeId": "south_right_09_white_jeweller",
+          "clip": [[0.2010, 0.9796, 121.827]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [1.4, 121.8], "row": "south-right", "facadeId": "south_right_09_white_jeweller", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "south_right_09_bold_red",
+          "clip": [[-0.2010, -0.9796, -121.827]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [2.6, 127.6], "row": "south-right", "facadeId": "south_right_09_bold_red", "mode": "observed" }
+          ]
+        }
+      ],
+      "9c10a900": [
+        {
+          "facadeId": "south_right_09_billboard_shop",
+          "clip": [[0.2010, 0.9796, 137.517]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [4.2, 135.3], "row": "south-right", "facadeId": "south_right_09_billboard_shop", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "south_right_saima_traders",
+          "clip": [[-0.2010, -0.9796, -137.517]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [5.7, 142.6], "row": "south-right", "facadeId": "south_right_saima_traders", "mode": "observed" }
+          ]
+        }
+      ],
+      "a33af8ec": [
+        {
+          "facadeId": "south_right_japan_academy",
+          "clip": [[0.2010, 0.9796, 150.421]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [7.0, 148.9], "row": "south-right", "facadeId": "south_right_japan_academy", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "south_right_concrete_frame",
+          "clip": [[-0.2010, -0.9796, -150.421]],
+          "faces": [
+            { "dir": [0.9796, -0.2010], "hint": [8.3, 155.2], "row": "south-right", "facadeId": "south_right_concrete_frame", "mode": "observed" }
+          ]
+        }
+      ],
+      "134a9476": [
+        {
+          "facadeId": "south_right_blue_awning_2f",
+          "clip": [[0.1989, 0.9800, 182.566]],
+          "faces": [
+            { "dir": [0.9800, -0.1989], "hint": [13.8, 181.2], "row": "south-right", "facadeId": "south_right_blue_awning_2f", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "south_right_himal_medical",
+          "clip": [[-0.1989, -0.9800, -182.566]],
+          "faces": [
+            { "dir": [0.9800, -0.1989], "hint": [15.2, 188.0], "row": "south-right", "facadeId": "south_right_himal_medical", "mode": "observed" }
+          ]
+        }
+      ],
+      "b6af8b03": [
+        {
+          "facadeId": "south_left_pink_balcony_3f",
+          "clip": [[0.1988, 0.9800, 201.436]],
+          "faces": [
+            { "dir": [-0.9800, 0.1988], "hint": [39.1, 194.5], "row": "south-left", "facadeId": "south_left_pink_balcony_3f", "mode": "observed" }
+          ]
+        },
+        {
+          "facadeId": "south_left_aramex_dolly",
+          "clip": [[-0.1988, -0.9800, -201.436]],
+          "faces": [
+            { "dir": [-0.9800, 0.1988], "hint": [40.5, 201.5], "row": "south-left", "facadeId": "south_left_aramex_dolly", "mode": "observed" }
+          ]
+        }
       ]
     },
     "cornerFaces": {
+      "south_right_yellow_completed": {
+        "row": "south-right",
+        "primaryDir": [0.9906, -0.1366],
+        "primaryHint": [25.9, 244.5],
+        "extraDirs": [
+          { "dir": [-0.1415, 0.9899], "hint": [19.93, 252.49], "mode": "observed_secondary" }
+        ]
+      },
+      "south_right_intersection_nw_podium": {
+        "row": "south-right",
+        "primaryDir": [0.9905, -0.1373],
+        "primaryHint": [27.26, 254.35],
+        "extraDirs": [
+          { "dir": [-0.3340, 0.9426], "hint": [21.7, 255.1], "row": "south-right-side-n", "mode": "observed_secondary" }
+        ]
+      },
+      "south_right_shankar_jewellers": {
+        "row": "south-right",
+        "primaryDir": [0.9747, -0.2236],
+        "primaryHint": [30.92, 275.75],
+        "extraDirs": [
+          { "dir": [-0.2237, -0.9747], "hint": [24.6, 272.73], "row": "south-right-side-s", "mode": "observed" }
+        ]
+      },
+      "south_left_blue_balconies": {
+        "row": "south-left",
+        "primaryDir": [-1, 0.0],
+        "primaryHint": [36.2, 147.9],
+        "extraDirs": [
+          { "dir": [0, -1], "hint": [44.5, 143.4], "mode": "observed_secondary" }
+        ]
+      },
+      "south_left_lmc_diamond": {
+        "row": "south-left",
+        "primaryDir": [-0.9898, 0.1421],
+        "primaryHint": [50.5, 258.65],
+        "extraDirs": [
+          { "dir": [0.1425, 0.9898], "hint": [57.28, 263.64], "row": "south-left-arch-n", "mode": "observed_secondary" }
+        ]
+      },
+      "south_left_post_arch_corner": {
+        "row": "south-left",
+        "primaryDir": [-0.9746, 0.2238],
+        "primaryHint": [55.74, 285.6],
+        "extraDirs": [
+          { "dir": [-0.2239, -0.9746], "hint": [59.62, 279.02], "row": "south-left-arch-s", "mode": "observed_secondary" }
+        ]
+      },
+      "south_left_post_arch_tall": {
+        "row": "south-left-rear",
+        "primaryDir": [-0.9746, 0.2238],
+        "primaryHint": [66.4, 286.2],
+        "extraDirs": [
+          { "dir": [-0.2239, -0.9746], "hint": [68.6, 280.2], "row": "south-left-rear", "mode": "observed_secondary" }
+        ]
+      },
+      "south_right_rear_blue_grid_4f": {
+        "row": "south-right-rear",
+        "primaryDir": [0.988, -0.153],
+        "primaryHint": [2.5, 195.0],
+        "extraDirs": []
+      },
+      "side_west_pink_balcony": {
+        "row": "side-west-s",
+        "primaryDir": [0.3499, -0.9368],
+        "primaryHint": [14.55, 272.21],
+        "extraDirs": []
+      },
+      "side_west_grey_3f": {
+        "row": "side-west-s",
+        "primaryDir": [0.3495, -0.9369],
+        "primaryHint": [5.41, 268.8],
+        "extraDirs": []
+      },
+      "side_west_row_1": {
+        "row": "side-west-s",
+        "primaryDir": [0.3492, -0.9371],
+        "primaryHint": [-3.5, 265.48],
+        "extraDirs": []
+      },
+      "side_west_row_2": {
+        "row": "side-west-s",
+        "primaryDir": [0.3491, -0.9371],
+        "primaryHint": [-12.17, 262.25],
+        "extraDirs": []
+      },
+      "side_west_north_row": {
+        "row": "side-west-n",
+        "primaryDir": [-0.3518, 0.9361],
+        "primaryHint": [9.95, 250.8],
+        "extraDirs": []
+      },
       "aakesh_arcade": {
         "row": "north-left",
         "primaryDir": [1, 0],
@@ -189,7 +439,24 @@
       [[8.3, 130.0], [22.3, 130.0]],
       [[11.4, 145.0], [25.8, 145.0]],
       [[15.1, 162.0], [29.5, 162.0]],
-      [[17.4, 174.0], [31.9, 174.0]]
+      [[17.4, 174.0], [31.9, 174.0]],
+      [[19.85, 190.0], [34.35, 190.0]],
+      [[23.9, 210.0], [38.4, 210.0]],
+      [[28.37, 232.0], [42.87, 232.0]],
+      [[31.54, 254.0], [46.04, 254.0]],
+      [[33.75, 269.5], [48.25, 269.5]],
+      [[38.91, 292.0], [53.41, 292.0]]
+    ],
+    "southeastTurn": [
+      [[11.8, 76.0], [11.8, 76.0]],
+      [[7.0, 65.0], [18.9, 65.0]],
+      [[5.9, 50.0], [19.1, 48.0]],
+      [[9.3, 36.0], [23.7, 41.3]],
+      [[18.8, 31.5], [26.2, 42.1]],
+      [[28.0, 32.0], [36.0, 44.4]],
+      [[38.0, 33.0], [46.8, 46.7]],
+      [[48.5, 36.0], [57.0, 47.6]],
+      [[68.0, 47.0], [68.0, 47.0]]
     ],
     "west": [
       [[-22.0, 23.7], [-25.4, -16.5]],
@@ -207,9 +474,9 @@
     { "name": "nw-corner", "approach": "north", "side": "left", "curb": [], "maxWidth": 2.6 },
     { "name": "north-right", "approach": "north", "side": "right", "curb": [[19.1, -9.3], [21.1, -33], [22.5, -50], [25.3, -87], [27.6, -110], [30.7, -144], [32.3, -161], [36.5, -200], [39.0, -219]], "maxWidth": 10 },
     { "name": "north-worldlink-lane", "approach": "north", "side": "right", "curb": [[28.1, -48.5], [47.1, -50.0]], "maxWidth": 3.5, "finish": "dusty" },
-    { "name": "south-left", "approach": "south", "side": "left", "curb": [[6.3, 50.0], [11.8, 76.0], [17.0, 102.0], [22.3, 130.0], [25.8, 145.0], [29.5, 162.0], [31.9, 174.0]], "maxWidth": 12, "finish": "painted" },
+    { "name": "south-left", "approach": "south", "side": "left", "curb": [[6.3, 50.0], [11.8, 76.0], [17.0, 102.0], [22.3, 130.0], [25.8, 145.0], [29.5, 162.0], [31.9, 174.0], [34.35, 190.0], [38.4, 210.0], [42.87, 232.0], [46.04, 254.0], [48.25, 269.5], [53.41, 292.0]], "maxWidth": 4.2, "finish": "painted" },
     { "name": "se-corner", "approach": "south", "side": "left", "curb": [], "maxWidth": 2.6 },
-    { "name": "south-right", "approach": "south", "side": "right", "curb": [[-16.5, 29.6], [-15.1, 33.9], [-8.3, 49.8], [-2.7, 76.0], [2.6, 102.0], [8.3, 130.0], [11.4, 145.0], [15.1, 162.0]], "maxWidth": 21, "finish": "dusty" },
+    { "name": "south-right", "approach": "south", "side": "right", "curb": [[-19.5, 24.5], [-16.5, 29.6], [-15.1, 33.9], [-8.3, 49.8], [-2.7, 76.0], [2.6, 102.0], [8.3, 130.0], [11.4, 145.0], [15.1, 162.0], [17.4, 174.0], [19.85, 190.0], [23.9, 210.0], [28.37, 232.0], [31.54, 254.0], [33.75, 269.5], [38.91, 292.0]], "maxWidth": 2.75, "finish": "dusty" },
     { "name": "west-left", "approach": "west", "side": "left", "curb": [[-22.0, 23.7], [-38.5, 15.6], [-49.6, 13.3], [-72.0, 8.8], [-92.1, 5.0], [-118.2, -4.3], [-151.4, -16.0]], "maxWidth": 12, "finish": "dusty" },
     { "name": "west-right", "approach": "west", "side": "right", "curb": [[-25.4, -16.5], [-38.5, -17.5], [-48.0, -19.4], [-72.0, -28.5], [-90.4, -33.3], [-118.9, -41.5], [-156.7, -50.5], [-172.4, -57.4]], "maxWidth": 12 },
     { "name": "east-left", "approach": "east", "side": "left", "curb": [[174.3, 48.7], [188.0, 51.7], [202.0, 55.7]], "maxWidth": 11, "finish": "dusty" },
@@ -329,16 +596,17 @@
       "rows": ["west-left", "west-right"],
       "twinAt": [-53.8, 1.9],
       "hasTransformer": true,
-      "poleSpacingM": 24,
-      "rangeX": [-98, -36]
+      "poleSpacingM": 20,
+      "rangeX": [-98, -24]
     },
     "south_center_line": {
       "kind": "center_line",
       "approach": "south",
       "mainClass": "primary",
-      "rangeZ": [62, 155],
-      "color": "#e5bd3b",
-      "widthM": 0.16
+      "rangeZ": [62, 290],
+      "color": "#d6c89a",
+      "widthM": 0.14,
+      "dashed": true
     },
     "south_painted_curb": {
       "kind": "painted_curb",
@@ -347,18 +615,72 @@
     },
     "south_sidewalk_trees": {
       "kind": "sidewalk_trees",
+      "disabled": true,
       "approach": "south",
       "row": "south-right",
-      "rangeZ": [30, 102],
-      "spacingM": 10.5,
-      "offsetX": -1.5,
+      "rangeZ": [32, 136],
+      "spacingM": 13.5,
+      "offsetX": -1.4,
       "conical": true
     },
     "south_rough_apron": {
       "kind": "utility_and_trees",
       "approach": "south",
       "row": "south-right",
-      "rangeZ": [28, 102]
+      "rangeZ": [25, 292],
+      "poles": [
+        { "at": [-19.8, 25.8], "height": 9.4, "coils": true, "drops": [[-22.2, 26.8, 6.2]] },
+        { "at": [-16.6, 35.6], "height": 9.8, "coils": true, "drops": [[-19.5, 35.5, 6.2], [-19.1, 37.8, 6.5]] },
+        { "at": [-15.8, 37.8], "height": 9.8, "yellowCompanionAt": [-15.3, 36.7], "coils": true },
+        { "at": [-13.6, 48.8], "height": 9.8, "coils": true, "drops": [[-15.8, 49.0, 6.4], [-15.2, 51.8, 6.3]] },
+        { "at": [-8.8, 68.5], "height": 9.4, "coils": true, "drops": [[-10.4, 67.8, 6.2]] },
+        { "at": [-4.4, 86.2], "height": 9.6, "coils": true, "drops": [[-6.0, 86.0, 6.0]] },
+        { "at": [-1.2, 99.6], "height": 10.0, "twin": true, "transformer": true, "coils": true, "drops": [[-3.1, 99.4, 6.1]] },
+        { "at": [2.2, 117.5], "height": 9.6, "coils": true, "drops": [[0.5, 117.0, 6.1]] },
+        { "at": [5.5, 134.8], "height": 9.6, "coils": true, "drops": [[4.0, 134.5, 6.1]] },
+        { "at": [7.5, 144.2], "height": 9.8, "coils": true, "drops": [[5.9, 144.0, 6.3]] },
+        { "at": [10.6, 160.5], "height": 9.6, "coils": true, "drops": [[9.4, 160.2, 6.2]] },
+        { "at": [14.1, 179.5], "height": 9.8, "coils": true, "drops": [[12.6, 179.2, 6.2]] },
+        { "at": [18.5, 200.5], "height": 9.6, "coils": true, "drops": [[16.9, 200.2, 6.1]] },
+        { "at": [23.2, 222.5], "height": 9.6, "coils": true, "drops": [[21.6, 222.2, 6.1]] },
+        { "at": [27.9, 250.5], "height": 9.8, "coils": true, "drops": [[26.2, 250.2, 6.2]] },
+        { "at": [32.4, 272.2], "height": 9.8, "coils": true, "drops": [[30.5, 272.5, 6.3]] },
+        { "at": [35.4, 287.5], "height": 9.6, "coils": true, "drops": [[33.4, 287.2, 6.2]] }
+      ],
+      "leftPoles": [
+        { "at": [30.2, 134.5], "height": 9.6, "coils": true, "drops": [[33.2, 134.5, 6.2]] },
+        { "at": [33.4, 152.5], "height": 9.6, "coils": true, "drops": [[36.4, 152.5, 6.2]] },
+        { "at": [36.0, 172.0], "height": 9.8, "coils": true, "drops": [[34.9, 172.0, 6.2]] },
+        { "at": [40.2, 200.5], "height": 10.0, "twin": true, "transformer": true, "coils": true, "drops": [[42.2, 200.5, 6.1]] },
+        { "at": [45.0, 223.5], "height": 9.6, "coils": true, "drops": [[46.8, 223.5, 6.1]] },
+        { "at": [50.2, 263.5], "height": 10.6, "coils": true, "drops": [[51.2, 263.5, 6.2]] },
+        { "at": [55.2, 285.8], "height": 10.6, "coils": true, "drops": [[56.6, 285.8, 6.2]] }
+      ],
+      "crossWires": [
+        [[27.9, 250.5], [50.2, 263.5]],
+        [[32.4, 272.2], [55.2, 285.8]]
+      ],
+      "drainSegments": [
+        { "from": [-15.2, 40.5], "to": [-7.4, 69.5], "roadFrom": [-11.8, 41.2], "roadTo": [-4.1, 70.0], "rubbleDensity": 0.5, "puddles": true },
+        { "from": [-6.5, 69.5], "to": [13.2, 165.5], "roadFrom": [-4.1, 70.0], "roadTo": [15.5, 164.0], "rubbleDensity": 0.8, "puddles": true },
+        { "from": [13.2, 165.5], "to": [28.2, 253.5], "roadFrom": [15.5, 164.0], "roadTo": [31.6, 253.5], "rubbleDensity": 0.6, "puddles": false },
+        { "from": [32.8, 273.5], "to": [36.4, 290.0], "roadFrom": [34.8, 273.5], "roadTo": [38.5, 290.0], "rubbleDensity": 0.4, "puddles": false }
+      ],
+      "branchRoads": [
+        { "pts": [[24.8, 142.2], [49.3, 141.5], [82.0, 149.0]], "halfW": 3.0, "flareHalfW": 4.4, "curbWidth": 1.4, "centerLine": false },
+        { "pts": [[38.0, 268.3], [25.3, 263.4], [-34.5, 241.1], [-72.0, 222.5]], "halfW": 4.5, "flareHalfW": 6.8, "curbWidth": 2.1, "centerLine": true },
+        { "pts": [[41.5, 269.6], [56.5, 274.7], [108.0, 292.0]], "halfW": 4.5, "flareHalfW": 6.8, "curbWidth": 2.3, "centerLine": true }
+      ],
+      "archGates": [
+        { "center": [55.2, 273.5], "angle": -0.28, "span": 9.8, "height": 7.0, "color": "#e5bd2c" }
+      ],
+      "vacantFences": [
+        {
+          "pts": [[15.9, 192.9], [17.4, 200.4]],
+          "bushes": [[14.5, 195.0], [13.6, 197.5], [11.8, 196.2]]
+        }
+      ],
+      "cornerBridgeFrom": [-22.6, 22.8]
     }
   }
 }
