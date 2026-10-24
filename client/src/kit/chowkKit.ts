@@ -516,7 +516,7 @@ export class Elev {
   /** Framed architectural wall panel (projecting billboard border + inner face). */
   billboardPanel(x: number, y: number, z: number, w: number, h: number, d: number, frameColour: string, faceColour: string) {
     this.box(x, y, z, w, h, d * 0.6, frameColour);
-    const pad = Math.min(0.42, Math.min(w, h) * 0.14);
+    const pad = Math.min(0.24, Math.min(w, h) * 0.09);
     this.box(x + pad, y + pad, z + d * 0.55, Math.max(0.2, w - pad * 2), Math.max(0.2, h - pad * 2), d * 0.45, faceColour);
   }
 
@@ -562,6 +562,93 @@ export class Elev {
     back.setAttribute('uv', new THREE.Float32BufferAttribute([u, t, r, t, u, b, r, b], 2));
     back.rotateY(-Math.PI / 2);
     this.put(back.translate(x - 0.004, y + h / 2, z + depth / 2), '#ffffff', 'paint');
+  }
+
+  /** Bamboo/wooden construction scaffolding poles + cross-bars in front of an unfinished bay. */
+  bambooScaffold(x: number, y: number, z: number, w: number, h: number, poles = 5, bars = 4, colour = '#9e8554') {
+    for (let i = 0; i < poles; i++) {
+      const px = x + ((w - 0.2) * i) / Math.max(1, poles - 1) + 0.1;
+      this.cylinder(px, y, z, 0.045, h, colour, 6);
+    }
+    for (let j = 1; j <= bars; j++) {
+      const by = y + (h * j) / (bars + 0.4);
+      const bar = new THREE.CylinderGeometry(0.036, 0.036, w, 6).rotateZ(Math.PI / 2);
+      this.put(bar.translate(x + w / 2, by, z + 0.05), '#8c7446');
+    }
+  }
+
+  /** Stepped external stair flight climbing along the frontage or an exposed return wall. */
+  extStairFlight(
+    x: number,
+    y0: number,
+    z: number,
+    w: number,
+    runZ: number,
+    h: number,
+    steps = 10,
+    colour = '#9b352e',
+  ) {
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      const sx = x + t * w;
+      const sy = y0 + t * h;
+      this.box(sx - (w / steps) * 0.55, y0, z, (w / steps) * 1.08, Math.max(0.18, sy - y0), runZ, colour);
+    }
+    const len = Math.hypot(w, h);
+    const ang = Math.atan2(h, w);
+    const rail = new THREE.BoxGeometry(len, 0.05, 0.05);
+    rail.rotateZ(ang).translate(x + w / 2, y0 + h / 2 + 0.85, z + runZ - 0.05);
+    this.put(rail, colour);
+  }
+
+  /** Upright vertical pillar signboard displaying rotated banner artwork down a tall narrow column. */
+  portraitSign(x: number, y: number, z: number, w: number, h: number, skin: Skin, frame = '#2f2d2a') {
+    this.box(x, y, z, w, h, 0.1, frame);
+    const [u, t, r, b] = skin;
+    const plane = new THREE.PlaneGeometry(h - 0.08, w - 0.08);
+    plane.setAttribute('uv', new THREE.Float32BufferAttribute([u, t, r, t, u, b, r, b], 2));
+    plane.rotateZ(-Math.PI / 2);
+    this.put(plane.translate(x + w / 2, y + h / 2, z + 0.105), '#ffffff', 'paint');
+  }
+
+  /** External helical steel staircase (central pole + radial fanned treads + outer vertical handrail posts). */
+  spiralStair(
+    cx: number,
+    y0: number,
+    cz: number,
+    radius: number,
+    totalH: number,
+    turns = 0.85,
+    steps = 14,
+    colour = '#232629',
+  ) {
+    this.cylinder(cx, y0, cz, 0.075, totalH + 0.15, colour, 10);
+    const sweep = turns * Math.PI * 2;
+    const stepH = totalH / steps;
+    const startAngle = -Math.PI * 0.65;
+    let prevX = cx + Math.cos(startAngle) * radius;
+    let prevZ = cz + Math.sin(startAngle) * radius;
+    for (let i = 0; i < steps; i++) {
+      const a = startAngle + (i / steps) * sweep;
+      const y = y0 + (i + 0.5) * stepH;
+      const tread = new THREE.BoxGeometry(radius, 0.045, 0.34);
+      tread.rotateY(-a).translate(cx + Math.cos(a) * (radius * 0.5), y, cz + Math.sin(a) * (radius * 0.5));
+      this.put(tread, colour);
+      const px = cx + Math.cos(a) * (radius - 0.04);
+      const pz = cz + Math.sin(a) * (radius - 0.04);
+      this.cylinder(px, y, pz, 0.018, 0.88, '#383b3e', 6);
+      if (i > 0) {
+        const dx = px - prevX;
+        const dz = pz - prevZ;
+        const dist = Math.hypot(dx, dz) || 0.1;
+        const slope = Math.atan2(stepH, dist);
+        const rail = new THREE.BoxGeometry(Math.hypot(dist, stepH) + 0.03, 0.032, 0.032);
+        rail.rotateZ(slope).rotateY(-Math.atan2(dz, dx)).translate((px + prevX) / 2, y + 0.86 - stepH / 2, (pz + prevZ) / 2);
+        this.put(rail, '#3a3e42');
+      }
+      prevX = px;
+      prevZ = pz;
+    }
   }
 
   drain(x: number, y: number, z: number, h: number, colour = '#5b5e5b') {
@@ -1084,8 +1171,8 @@ export interface ChowkAtlas {
 
 const SIGN_SLOT_START_Y = 512;
 const SIGN_SLOT_END_Y = 896;
-const SIGN_SLOT_H = 24;
-const SIGN_ROWS = (SIGN_SLOT_END_Y - SIGN_SLOT_START_Y) / SIGN_SLOT_H; // 16 rows x 8 half-quarter units
+const SIGN_SLOT_H = 10;
+const SIGN_ROWS = Math.floor((SIGN_SLOT_END_Y - SIGN_SLOT_START_Y) / SIGN_SLOT_H); // 38 rows x 8 half-quarter units (304 units)
 
 /**
  * Deterministically allocate UV slots in the atlas (y = 512..896) for dynamic
@@ -1141,15 +1228,21 @@ export function drawDynamicSign(
     ctx.fillStyle = spec.fg;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // Wide 2-unit/4-unit atlas slots map onto ~6:1-9:1 signboards; widen glyph drawing proportionally so letters keep natural aspect.
+    const aspectBoost = spec.vertical ? 1 : Math.min(2.4, Math.max(1, w / h / 8.5));
     let fontSize = Math.round(h * 0.72);
-    const maxW = w - Math.max(16, Math.round(h * 0.35));
+    const maxW = (w - Math.max(16, Math.round(h * 0.35))) / aspectBoost;
     const family = '"Noto Sans Devanagari", "Liberation Sans", sans-serif';
-    while (fontSize > 16) {
+    while (fontSize > 14) {
       ctx.font = `700 ${fontSize}px ${family}`;
       if (ctx.measureText(text).width <= maxW) break;
       fontSize -= 2;
     }
-    ctx.fillText(text, x + w / 2, y + h / 2 + 1, maxW);
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2 + 1);
+    ctx.scale(aspectBoost, 1);
+    ctx.fillText(text, 0, 0, maxW);
+    ctx.restore();
   } else {
     // Unread / unlabelled board: subtle abstract horizontal emblem without inventing text.
     ctx.fillStyle = spec.fg;
@@ -1171,7 +1264,7 @@ export async function loadChowkRows(
 ): Promise<THREE.Texture> {
   const map = await new THREE.TextureLoader().loadAsync(sheetUrl);
   if (typeof document !== 'undefined' && dynamicSigns.length > 0 && map.image) {
-    const scale = 2;
+    const scale = 3;
     const canvas = document.createElement('canvas');
     canvas.width = 1024 * scale;
     canvas.height = 1024 * scale;
