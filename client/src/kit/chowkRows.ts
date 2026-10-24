@@ -15,6 +15,7 @@ import {
   type RowSpec,
 } from './chowkKit';
 import { buildChowkRoadDetails } from './chowkRoadDetails';
+import { type AnimatedBillboard, buildCornerLedBillboard } from './cornerLedBillboard';
 import {
   type ChowkSurveyDoc,
   collectDynamicSigns,
@@ -64,14 +65,30 @@ export function buildChowkRows(
   const buckets = new Buckets();
   /** Open shopfronts that lead into a walkable (approximate) room. */
   const entrances: { name: string; kind: string; at: THREE.Vector2; inward: THREE.Vector2 }[] = [];
+  let ledBillboard: AnimatedBillboard | null = null;
 
   for (const { spec, record, ring } of compileSurveyLots(buildings, survey, config)) {
     try {
-      const { elevs, doors } = buildLot(spec, ring, buckets, collider);
+      const { elevs, doors, top } = buildLot(spec, ring, buckets, collider);
       for (const d of doors) entrances.push({ name: spec.name, ...d });
       spec.faces.forEach((f: FaceSpec, i) => {
         if (f.row && elevs[i]) faces.get(f.row)?.push(elevs[i]!.face);
       });
+      if (record.id.startsWith('1dcdb25e') && elevs.length >= 2) {
+        const eastElev = elevs.find((el) => el.face.out.x > 0.7);
+        const northElev = elevs.find((el) => el.face.out.y < -0.7);
+        if (eastElev && northElev) {
+          ledBillboard = buildCornerLedBillboard(
+            eastElev.face,
+            northElev.face,
+            eastElev.face.width - 2.45 * eastElev.scale,
+            northElev.face.width - 0.3 * northElev.scale,
+            6.08,
+            top + 0.08,
+          );
+          group.add(ledBillboard.group);
+        }
+      }
       replaced.add(record.id);
     } catch (err) {
       console.warn(`chowk row: ${spec.name} kept as a plain block`, err);
@@ -113,13 +130,24 @@ export function buildChowkRows(
     group.add(curb);
   }
 
+  const turn = config.carriageways?.southeastTurn ?? [];
   if (roads.length) {
     const pavement = buildSurveyCarriageways(config.carriageways ?? {});
     if (pavement) group.add(pavement);
     group.add(buildChowkRoadDetails(roads, survey, config, collider));
   }
 
-  return { group, replaced, entrances };
+  return {
+    group,
+    replaced,
+    entrances,
+    turnLane: [
+      ...turn.flatMap(([inner]) => inner),
+      ...[...turn].reverse().flatMap(([, outer]) => outer),
+    ],
+    update: (elapsed: number, eye: THREE.Vector3) => ledBillboard?.update(elapsed, eye),
+    dispose: () => ledBillboard?.dispose(),
+  };
 }
 
 function mergeAll(parts: THREE.BufferGeometry[]) {
