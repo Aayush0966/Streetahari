@@ -109,6 +109,17 @@ body,
   text-shadow: 0 0 4px var(--cream);
 }
 
+.hud-fps {
+  left: auto;
+  bottom: 50px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  color: var(--cream);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .hud-hint {
   bottom: 40px;
   left: 50%;
