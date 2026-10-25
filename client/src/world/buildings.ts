@@ -129,6 +129,7 @@ export function buildingGeometry(
 export function buildBuildingsMesh(
   buildings: BuildingRecord[],
   atlas?: FacadeAtlas | null,
+  material = createFacadeMaterial(atlas),
 ): THREE.Mesh {
   const parts = buildings.flatMap((b) => buildingGeometry(b, atlas?.index.get(b.id)));
   const merged = mergeGeometries(parts, false);
@@ -136,9 +137,29 @@ export function buildBuildingsMesh(
   if (!merged) throw new Error('could not merge building geometry');
   merged.computeBoundingSphere();
 
-  const mesh = new THREE.Mesh(merged, createFacadeMaterial(atlas));
+  const mesh = new THREE.Mesh(merged, material);
   mesh.name = 'buildings';
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** Merge nearby buildings so the renderer can skip whole blocks outside the view. */
+export function buildBuildingBlocks(buildings: BuildingRecord[], atlas?: FacadeAtlas | null) {
+  const blockSize = 100;
+  const blocks = new Map<string, BuildingRecord[]>();
+  for (const building of buildings) {
+    const ring = building.polys[0]?.[0];
+    if (!ring?.length) continue;
+    const key = `${Math.floor(ring[0]! / blockSize)},${Math.floor(ring[1]! / blockSize)}`;
+    const block = blocks.get(key);
+    if (block) block.push(building);
+    else blocks.set(key, [building]);
+  }
+  const material = createFacadeMaterial(atlas);
+  return Array.from(blocks.values(), (block) => {
+    const mesh = buildBuildingsMesh(block, atlas, material);
+    mesh.geometry.computeBoundingBox();
+    return mesh;
+  });
 }

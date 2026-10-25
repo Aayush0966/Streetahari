@@ -19,7 +19,7 @@ export function landmarkName(lm: Pick<LandmarkRecord, 'en' | 'ne'>, lang: LabelL
  */
 export class LandmarkLabels {
   readonly renderer = new CSS2DRenderer();
-  readonly group = new THREE.Group();
+  private readonly scene = new THREE.Scene();
   private readonly items: { lm: LandmarkRecord; obj: CSS2DObject; el: HTMLButtonElement }[] = [];
   private readonly tmp = new THREE.Vector3();
   private readonly projected = new THREE.Vector3();
@@ -28,7 +28,7 @@ export class LandmarkLabels {
     container: HTMLElement,
     private readonly onPick: (id: string) => void,
   ) {
-    this.group.name = 'landmark-labels';
+    this.scene.name = 'landmark-labels';
     const dom = this.renderer.domElement;
     dom.className = 'lm-layer';
     container.appendChild(dom);
@@ -49,7 +49,7 @@ export class LandmarkLabels {
       const obj = new CSS2DObject(el);
       obj.position.set(lm.x, lm.top + LABEL_LIFT, lm.z);
       obj.center.set(0.5, 1);
-      this.group.add(obj);
+      this.scene.add(obj);
       this.items.push({ lm, obj, el });
     }
     this.setLanguage(lang);
@@ -66,7 +66,7 @@ export class LandmarkLabels {
     this.renderer.setSize(w, h);
   }
 
-  render(scene: THREE.Scene, camera: THREE.Camera, walking: boolean, collider?: CollisionWorld) {
+  render(camera: THREE.Camera, walking: boolean, collider?: CollisionWorld) {
     const range = walking ? WALK_RANGE : ORBIT_RANGE;
     camera.getWorldPosition(this.tmp);
     for (const { obj } of this.items) {
@@ -76,11 +76,11 @@ export class LandmarkLabels {
       if (Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05 || Math.abs(p.z) > 1) continue;
       obj.visible = !collider.hidesLabel(this.tmp, obj.position);
     }
-    this.renderer.render(scene, camera);
+    this.renderer.render(this.scene, camera);
   }
 
   dispose() {
-    this.group.removeFromParent();
+    this.scene.clear();
     this.renderer.domElement.remove();
   }
 }

@@ -214,10 +214,10 @@ export class CollisionWorld {
   }
 
   /** Height of the floor under (x, z) that a walker at `feet` can stand on. */
-  floorAt(x: number, z: number, feet = 0): number {
+  floorAt(x: number, z: number, feet = 0, stepUp = STEP_UP): number {
     let best = 0;
     for (const f of this.floors.at(x, z)) {
-      if (f.y <= best || f.y > feet + STEP_UP) continue;
+      if (f.y <= best || f.y > feet + stepUp) continue;
       if (x < f.minX || x > f.maxX || z < f.minZ || z > f.maxZ) continue;
       if (pointInPolygon(f.pts, x, z)) best = f.y;
     }
@@ -230,16 +230,16 @@ export class CollisionWorld {
     return null;
   }
 
-  private blocks(w: Wall, feet: number) {
-    return w.y1 > feet + STEP_UP && w.y0 < feet + BODY;
+  private blocks(w: Wall, feet: number, stepUp: number) {
+    return w.y1 > feet + stepUp && w.y0 < feet + BODY;
   }
 
   /** Push (x, z) out of every wall closer than the player's radius. */
-  resolve(x: number, z: number, feet: number): [number, number] {
+  resolve(x: number, z: number, feet: number, stepUp = STEP_UP): [number, number] {
     for (let iter = 0; iter < 4; iter++) {
       let moved = false;
       for (const w of this.walls.at(x, z)) {
-        if (!this.blocks(w, feet)) continue;
+        if (!this.blocks(w, feet, stepUp)) continue;
         const [cx, cz] = closestOnSegment(w, x, z);
         let dx = x - cx,
           dz = z - cz;
@@ -264,11 +264,18 @@ export class CollisionWorld {
   }
 
   /** Move by (dx, dz), sliding along walls. Small sub-steps so thin walls never tunnel. */
-  move(x: number, z: number, dx: number, dz: number, feet: number): [number, number] {
+  move(
+    x: number,
+    z: number,
+    dx: number,
+    dz: number,
+    feet: number,
+    airborne = false,
+  ): [number, number] {
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / SUBSTEP));
     for (let i = 0; i < n; i++) {
-      [x, z] = this.resolve(x + dx / n, z + dz / n, feet);
-      feet = this.floorAt(x, z, feet);
+      [x, z] = this.resolve(x + dx / n, z + dz / n, feet, airborne ? 0 : STEP_UP);
+      if (!airborne) feet = this.floorAt(x, z, feet);
     }
     return [x, z];
   }
