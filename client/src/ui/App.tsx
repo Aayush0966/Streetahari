@@ -19,6 +19,7 @@ export function App() {
   const [status, setStatus] = useState<WorldStatus>({ state: 'loading' });
   const [mode, setMode] = useState<CameraMode>('orbit');
   const [locked, setLocked] = useState(false);
+  const [fps, setFps] = useState<number | null>(null);
   const [zone, setZone] = useState<string | null>(null);
   const worldRef = useRef<World | null>(null);
   const fmt = (n: number) => (lang === 'ne' ? nepaliNumber : englishNumber).format(n);
@@ -50,6 +51,7 @@ export function App() {
         onStatus={setStatus}
         onPointerLock={setLocked}
         onZone={setZone}
+        onFps={setFps}
       />
       <header className="hud hud-top">
         <div className="hud-title">
@@ -87,6 +89,9 @@ export function App() {
         <div className="hud hud-zone" role="status">
           <strong>{t(zone)}</strong> · {t('zone.approx')}
         </div>
+      )}
+      {fps !== null && (
+        <div className="hud hud-fps">{t('performance.fps').replace('{fps}', fmt(fps))}</div>
       )}
       <footer className="hud hud-bottom">{t('attribution')}</footer>
     </>

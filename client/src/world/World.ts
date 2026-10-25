@@ -14,7 +14,7 @@ import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
 import { buildSky, HORIZON } from './sky';
 import { buildAreas } from './areas';
-import { buildBuildingsMesh } from './buildings';
+import { buildBuildingBlocks } from './buildings';
 import { CollisionWorld } from './collision';
 import { LandmarkLabels, type LabelLang } from './labels';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord } from './phase0';
@@ -40,6 +40,7 @@ export type WorldStatus =
 export interface WorldCallbacks {
   onStatus?: (status: WorldStatus) => void;
   onPointerLock?: (locked: boolean) => void;
+  onFps?: (fps: number) => void;
   /** Labelled walk zone the player is in (e.g. 'zone.clothes' for an approximate shop). */
   onZone?: (zone: string | null) => void;
 }
@@ -65,13 +66,15 @@ const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
 // sits ~14° up, west-south-west, so a 37 m tower throws a ~150 m shadow.
 const SUN_DIR = new THREE.Vector3(-0.94, 0.25, 0.34).normalize();
 const SUN_DISTANCE = 900;
-const SHADOW_MAP = 4096;
+const SHADOW_MAP = 2048;
+const SHADOW_FOCUS_STEP = 4;
 // The shadow frustum follows the view: tight near the street, wider from the air.
 const SHADOW_SPANS = [120, 260, 560];
 // Radius (m) round the chowk where the photo-survey kits model the street furniture.
-const SURVEY_RADIUS = 165;
+const SURVEY_RADIUS = 305;
 // Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
-const WALK_START = new THREE.Vector3(9, 0, 70);
+const WALK_START = new THREE.Vector3(4, 0, 70);
+const WALK_BUILDING_DISTANCE = 430;
 
 /**
  * Owns the Three.js renderer, scene and cameras. React only mounts it, switches the
@@ -86,6 +89,8 @@ export class World {
   private readonly walk: WalkControls;
   private readonly resizeObserver: ResizeObserver;
   private readonly timer = new THREE.Timer();
+  private fpsFrames = 0;
+  private fpsSeconds = 0;
   private readonly abort = new AbortController();
   private mode: CameraMode = 'orbit';
   private placeholder = new THREE.Group();
@@ -108,6 +113,8 @@ export class World {
   private shadowSpan = 0;
   private readonly focus = new THREE.Vector3();
   private rowsTexture: THREE.Texture | null = null;
+  private rowsController: ReturnType<typeof buildChowkRows> | null = null;
+  private buildingBlocks: THREE.Mesh[] = [];
   private junction: ReturnType<typeof buildJunction> | null = null;
   /** Walls, floors and interiors for walk mode; filled once the city has loaded. */
   readonly collider = new CollisionWorld();
@@ -120,9 +127,10 @@ export class World {
     private readonly callbacks: WorldCallbacks = {},
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -143,12 +151,11 @@ export class World {
     this.walk.onZoneChange((zone) => this.callbacks.onZone?.(zone));
 
     this.labels = new LandmarkLabels(container, (id) => this.flyTo(id));
-    this.scene.add(this.labels.group);
     this.orbit.addEventListener('start', () => (this.flight = null)); // user takes over
 
+    void this.loadCity();
     this.buildEnvironment();
     this.setupPostProcessing();
-    void this.loadCity();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -206,6 +213,10 @@ export class World {
     if (mode === this.mode) return;
     this.mode = mode;
     this.flight = null;
+    if (this.gtao) this.gtao.enabled = mode === 'orbit' && this.landmarks.size > 0;
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = mode === 'walk' ? 120 : 250;
+    fog.far = mode === 'walk' ? 290 : 2400;
     const forward = new THREE.Vector3();
     this.camera.getWorldDirection(forward);
 
@@ -260,6 +271,7 @@ export class World {
       samples: 16,
     });
     gtao.blendIntensity = 0.85;
+    gtao.enabled = false;
     composer.addPass(gtao);
     composer.addPass(new OutputPass()); // tone mapping + sRGB at the end of the chain
     this.composer = composer;
@@ -283,7 +295,7 @@ export class World {
         new THREE.MeshBasicMaterial({ color: '#8f8574' }), // dusty ground bounce
       ),
     );
-    this.envMap = pmrem.fromScene(skyScene, 0.02).texture;
+    this.envMap = pmrem.fromScene(skyScene, 0.02, 0.1, 100, { size: 128 }).texture;
     pmrem.dispose();
     this.scene.environment = this.envMap;
     this.scene.environmentIntensity = 0.9; // shaded walls stay bright in the captures
@@ -349,49 +361,56 @@ export class World {
   private async loadCity() {
     this.callbacks.onStatus?.({ state: 'loading' });
     try {
-      const [data, facadeDoc] = await Promise.all([
-        loadPhase0(undefined, this.abort.signal),
-        loadFacadeDoc(),
-      ]);
-      if (this.abort.signal.aborted) return;
-      // Facade textures are optional: without them every building stays procedural.
-      const plazaSet = facadeDoc?.sets.central_plaza;
-      const footprint = plazaFootprint(
-        data.buildings.filter((b) => b.lm === 'central_plaza'),
-        plazaSet?.front ?? [-0.2924, 0.9563],
-      );
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-      const [detail, atlas, streetRow, rowsTexture] = await Promise.all([
-        footprint
-          ? loadPlazaDetails(anisotropy).catch((err: unknown) => {
-              console.warn('QFX detail sheet failed to load', err);
-              return null;
-            })
-          : null,
-        facadeDoc
-          ? createFacadeAtlas(facadeDoc, data.buildings, anisotropy).catch((err: unknown) => {
+      const cityRequest = loadPhase0(undefined, this.abort.signal).then(
+        (data) => ({ data }),
+        (error: unknown) => ({ error }),
+      );
+      const facadeRequest = Promise.all([cityRequest, loadFacadeDoc()]).then(async ([result, doc]) => {
+        const atlas = 'data' in result && doc && !this.abort.signal.aborted
+          ? await createFacadeAtlas(doc, result.data.buildings, anisotropy).catch((err: unknown) => {
               console.warn('facade atlas not loaded; procedural facades only', err);
               return null;
             })
-          : null,
-        footprint
-          ? loadStreetRow(anisotropy).catch((err: unknown) => {
-              console.warn('QFX row detail sheet failed to load', err);
-              return null;
-            })
-          : null,
+          : null;
+        return { result, doc, atlas };
+      });
+      const [{ result, doc, atlas }, plazaDetail, rowDetail, rowsTexture] = await Promise.all([
+        facadeRequest,
+        loadPlazaDetails(anisotropy).catch((err: unknown) => {
+          console.warn('QFX detail sheet failed to load', err);
+          return null;
+        }),
+        loadStreetRow(anisotropy).catch((err: unknown) => {
+          console.warn('QFX row detail sheet failed to load', err);
+          return null;
+        }),
         loadChowkRows(anisotropy, getSurveyDynamicSigns()).catch((err: unknown) => {
           console.warn('Chowk row sheet failed to load; those lots stay procedural', err);
           return null;
         }),
       ]);
-      if (this.abort.signal.aborted) {
-        detail?.dispose();
-        streetRow?.dispose();
+      if ('error' in result || this.abort.signal.aborted) {
+        plazaDetail?.dispose();
+        rowDetail?.dispose();
         rowsTexture?.dispose();
         atlas?.texture.dispose();
         atlas?.table.dispose();
+        if ('error' in result) throw result.error;
         return;
+      }
+      const { data } = result;
+      // Facade textures are optional: without them every building stays procedural.
+      const plazaSet = doc?.sets.central_plaza;
+      const footprint = plazaFootprint(
+        data.buildings.filter((b) => b.lm === 'central_plaza'),
+        plazaSet?.front ?? [-0.2924, 0.9563],
+      );
+      const detail = footprint ? plazaDetail : null;
+      const streetRow = footprint ? rowDetail : null;
+      if (!footprint) {
+        plazaDetail?.dispose();
+        rowDetail?.dispose();
       }
       this.facadeAtlas = atlas;
       this.plazaTexture = detail;
@@ -430,6 +449,7 @@ export class World {
       }
       if (rowsTexture) {
         const rows = buildChowkRows(ordinaryBuildings, rowsTexture, collider, data.roads);
+        this.rowsController = rows;
         this.scene.add(rows.group);
         this.entrances.push(...rows.entrances);
         for (const id of rows.replaced) surveyed.add(id);
@@ -457,10 +477,11 @@ export class World {
       const town = this.scene.getObjectByName('town-ground') as THREE.Mesh | undefined;
       if (town) applyGroundDetail(town.material as THREE.MeshLambertMaterial, 'earth', groundAO);
       this.groundAO = groundAO;
+      this.buildingBlocks = buildBuildingBlocks(ordinaryBuildings, atlas);
       this.scene.add(
         roads,
         ...areas,
-        buildBuildingsMesh(ordinaryBuildings, atlas),
+        ...this.buildingBlocks,
         buildRoofProps(ordinaryBuildings),
       );
       this.disposeObject(this.placeholder);
@@ -469,9 +490,10 @@ export class World {
       const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
       // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
       this.scene.add(
-        buildStreetLife(data.roads, data.buildings, centre, 2024, SURVEY_RADIUS).group,
+        buildStreetLife(data.roads, data.buildings, centre, 2024, SURVEY_RADIUS, this.rowsController?.turnLane)
+          .group,
         // Flex banners, hanging boards and AC units over the shopfronts (captures).
-        buildFacadeClutter(data.buildings, data.roads, centre, handBuilt, 175, surveyed),
+        buildFacadeClutter(data.buildings, data.roads, centre, handBuilt, SURVEY_RADIUS, surveyed),
       );
       for (const lm of data.landmarks) {
         if (lm.monument !== 'itahari_chowk') continue;
@@ -485,6 +507,8 @@ export class World {
         lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
       }
       this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
+      this.renderer.shadowMap.needsUpdate = true;
+      if (this.gtao) this.gtao.enabled = this.mode === 'orbit';
       this.labels.set(data.landmarks, this.lang);
       this.walk.setCollider(collider);
       const place = new URLSearchParams(location.search).get('place');
@@ -522,23 +546,37 @@ export class World {
 
   private frame(time: number) {
     this.timer.update(time);
-    const dt = Math.min(this.timer.getDelta(), 0.1);
-    this.junction?.update(this.timer.getElapsed());
+    const frameSeconds = this.timer.getDelta();
+    const dt = Math.min(frameSeconds, 0.1);
+    const elapsed = this.timer.getElapsed();
+    if (frameSeconds > 0) {
+      this.fpsFrames++;
+      this.fpsSeconds += frameSeconds;
+      if (this.fpsSeconds >= 0.5) {
+        this.callbacks.onFps?.(Math.round(this.fpsFrames / this.fpsSeconds));
+        this.fpsFrames = 0;
+        this.fpsSeconds = 0;
+      }
+    }
+    this.junction?.update(elapsed);
     if (this.mode === 'walk') this.walk.update(dt);
     else {
       if (this.flight) this.stepFlight(dt);
       this.orbit.update();
     }
+    this.rowsController?.update(elapsed, this.camera.position);
+    for (const block of this.buildingBlocks) {
+      block.visible =
+        this.mode === 'orbit' ||
+        block.geometry.boundingBox!.distanceToPoint(this.camera.position) < WALK_BUILDING_DISTANCE;
+    }
     this.updateSun();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
-    this.labels.render(this.scene, this.camera, this.mode === 'walk', this.collider);
+    this.labels.render(this.camera, this.mode === 'walk', this.collider);
   }
 
-  /**
-   * Keep the sun's shadow frustum on what the camera is looking at, sized to the view and
-   * snapped to whole shadow texels so the shadows don't crawl as the camera moves.
-   */
+  /** Size the sun's shadow frustum to the view and refresh it when moving to a new area. */
   private updateSun() {
     if (!this.sun) return;
     if (this.mode === 'walk') this.focus.copy(this.camera.position).setY(0);
@@ -549,18 +587,20 @@ export class World {
         ? SHADOW_SPANS[0]!
         : (SHADOW_SPANS.find((s) => s >= dist * 0.9) ?? SHADOW_SPANS[SHADOW_SPANS.length - 1]!);
     const cam = this.sun.shadow.camera;
-    if (want !== this.shadowSpan) {
+    const spanChanged = want !== this.shadowSpan;
+    if (spanChanged) {
       this.shadowSpan = want;
       cam.left = cam.bottom = -want;
       cam.right = cam.top = want;
       cam.updateProjectionMatrix();
     }
-    const texel = (2 * this.shadowSpan) / SHADOW_MAP;
-    this.focus.x = Math.round(this.focus.x / texel) * texel;
-    this.focus.z = Math.round(this.focus.z / texel) * texel;
+    this.focus.x = Math.round(this.focus.x / SHADOW_FOCUS_STEP) * SHADOW_FOCUS_STEP;
+    this.focus.z = Math.round(this.focus.z / SHADOW_FOCUS_STEP) * SHADOW_FOCUS_STEP;
+    if (!spanChanged && this.focus.equals(this.sun.target.position)) return;
     this.sun.target.position.copy(this.focus);
     this.sun.position.copy(this.focus).addScaledVector(SUN_DIR, SUN_DISTANCE);
     this.sun.target.updateMatrixWorld();
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   private stepFlight(dt: number) {
@@ -579,6 +619,8 @@ export class World {
     if (w === 0 || h === 0) return;
     this.renderer.setSize(w, h, false);
     this.composer?.setSize(w, h);
+    const aoScale = this.renderer.getPixelRatio() * 0.55;
+    this.gtao?.setSize(Math.ceil(w * aoScale), Math.ceil(h * aoScale));
     this.labels.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -603,6 +645,8 @@ export class World {
     this.walk.dispose();
     this.labels.dispose();
     this.disposeObject(this.scene);
+    this.rowsController?.dispose();
+    this.rowsController = null;
     this.plazaTexture?.dispose();
     this.streetRowTexture?.dispose();
     this.rowsTexture?.dispose();
@@ -610,6 +654,7 @@ export class World {
     this.facadeAtlas?.table.dispose();
     this.groundAO?.dispose();
     this.envMap?.dispose();
+    this.sun.shadow.dispose();
     this.gtao?.dispose();
     this.composer?.dispose();
     this.renderer.dispose();
