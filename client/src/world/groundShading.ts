@@ -80,22 +80,37 @@ vec3 groundDetail(vec3 base) {
   float fine = 1.0 - smoothstep(0.04, 0.25, px); // small details only up close
   vec3 c = base * (0.9 + 0.2 * gFbm(p * 0.06));
 #if GROUND_KIND == 1
-  c = mix(c, vec3(0.5, 0.49, 0.46), 0.3); // sun-bleached: paler than fresh asphalt
-  float dust = smoothstep(0.5, 0.75, gFbm(p * 0.045 + 3.0));
-  c = mix(c, vec3(0.66, 0.62, 0.54), dust * 0.32);
-  float oil = smoothstep(0.7, 0.8, gFbm(p * 0.3 + 41.0));
-  c *= 1.0 - oil * 0.3;
-  float pothole = smoothstep(0.86, 0.9, gNoise(p * 0.32 + 9.0)) * smoothstep(0.45, 0.6, gFbm(p * 0.02 + 4.0));
-  c = mix(c, c * 0.42, pothole);
-  float puddle = smoothstep(0.72, 0.76, gFbm(p * 0.08 + 77.0)) * smoothstep(0.5, 0.65, gFbm(p * 0.015 + 8.0));
-  c = mix(c, vec3(0.3, 0.34, 0.4), puddle * 0.8);
-  c *= 0.96 + 0.08 * gNoise(p * 4.0) * fine; // aggregate
+  c = mix(c, vec3(0.50, 0.48, 0.44), 0.30); // sun-bleached dusty tarmac
+  // Subtle stepped asphalt repair tone variations
+  float patchCell = gNoise(floor(p * 0.14 + 17.0));
+  float patchMask = smoothstep(0.64, 0.70, patchCell) * smoothstep(0.45, 0.58, gFbm(p * 0.05 + 3.0));
+  c = mix(c, c * 0.82 + vec3(0.02), patchMask * 0.32);
+  // Gentle dusty shoulder drift
+  float dust = smoothstep(0.48, 0.70, gFbm(p * 0.055 + 3.0));
+  c = mix(c, vec3(0.64, 0.60, 0.52), dust * 0.28);
+  // Subtle hairline tar cracks & tire wear
+  float crack = (1.0 - smoothstep(0.0, 0.032, abs(gFbm(p * 0.42 + 12.0) - 0.5))) * fine;
+  c *= 1.0 - crack * 0.14;
+  float oil = smoothstep(0.62, 0.70, gFbm(p * 0.28 + 41.0));
+  c *= 1.0 - oil * 0.12;
+  // Rare shallow surface wear (kept light so road stays natural)
+  float holeN = gNoise(p * 0.38 + 9.0);
+  float zoneN = smoothstep(0.52, 0.64, gFbm(p * 0.035 + 4.0));
+  float pothole = smoothstep(0.70, 0.76, holeN) * zoneN;
+  c = mix(c, c * 0.76, pothole * 0.40);
+  // Subtle occasional damp spots near depressions
+  float puddleF = gFbm(p * 0.09 + 77.0);
+  float damp = smoothstep(0.60, 0.65, puddleF) * smoothstep(0.50, 0.60, gFbm(p * 0.02 + 8.0));
+  c = mix(c, c * 0.84, damp * 0.30);
+  c *= 0.96 + 0.09 * gNoise(p * 5.5) * fine; // fine aggregate grit
 #else
-  float mud = smoothstep(0.58, 0.75, gFbm(p * 0.07 + 5.0));
-  c = mix(c, c * 0.68, mud * 0.6);
-  float puddle = smoothstep(0.77, 0.81, gFbm(p * 0.11 + 23.0));
-  c = mix(c, vec3(0.33, 0.36, 0.41), puddle * 0.75);
-  c *= 0.93 + 0.12 * gNoise(p * 3.0) * fine; // gravel
+  float mud = smoothstep(0.48, 0.64, gFbm(p * 0.08 + 5.0));
+  c = mix(c, c * 0.64, mud * 0.72);
+  float brickSpeck = smoothstep(0.68, 0.76, gNoise(p * 1.9 + 31.0)) * fine;
+  c = mix(c, vec3(0.64, 0.40, 0.31), brickSpeck * 0.52); // crushed brick dust on earth verges
+  float puddle = smoothstep(0.62, 0.66, gFbm(p * 0.11 + 23.0));
+  c = mix(c, vec3(0.33, 0.37, 0.43), puddle * 0.8);
+  c *= 0.90 + 0.18 * gNoise(p * 4.0) * fine; // rough gravel
 #endif
   if (uHasAO > 0.5) {
     float ao = texture2D(uGroundAO, (p + ${AO_HALF.toFixed(1)}) / ${(AO_HALF * 2).toFixed(1)}).r;

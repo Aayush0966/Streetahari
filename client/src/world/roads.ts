@@ -114,18 +114,26 @@ export function buildSurveyCarriageways(
   const positions: number[] = [];
   const colors: number[] = [];
   const asphalt = new THREE.Color(STYLE.trunk!.colour);
-  const shoulder = new THREE.Color('#8b8274');
-  const fractions = [0, 0.035, 0.12, 0.38, 0.62, 0.88, 0.965, 1];
-  const dust = [0.86, 0.55, 0.18, 0.04, 0.02, 0.19, 0.61, 0.89];
+  const shoulder = new THREE.Color('#958771');
+  const patchDark = new THREE.Color('#696660');
+  const fractions = [0, 0.04, 0.12, 0.38, 0.62, 0.88, 0.96, 1];
+  const dust = [0.76, 0.42, 0.14, 0.03, 0.03, 0.14, 0.42, 0.76];
   const tint = new THREE.Color();
-  for (const slices of Object.values(corridors)) {
+  for (const [name, slices] of Object.entries(corridors)) {
+    // The corner extension meets the existing carriageways and stops at the footways.
+    const cornerTurn = name === 'southeastTurn';
+    const y = cornerTurn ? 0.055 : 0.06;
     const last = slices.length - 1;
     const vertex = (index: number, column: number) => {
       const [a, b] = slices[index]!;
       const u = fractions[column]!;
       const blend = Math.min(1, index, last - index);
-      tint.copy(asphalt).lerp(shoulder, blend * dust[column]!);
-      positions.push(THREE.MathUtils.lerp(a[0], b[0], u), 0.06, THREE.MathUtils.lerp(a[1], b[1], u));
+      const rough = Math.sin(index * 2.1 + column * 1.7) * 0.035;
+      tint.copy(asphalt).lerp(rough > 0.015 ? patchDark : asphalt, Math.max(0, rough * 1.4));
+      if (!cornerTurn) {
+        tint.lerp(shoulder, THREE.MathUtils.clamp(blend * dust[column]! + (column < 2 || column > 5 ? rough : 0), 0, 1));
+      }
+      positions.push(THREE.MathUtils.lerp(a[0], b[0], u), y, THREE.MathUtils.lerp(a[1], b[1], u));
       colors.push(tint.r, tint.g, tint.b);
     };
     for (let i = 1; i < slices.length; i++) {
