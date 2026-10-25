@@ -52,13 +52,13 @@ export const CROSSINGS: CrossingSpec[] = [
     approach: 'east',
     surveyStatus: 'proposed_gameplay_only',
     a: [52.9, 15.9],
-    b: [46.8, 42.1],
+    b: [45.8, 46.5],
     band: 4,
     refuges: [[20.8, 22.8]],
     stop: { from: [53.6, 27.55], to: [50.1, 42.45] },
     heads: [
       { at: [51.5, 37.95], facing: [0.974, 0.228] },
-      { at: [50.4, 43.5], facing: [0.974, 0.228] },
+      { at: [50.4, 47.7], facing: [0.974, 0.228] },
     ],
     apron: { end: 'a', length: 9 },
   },
@@ -66,13 +66,13 @@ export const CROSSINGS: CrossingSpec[] = [
     approach: 'south',
     surveyStatus: 'proposed_gameplay_only',
     a: [-7.4, 55],
-    b: [7.3, 55],
+    b: [17.8, 55],
     band: 4,
     refuges: [],
     stop: { from: [-6.9, 58.4], to: [0.2, 58.4] },
     heads: [
       { at: [-8.0, 58.9], facing: [0, 1] },
-      { at: [8.7, 58.9], facing: [0, 1] },
+      { at: [18.8, 58.9], facing: [0, 1] },
     ],
   },
   {
@@ -104,6 +104,14 @@ function crossingFrame(c: CrossingSpec) {
   const at = (s: number, t: number) => a.clone().addScaledVector(u, s).addScaledVector(r, t);
   return { a, b, u, r, length, at };
 }
+
+/** Inside edges of the curbside left-turn lanes, traced in junction coordinates. */
+const LEFT_TURN_DIVIDERS: Record<Approach, readonly XZ[]> = {
+  north: [[16, -51], [15, -31], [13.7, -16], [19.1, -2], [33, 8], [47, 16], [67, 20]],
+  east: [[66, 41], [47, 37], [32, 33], [21, 34], [13, 43], [9.8, 57], [8.0, 73]],
+  south: [[0.2, 72], [-3.8, 55], [-8.4, 38], [-13.8, 25], [-27.5, 16.4], [-44, 9], [-60, 4]],
+  west: [[-62, -15], [-45, -13], [-31, -11], [-19, -10], [-10.3, -19.2], [-6, -35], [-5.8, -48]],
+};
 
 /** Kerb points where a footway should drop to road level for a crossing. */
 export function crossingEnds() {
@@ -149,6 +157,113 @@ class Parts {
     m.receiveShadow = true;
     return m;
   }
+}
+
+function buildLeftTurnDividers(collider: CollisionWorld | null) {
+  const hardware = new Parts();
+  const paint = new Parts();
+  const red = '#924032';
+  const rope = '#6f312c';
+  const top = 0.89;
+  const up = new THREE.Vector3(0, 1, 0);
+  const crossings = CROSSINGS.map((crossing) => ({
+    ...crossingFrame(crossing),
+    margin: crossing.band / 2 + 0.9,
+  }));
+  const segment = (a: THREE.Vector3, b: THREE.Vector3, radius: number, colour: string) => {
+    const axis = b.clone().sub(a);
+    const geometry = new THREE.CylinderGeometry(radius, radius, axis.length(), 5, 1, true);
+    geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, axis.normalize()));
+    geometry.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    hardware.add(geometry, colour);
+  };
+
+  for (const approach of APPROACHES) {
+    const curve = new THREE.CatmullRomCurve3(
+      LEFT_TURN_DIVIDERS[approach].map(([x, z]) => new THREE.Vector3(x, 0.065, z)),
+    );
+    const samples = curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.8));
+    const runs: THREE.Vector3[][] = [];
+    let run: THREE.Vector3[] = [];
+    for (const sample of samples) {
+      const point = v(sample.x, sample.z);
+      const inCrossing = crossings.some(({ a, u, r, length, margin }) => {
+        const delta = point.clone().sub(a);
+        const across = delta.dot(u);
+        return across >= -0.5 && across <= length + 0.5 && Math.abs(delta.dot(r)) < margin;
+      });
+      if (inCrossing) {
+        if (run.length) runs.push(run);
+        run = [];
+      } else {
+        run.push(sample);
+      }
+    }
+    if (run.length) runs.push(run);
+
+    for (const points of runs) {
+      if (points.length < 3) continue;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1]!;
+        const b = points[i]!;
+        const side = v(a.z - b.z, b.x - a.x).normalize().multiplyScalar(0.085);
+        const start = v(a.x, a.z);
+        const end = v(b.x, b.z);
+        paint.quad(
+          [start.clone().add(side), end.clone().add(side), end.sub(side), start.sub(side)],
+          PAINT_Y + 0.001,
+          i % 5 === 0 ? '#a09c91' : '#bbb7aa',
+        );
+      }
+
+      const last = points.length - 1;
+      const spanCount = Math.max(1, Math.round(last / 5));
+      const posts = Array.from(
+        { length: spanCount + 1 },
+        (_, i) => points[Math.round((i * last) / spanCount)]!,
+      );
+      for (const p of posts) {
+        collider?.addCircle(p.x, p.z, 0.13, 0, top, 6);
+        for (let leg = 0; leg < 3; leg++) {
+          const angle = (leg * 2 * Math.PI) / 3 + Math.PI / 6;
+          const foot = p.clone().add(
+            new THREE.Vector3(Math.cos(angle) * 0.31, 0, Math.sin(angle) * 0.31),
+          );
+          segment(foot, new THREE.Vector3(p.x, 0.38, p.z), 0.023, red);
+        }
+        for (let band = 0; band < 5; band++) {
+          const y = 0.36 + band * (top - 0.36) / 5;
+          segment(
+            new THREE.Vector3(p.x, y, p.z),
+            new THREE.Vector3(p.x, y + (top - 0.36) / 5, p.z),
+            0.028,
+            band % 2 === 0 ? red : '#e7ddcc',
+          );
+        }
+      }
+      for (let i = 1; i < posts.length; i++) {
+        const a = posts[i - 1]!;
+        const b = posts[i]!;
+        for (const height of [0.55, 0.79]) {
+          let previous = new THREE.Vector3(a.x, height, a.z);
+          for (let step = 1; step <= 5; step++) {
+            const t = step / 5;
+            const next = a.clone().lerp(b, t).setY(height - 0.14 * 4 * t * (1 - t));
+            segment(previous, next, 0.013, rope);
+            previous = next;
+          }
+        }
+      }
+    }
+  }
+
+  const group = new THREE.Group();
+  group.name = 'Gol Chowk left-turn lanes';
+  group.add(
+    hardware.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }), 'striped tripods and ropes', false),
+    paint.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }), 'left-turn lane markings', false),
+  );
+  return group;
 }
 
 function figureTexture(walking: boolean, colour: string): THREE.Texture | null {
@@ -214,6 +329,7 @@ export function buildJunction(
   gameplayGroup.userData.surveyStatus = 'proposed_gameplay_only';
 
   group.add(verifiedGroup, gameplayGroup);
+  group.add(buildLeftTurnDividers(collider));
 
   const verifiedPaint = new Parts(),
     gameplayPaint = new Parts(),

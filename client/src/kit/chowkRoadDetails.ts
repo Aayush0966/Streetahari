@@ -248,15 +248,31 @@ export function buildChowkRoadDetails(
   const poleBandItems: BatchItem[] = [];
   const crossarmItems: BatchItem[] = [];
   const transformerItems: BatchItem[] = [];
+  const cableCoilItems: BatchItem[] = [];
+  const thickCableItems: BatchItem[] = [];
   const roughStripItems: BatchItem[] = [];
   const lanePaintItems: BatchItem[] = [];
+  const drainCurbItems: BatchItem[] = [];
+  const drainTroughItems: BatchItem[] = [];
+  const bollardItems: BatchItem[] = [];
+  const rubbleItems: BatchItem[] = [];
+  const puddleItems: BatchItem[] = [];
   const wirePoints: number[] = [];
+  const vergePos: number[] = [];
+  const vergeCol: number[] = [];
+  const branchPos: number[] = [];
+  const branchCol: number[] = [];
+  const archItems: BatchItem[] = [];
+  let firstWestLeftPole: Pt | null = null;
 
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const yAxis = new THREE.Vector3(0, 1, 0);
   const pos = new THREE.Vector3();
   const scl = new THREE.Vector3();
+  const segStart = new THREE.Vector3();
+  const segEnd = new THREE.Vector3();
+  const segDir = new THREE.Vector3();
 
   const pushBox = (
     into: BatchItem[],
@@ -442,53 +458,118 @@ export function buildChowkRoadDetails(
     }
   };
 
-  const addUtilityPole = (x: number, z: number, angle: number, twin = false, transformer = false) => {
+  const addUtilityPole = (
+    x: number,
+    z: number,
+    angle: number,
+    twin = false,
+    transformer = false,
+    height = 7.6,
+    coils = false,
+    yellow = false,
+  ) => {
     const offsets = twin ? [-0.45, 0.45] : [0];
     const sin = Math.sin(angle);
     const cos = Math.cos(angle);
+    const scaleY = height / 7.6;
     for (const o of offsets) {
       const px = x - sin * o;
       const pz = z - cos * o;
       q.identity();
-      m4.compose(pos.set(px, 3.8, pz), q, scl.set(1, 1, 1));
-      poleItems.push({ matrix: m4.clone() });
-      m4.compose(pos.set(px, 1.05, pz), q, scl.set(1, 1, 1));
-      poleBandItems.push({ matrix: m4.clone(), color: new THREE.Color('#e2b82e') });
-      collider?.addCircle(px, pz, 0.14, 0, 7, 6);
+      m4.compose(pos.set(px, height / 2, pz), q, scl.set(1, scaleY, 1));
+      poleItems.push({ matrix: m4.clone(), color: yellow ? new THREE.Color('#dfc238') : undefined });
+      if (!yellow) {
+        m4.compose(pos.set(px, 1.05, pz), q, scl.set(1, 1, 1));
+        poleBandItems.push({ matrix: m4.clone(), color: new THREE.Color('#e2b82e') });
+      }
+      if (coils) {
+        for (let k = 0; k < 3; k++) {
+          q.setFromEuler(new THREE.Euler(Math.PI / 2 + (k - 1) * 0.22, angle + k * 0.4, 0.14 * (k - 1)));
+          m4.compose(pos.set(px - sin * 0.12, height * 0.56 + k * 0.22, pz - cos * 0.12), q, scl.set(1, 1, 1));
+          cableCoilItems.push({ matrix: m4.clone() });
+        }
+        // Dark vertical riser trunk strapped along the pole
+        q.identity();
+        m4.compose(pos.set(px + sin * 0.12, height * 0.54, pz + cos * 0.12), q, scl.set(0.055, height * 0.48, 0.055));
+        thickCableItems.push({ matrix: m4.clone() });
+      }
+      collider?.addCircle(px, pz, 0.14, 0, height, 6);
     }
-    for (const cy of [6.9, 7.35]) {
-      pushBox(crossarmItems, x, cy, z, 0.08, 0.08, twin ? 1.6 : 1.1, angle, '#6f7377');
+    if (!yellow) {
+      for (const cy of [height - 0.72, height - 0.26]) {
+        pushBox(crossarmItems, x, cy, z, 0.08, 0.08, twin ? 1.7 : 1.25, angle, '#6f7377');
+      }
+    } else {
+      // Meter / telecom cabinets on yellow foreground pole (seen left of Corner LED Building)
+      pushBox(transformerItems, x + 0.14, 4.95, z, 0.24, 0.34, 0.2, angle, '#d9d6ce');
+      pushBox(transformerItems, x + 0.14, 3.15, z, 0.22, 0.42, 0.22, angle, '#282a2d');
     }
     if (transformer) {
-      pushBox(transformerItems, x, 3.6, z, 0.65, 1.15, 0.95, angle, '#82878c');
+      pushBox(transformerItems, x, Math.min(4.2, height * 0.48), z, 0.65, 1.15, 0.95, angle, '#82878c');
     }
   };
 
-  const addOverheadWires = (poles: Pt[], bundled = false) => {
+  const pushCableSegment = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, radius: number) => {
+    segStart.set(x0, y0, z0);
+    segEnd.set(x1, y1, z1);
+    segDir.subVectors(segEnd, segStart);
+    const len = segDir.length();
+    if (len < 0.05) return;
+    pos.addVectors(segStart, segEnd).multiplyScalar(0.5);
+    q.setFromUnitVectors(yAxis, segDir.divideScalar(len));
+    m4.compose(pos, q, scl.set(radius, len, radius));
+    thickCableItems.push({ matrix: m4.clone() });
+  };
+
+  const addOverheadWires = (
+    poles: Pt[],
+    bundled = false,
+    heights?: number[],
+    thickCables = false,
+  ) => {
     for (let i = 1; i < poles.length; i++) {
       const a = poles[i - 1]!;
       const b = poles[i]!;
+      const hA = heights?.[i - 1] ?? 7.6;
+      const hB = heights?.[i] ?? 7.6;
       const dist = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (dist > 45 || dist < 1) continue;
       const levels = bundled
-        ? [[6.9, -0.32], [6.9, 0.32], [7.35, -0.30], [7.35, 0.30], [5.8, 0.08], [5.68, 0.2]]
-        : [[6.9, 0], [7.35, 0]];
-      for (const [h, offset] of levels as [number, number][]) {
-        const ox = (b[1] - a[1]) * offset / dist;
-        const oz = (a[0] - b[0]) * offset / dist;
-        const sag = bundled ? Math.min(0.85, dist * 0.022) : 0.45;
+        ? [
+            [-0.72, -0.45],
+            [-0.72, 0.0],
+            [-0.72, 0.45],
+            [-0.26, -0.42],
+            [-0.26, 0.0],
+            [-0.26, 0.42],
+            [-2.2, 0.08],
+            [-2.45, -0.06],
+          ]
+        : [
+            [-0.72, -0.3],
+            [-0.72, 0.3],
+            [-0.26, 0],
+          ];
+      for (const [dh, offset] of levels as [number, number][]) {
+        const yA = hA + dh;
+        const yB = hB + dh;
+        const ox = ((b[1] - a[1]) * offset) / dist;
+        const oz = ((a[0] - b[0]) * offset) / dist;
+        const sag = bundled ? Math.min(0.95, dist * 0.025) : 0.45;
         const steps = 6;
         for (let k = 0; k < steps; k++) {
           const t0 = k / steps;
           const t1 = (k + 1) / steps;
-          wirePoints.push(
-            THREE.MathUtils.lerp(a[0], b[0], t0) + ox,
-            h - Math.sin(t0 * Math.PI) * sag,
-            THREE.MathUtils.lerp(a[1], b[1], t0) + oz,
-            THREE.MathUtils.lerp(a[0], b[0], t1) + ox,
-            h - Math.sin(t1 * Math.PI) * sag,
-            THREE.MathUtils.lerp(a[1], b[1], t1) + oz,
-          );
+          const x0 = THREE.MathUtils.lerp(a[0], b[0], t0) + ox;
+          const y0 = THREE.MathUtils.lerp(yA, yB, t0) - Math.sin(t0 * Math.PI) * sag;
+          const z0 = THREE.MathUtils.lerp(a[1], b[1], t0) + oz;
+          const x1 = THREE.MathUtils.lerp(a[0], b[0], t1) + ox;
+          const y1 = THREE.MathUtils.lerp(yA, yB, t1) - Math.sin(t1 * Math.PI) * sag;
+          const z1 = THREE.MathUtils.lerp(a[1], b[1], t1) + oz;
+          wirePoints.push(x0, y0, z0, x1, y1, z1);
+          if (thickCables && dh <= -2.0) {
+            pushCableSegment(x0, y0, z0, x1, y1, z1, 0.024);
+          }
         }
       }
     }
@@ -532,7 +613,7 @@ export function buildChowkRoadDetails(
       z < -15 && z > -235 && x + z * 0.09 > 7 && x + z * 0.09 < 24),
   ).map((r) => r.pts);
   const southPrimary = roadList.filter(
-    (r) => r.cls === 'primary' && hasPointIn(r.pts, (x, z) => z > 35 && z < 175 && Math.abs(x) < 40),
+    (r) => r.cls === 'primary' && hasPointIn(r.pts, (x, z) => z > 35 && z < 310 && Math.abs(x) < 55),
   ).map((r) => r.pts);
 
   const laneRand = mulberry32(7331);
@@ -544,12 +625,13 @@ export function buildChowkRoadDetails(
     color: string,
     widthM = 0.14,
     dashed = true,
+    keepProb = 0.2,
   ) => {
     const runs = deriveDividerRuns(polys, polys, axis, range, dashed ? 5.5 : 3.2, 0.0, [], 0);
     for (const run of runs) {
       for (const s of sampleAlongPolyline(run, dashed ? 5.2 : 2.8, 0.2)) {
         // Worn away along the highways (captures): skip patches, shorten the rest.
-        if (laneRand() < 0.8) continue;
+        if (laneRand() > keepProb) continue;
         const len = (dashed ? Math.min(2.3, s.len * 0.48) : s.len + 0.04) * (0.4 + laneRand() * 0.6);
         const nx = -Math.sin(s.angle) * offset;
         const nz = -Math.cos(s.angle) * offset;
@@ -558,20 +640,25 @@ export function buildChowkRoadDetails(
     }
   };
 
-  const addSidewalkTree = (tx: number, tz: number) => {
+  const addSidewalkTree = (tx: number, tz: number, conical = false) => {
     q.identity();
-    m4.compose(pos.set(tx, 0.35, tz), q, scl.set(0.9, 0.26, 0.9));
+    m4.compose(pos.set(tx, 0.35, tz), q, scl.set(0.85, 0.24, 0.85));
     curbedItems.push({ matrix: m4.clone(), color: new THREE.Color('#9e9589') });
-    m4.compose(pos.set(tx, 1.35, tz), q, scl.set(0.85, 1.9, 0.85));
+    m4.compose(pos.set(tx, 1.35, tz), q, scl.set(0.8, 1.95, 0.8));
     trunkItems.push({ matrix: m4.clone() });
-    m4.compose(pos.set(tx, 2.75, tz), q, scl.set(0.95, 1.45, 0.95));
-    canopyItems.push({ matrix: m4.clone(), color: new THREE.Color('#446d31') });
+    if (conical) {
+      m4.compose(pos.set(tx, 3.05, tz), q, scl.set(0.76, 2.35, 0.76));
+      coniferItems.push({ matrix: m4.clone(), color: new THREE.Color('#446d31') });
+    } else {
+      m4.compose(pos.set(tx, 2.75, tz), q, scl.set(0.95, 1.45, 0.95));
+      canopyItems.push({ matrix: m4.clone(), color: new THREE.Color('#446d31') });
+    }
     collider?.addCircle(tx, tz, 0.45, 0, 2.5, 8);
   };
 
-  // Process every road feature from survey/chowk-photo-survey.json
+  // Process west utility poles before south so the corner wire bridge links cleanly.
   const chevronColors: [string, string] = ['#1f2123', '#e9e6dd'];
-  for (const approach of ['north', 'east', 'south', 'west'] as const) {
+  for (const approach of ['north', 'east', 'west', 'south'] as const) {
     const roadSurvey = survey.roads[approach];
     for (const feat of roadSurvey.features) {
       if (feat.status !== 'observed') continue;
@@ -629,6 +716,7 @@ export function buildChowkRoadDetails(
         }
       } else if (feat.id === 'west_utility_run') {
         const hasTransformer = hasAny(feat.appearance.props, 'transformer');
+        const spacing = Number(anchor.poleSpacingM ?? 24);
         // Twin pole with transformer at the east nose of the south west_planted_median (seen in west_left_03).
         const southMed = deriveDividerRuns(westTrunk, westSouthService, 'x', [-89, -56], 3.0, 0.62, [], 1);
         const twinPt = southMed[0]?.at(-1) ?? (anchor.twinAt as Pt | undefined);
@@ -639,15 +727,24 @@ export function buildChowkRoadDetails(
           const row = config.rows.find((r) => r.name === rowName);
           if (!row?.curb.length) continue;
           const polePts: Pt[] = [];
-          for (const s of sampleAlongPolyline(row.curb as Pt[], 26, 6)) {
+          const poleHeights: number[] = [];
+          for (const s of sampleAlongPolyline(row.curb as Pt[], spacing, 4)) {
             const outN = rowName === 'west-left' ? 0.55 : -0.55;
             const px = s.x;
             const pz = s.z + outN;
-            addUtilityPole(px, pz, s.angle);
+            const tall = rowName === 'west-left' && px > -42;
+            const ph = tall ? 9.2 : 7.6;
+            addUtilityPole(px, pz, s.angle, false, false, ph, tall);
             polePts.push([px, pz]);
+            poleHeights.push(ph);
+          }
+          if (rowName === 'west-left') {
+            firstWestLeftPole = polePts[0] ?? null;
+            // Yellow street pole beside Tiktak / Corner LED north shopfront (west_left_01_front)
+            addUtilityPole(-32.2, 20.6, -0.14, false, false, 7.0, false, true);
           }
           if (hasAny(feat.appearance.props, 'wire') || hasAny(feat.appearance.props, 'cable')) {
-            addOverheadWires(polePts);
+            addOverheadWires(polePts, rowName === 'west-left', poleHeights, rowName === 'west-left');
           }
         }
       } else if (feat.id === 'north_utility_run') {
@@ -683,8 +780,54 @@ export function buildChowkRoadDetails(
           }
         }
       } else if (feat.id === 'south_rough_apron') {
+        const explicitPoles = anchor.poles as
+          | {
+              at: Pt;
+              height?: number;
+              twin?: boolean;
+              transformer?: boolean;
+              coils?: boolean;
+              yellowCompanionAt?: Pt;
+              drops?: [number, number, number][];
+            }[]
+          | undefined;
         const row = config.rows.find((r) => r.name === (anchor.row as string));
-        if (row?.curb.length && hasAny(feat.appearance.props, 'poles')) {
+        type PoleInput = {
+          at: Pt;
+          height?: number;
+          twin?: boolean;
+          transformer?: boolean;
+          coils?: boolean;
+          yellowCompanionAt?: Pt;
+          drops?: [number, number, number][];
+        };
+        const renderPoleChain = (poleInputs: PoleInput[] | undefined, bridgeStart?: Pt) => {
+          if (!poleInputs?.length) return;
+          const polePts: Pt[] = [];
+          const poleHeights: number[] = [];
+          for (const p of poleInputs) {
+            const ph = p.height ?? 9.4;
+            addUtilityPole(p.at[0], p.at[1], 0.21, Boolean(p.twin), Boolean(p.transformer), ph, Boolean(p.coils));
+            polePts.push(p.at);
+            poleHeights.push(ph);
+            if (p.yellowCompanionAt) {
+              addUtilityPole(p.yellowCompanionAt[0], p.yellowCompanionAt[1], 0.21, false, false, 6.9, false, true);
+            }
+            for (const [dx, dz, dy] of p.drops ?? []) {
+              for (const wireH of [ph - 2.35, ph - 3.65]) {
+                pushCableSegment(p.at[0], wireH, p.at[1], dx, dy, dz, 0.014);
+                wirePoints.push(p.at[0], wireH, p.at[1], dx, dy, dz);
+              }
+            }
+          }
+          addOverheadWires(polePts, true, poleHeights, true);
+          if (bridgeStart && polePts[0]) {
+            addOverheadWires([bridgeStart, polePts[0]], true, [9.2, poleHeights[0]!], true);
+          }
+        };
+        if (explicitPoles?.length) {
+          renderPoleChain(explicitPoles, firstWestLeftPole ?? (anchor.cornerBridgeFrom as Pt | undefined));
+        } else if (row?.curb.length && hasAny(feat.appearance.props, 'poles')) {
           const polePts: Pt[] = [];
           const segs = sampleAlongPolyline(row.curb as Pt[], 24, 10);
           segs.forEach((s, i) => {
@@ -696,9 +839,229 @@ export function buildChowkRoadDetails(
           });
           if (hasAny(feat.appearance.props, 'wire')) addOverheadWires(polePts, true);
         }
+        renderPoleChain(anchor.leftPoles as PoleInput[] | undefined);
+        for (const [a, b] of (anchor.crossWires as [Pt, Pt][] | undefined) ?? []) {
+          addOverheadWires([a, b], true, [9.6, 9.6], true);
+        }
+
+        // Clean paved intersection streets ("roads going inside") with flared junction aprons and raised curbs
+        const roadCenterC = new THREE.Color('#95928b');
+        const roadEdgeC = new THREE.Color('#86827a');
+        const pushBranchTri = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number, y: number, cA: THREE.Color, cB: THREE.Color, cC: THREE.Color) => {
+          branchPos.push(ax, y, az, bx, y, bz, cx, y, cz);
+          branchCol.push(cA.r, cA.g, cA.b, cB.r, cB.g, cB.b, cC.r, cC.g, cC.b);
+        };
+        for (const road of (anchor.branchRoads as { pts: Pt[]; halfW: number; flareHalfW?: number; curbWidth?: number; centerLine?: boolean }[] | undefined) ?? []) {
+          const pts = road.pts;
+          const curbW = road.curbWidth ?? 1.9;
+          for (let i = 1; i < pts.length; i++) {
+            const p0 = pts[i - 1]!;
+            const p1 = pts[i]!;
+            const dx = p1[0] - p0[0];
+            const dz = p1[1] - p0[1];
+            const len = Math.hypot(dx, dz);
+            if (len < 0.2) continue;
+            const ux = dx / len;
+            const uz = dz / len;
+            const nx = -uz;
+            const nz = ux;
+            const ang = -Math.atan2(dz, dx);
+            const steps = Math.max(4, Math.ceil(len / 5));
+            const wStart = i === 1 ? (road.flareHalfW ?? road.halfW * 1.45) : road.halfW;
+            const yRoad = 0.068;
+            for (let s = 0; s < steps; s++) {
+              const t0 = s / steps;
+              const t1 = (s + 1) / steps;
+              const hw0 = i === 1 ? THREE.MathUtils.lerp(wStart, road.halfW, Math.min(1, t0 * 2.2)) : road.halfW;
+              const hw1 = i === 1 ? THREE.MathUtils.lerp(wStart, road.halfW, Math.min(1, t1 * 2.2)) : road.halfW;
+              const x0 = THREE.MathUtils.lerp(p0[0], p1[0], t0);
+              const z0 = THREE.MathUtils.lerp(p0[1], p1[1], t0);
+              const x1 = THREE.MathUtils.lerp(p0[0], p1[0], t1);
+              const z1 = THREE.MathUtils.lerp(p0[1], p1[1], t1);
+              // Crowned 2-strip smooth concrete-asphalt deck (center -> left edge & right edge)
+              pushBranchTri(x0, z0, x0 + nx * hw0, z0 + nz * hw0, x1 + nx * hw1, z1 + nz * hw1, yRoad, roadCenterC, roadEdgeC, roadEdgeC);
+              pushBranchTri(x0, z0, x1 + nx * hw1, z1 + nz * hw1, x1, z1, yRoad, roadCenterC, roadEdgeC, roadCenterC);
+              pushBranchTri(x0 - nx * hw0, z0 - nz * hw0, x0, z0, x1, z1, yRoad, roadEdgeC, roadCenterC, roadCenterC);
+              pushBranchTri(x0 - nx * hw0, z0 - nz * hw0, x1, z1, x1 - nx * hw1, z1 - nz * hw1, yRoad, roadEdgeC, roadCenterC, roadEdgeC);
+              // Clean roadside curbstones & sidewalk apron outside the highway junction nose
+              const distFromMouth = (i - 1) * len + ((t0 + t1) * 0.5) * len;
+              if (curbW > 0 && !(i === 1 && distFromMouth < 5.0)) {
+                const segL = len / steps + 0.06;
+                const mx = (x0 + x1) * 0.5;
+                const mz = (z0 + z1) * 0.5;
+                const hw = (hw0 + hw1) * 0.5;
+                for (const sgn of [-1, 1]) {
+                  pushBox(drainCurbItems, mx + nx * sgn * (hw + 0.12), 0.145, mz + nz * sgn * (hw + 0.12), segL, 0.16, 0.24, ang, '#b2aca1');
+                  pushBox(drainCurbItems, mx + nx * sgn * (hw + 0.12 + curbW * 0.5), 0.115, mz + nz * sgn * (hw + 0.12 + curbW * 0.5), segL, 0.1, curbW, ang, '#aba59b');
+                }
+              }
+              if (road.centerLine && s % 2 === 1) {
+                const mx = (x0 + x1) * 0.5;
+                const mz = (z0 + z1) * 0.5;
+                pushBox(lanePaintItems, mx, yRoad + 0.008, mz, Math.min(2.4, len / steps * 0.52), 0.015, 0.14, ang, '#eae6dc');
+              }
+            }
+            if (i > 1) {
+              for (let k = 0; k < 10; k++) {
+                const a0 = (k / 10) * Math.PI * 2;
+                const a1 = ((k + 1) / 10) * Math.PI * 2;
+                pushBranchTri(
+                  p0[0], p0[1],
+                  p0[0] + Math.cos(a0) * road.halfW, p0[1] - Math.sin(a0) * road.halfW,
+                  p0[0] + Math.cos(a1) * road.halfW, p0[1] - Math.sin(a1) * road.halfW,
+                  yRoad, roadCenterC, roadEdgeC, roadEdgeC,
+                );
+              }
+            }
+          }
+        }
+
+        // Ceremonial Saffron-Yellow Welcome Gate Archways spanning street entrances (Image 4 & Image 6)
+        for (const gate of (anchor.archGates as { center: Pt; angle: number; span: number; height?: number; color?: string }[] | undefined) ?? []) {
+          const h = gate.height ?? 7.0;
+          const beamH = 1.55;
+          const halfSpan = gate.span * 0.5;
+          const col = gate.color ?? '#e5bd2c';
+          const cos = Math.cos(gate.angle);
+          const sin = Math.sin(gate.angle);
+          // In Three.js rotateY(angle), local +Z (span across road) maps to (+sin, 0, +cos).
+          for (const sgn of [-1, 1]) {
+            const px = gate.center[0] + sin * sgn * halfSpan;
+            const pz = gate.center[1] + cos * sgn * halfSpan;
+            pushBox(archItems, px, h * 0.5, pz, 1.25, h, 1.15, gate.angle, col);
+            pushBox(archItems, px, 0.35, pz, 1.42, 0.7, 1.32, gate.angle, '#c4971b');
+            pushBox(archItems, px - cos * 0.58, h * 0.5, pz + sin * 0.58, 0.1, h - 0.8, 0.42, gate.angle, '#f4ecce');
+            pushBox(archItems, px + cos * 0.58, h * 0.5, pz - sin * 0.58, 0.1, h - 0.8, 0.42, gate.angle, '#f4ecce');
+            collider?.addBox(px, pz, 0.72, 0.66, -gate.angle, 0, h);
+          }
+          // Overhead horizontal gateway beam + stepped cornice cap
+          pushBox(archItems, gate.center[0], h + beamH * 0.45, gate.center[1], 1.28, beamH, gate.span + 1.25, gate.angle, col);
+          pushBox(archItems, gate.center[0], h + beamH * 0.96, gate.center[1], 1.48, 0.22, gate.span + 1.55, gate.angle, '#c99b1e');
+          pushBox(archItems, gate.center[0], h + beamH * 0.45, gate.center[1], 1.32, beamH * 0.56, gate.span - 1.15, gate.angle, '#f0d772');
+        }
+
+        // Vacant plot wire-post fences, wild weed patches & palm trees (Images 1 & 2)
+        for (const vf of (anchor.vacantFences as { pts: Pt[]; bushes?: Pt[]; palms?: Pt[] }[] | undefined) ?? []) {
+          const pts = vf.pts;
+          for (let i = 1; i < pts.length; i++) {
+            const a = pts[i - 1]!;
+            const b = pts[i]!;
+            const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            const ang = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+            const posts = Math.max(2, Math.round(d / 2.4) + 1);
+            for (let k = 0; k < posts; k++) {
+              const t = k / (posts - 1);
+              const px = THREE.MathUtils.lerp(a[0], b[0], t);
+              const pz = THREE.MathUtils.lerp(a[1], b[1], t);
+              pushBox(poleBandItems, px, 0.75, pz, 0.14, 1.5, 0.14, ang, '#9c968b');
+              collider?.addCircle(px, pz, 0.1, 0, 1.5, 6);
+            }
+            for (const ry of [0.45, 0.9, 1.32]) {
+              pushBox(railBarItems, (a[0] + b[0]) * 0.5, ry, (a[1] + b[1]) * 0.5, d, 0.035, 0.035, ang, '#75797c');
+            }
+          }
+          for (const [bx, bz] of vf.bushes ?? []) {
+            q.setFromAxisAngle(yAxis, (bx + bz) * 1.3);
+            m4.compose(pos.set(bx, 0.42, bz), q, scl.set(1.4, 0.9, 1.2));
+            shrubItems.push({ matrix: m4.clone(), color: new THREE.Color('#4f7332') });
+          }
+          for (const [tx, tz] of vf.palms ?? []) {
+            q.identity();
+            m4.compose(pos.set(tx, 3.2, tz), q, scl.set(0.95, 6.4, 0.95));
+            trunkItems.push({ matrix: m4.clone() });
+            for (let k = 0; k < 5; k++) {
+              const fa = (k / 5) * Math.PI * 2;
+              q.setFromEuler(new THREE.Euler(0.35, fa, 0.25));
+              m4.compose(pos.set(tx + Math.cos(fa) * 1.15, 6.3, tz + Math.sin(fa) * 1.15), q, scl.set(2.4, 0.42, 0.78));
+              canopyItems.push({ matrix: m4.clone(), color: new THREE.Color('#497331') });
+            }
+          }
+        }
+
+        // Open brick/concrete roadside drain (nali), concrete bridge slabs, broken brick rubble mounds, weeds & shoulder puddles
+        const vergeRand = mulberry32(4177);
+        const curbSegments = anchor.drainSegments as
+          | { from: Pt; to: Pt; roadFrom: Pt; roadTo: Pt; rubbleDensity?: number; puddles?: boolean }[]
+          | undefined;
+        const cA = new THREE.Color('#9e8d73');
+        const cB = new THREE.Color('#7f7463');
+        const cC = new THREE.Color('#665c4e');
+        const pushQuad = (a: Pt, b: Pt, c: Pt, d: Pt, y0: number, y1: number, colA: THREE.Color, colB: THREE.Color) => {
+          vergePos.push(a[0], y0, a[1], b[0], y0, b[1], c[0], y1, c[1], a[0], y0, a[1], c[0], y1, c[1], d[0], y1, d[1]);
+          vergeCol.push(colA.r, colA.g, colA.b, colA.r, colA.g, colA.b, colB.r, colB.g, colB.b, colA.r, colA.g, colA.b, colB.r, colB.g, colB.b, colB.r, colB.g, colB.b);
+        };
+        for (const seg of curbSegments ?? []) {
+          const dx = seg.to[0] - seg.from[0];
+          const dz = seg.to[1] - seg.from[1];
+          const len = Math.hypot(dx, dz) || 1;
+          const ang = -Math.atan2(dz, dx);
+          const steps = Math.max(4, Math.round(len / 2.6));
+          for (let i = 0; i < steps; i++) {
+            const t0 = i / steps;
+            const t1 = (i + 1) / steps;
+            const sx = THREE.MathUtils.lerp(seg.from[0], seg.to[0], (t0 + t1) / 2);
+            const sz = THREE.MathUtils.lerp(seg.from[1], seg.to[1], (t0 + t1) / 2);
+            const rx0 = THREE.MathUtils.lerp(seg.roadFrom[0], seg.roadTo[0], t0);
+            const rz0 = THREE.MathUtils.lerp(seg.roadFrom[1], seg.roadTo[1], t0);
+            const rx1 = THREE.MathUtils.lerp(seg.roadFrom[0], seg.roadTo[0], t1);
+            const rz1 = THREE.MathUtils.lerp(seg.roadFrom[1], seg.roadTo[1], t1);
+            const fx0 = THREE.MathUtils.lerp(seg.from[0], seg.to[0], t0);
+            const fz0 = THREE.MathUtils.lerp(seg.from[1], seg.to[1], t0);
+            const fx1 = THREE.MathUtils.lerp(seg.from[0], seg.to[0], t1);
+            const fz1 = THREE.MathUtils.lerp(seg.from[1], seg.to[1], t1);
+            const segW = len / steps;
+            const nx = dz / len;
+            const nz = -dx / len;
+            // Gravel/dirt verge ribbon sloping gently from drain outer wall to ragged asphalt shoulder
+            const colInner = vergeRand() > 0.45 ? cA : cB;
+            const colOuter = vergeRand() > 0.5 ? cB : cC;
+            pushQuad([fx0 - nx * 0.25, fz0 - nz * 0.25], [fx1 - nx * 0.25, fz1 - nz * 0.25], [rx1 + nx * 0.2, rz1 + nz * 0.2], [rx0 + nx * 0.2, rz0 + nz * 0.2], 0.088, 0.056, colInner, colOuter);
+            // Brick/concrete drain coping walls + dark drain trough (every 3rd bay topped by concrete bridge slab)
+            if (i % 3 === 1) {
+              pushBox(drainCurbItems, sx + nx * 0.28, 0.145, sz + nz * 0.28, segW + 0.03, 0.14, 0.72, ang, '#9e978b');
+            } else {
+              pushBox(drainCurbItems, sx + nx * 0.54, 0.125, sz + nz * 0.54, segW + 0.03, 0.12, 0.14, ang, vergeRand() > 0.4 ? '#8f614d' : '#8f8779');
+              pushBox(drainCurbItems, sx + nx * 0.02, 0.125, sz + nz * 0.02, segW + 0.03, 0.12, 0.14, ang, vergeRand() > 0.4 ? '#8c5d4a' : '#8b8478');
+              pushBox(drainTroughItems, sx + nx * 0.28, 0.075, sz + nz * 0.28, segW + 0.03, 0.04, 0.36, ang, '#2c2925');
+            }
+            // Occasional yellow concrete roadside hazard bollard beside drain
+            if (i % 6 === 2) {
+              pushBox(bollardItems, sx - nx * 0.38, 0.34, sz - nz * 0.38, 0.16, 0.54, 0.16, ang, '#e3be36');
+            }
+            // Sparse small brick/gravel pebbles along the outer drain wall (kept modest so road stays clean)
+            const rubCount = Math.round((seg.rubbleDensity ?? 0.6) * (0.3 + vergeRand() * 0.85));
+            for (let k = 0; k < rubCount; k++) {
+              const along = vergeRand();
+              const across = 0.06 + vergeRand() * 0.28;
+              const rx = THREE.MathUtils.lerp(THREE.MathUtils.lerp(fx0, fx1, along), THREE.MathUtils.lerp(rx0, rx1, along), across);
+              const rz = THREE.MathUtils.lerp(THREE.MathUtils.lerp(fz0, fz1, along), THREE.MathUtils.lerp(rz0, rz1, along), across);
+              const rs = 0.045 + vergeRand() * 0.065;
+              q.setFromEuler(new THREE.Euler(vergeRand() * 0.4, vergeRand() * 3.1, vergeRand() * 0.4));
+              m4.compose(pos.set(rx, 0.066 + rs * 0.3, rz), q, scl.set(rs * 1.4, rs * 0.65, rs * 1.1));
+              rubbleItems.push({
+                matrix: m4.clone(),
+                color: new THREE.Color(['#9c5e47', '#b16f56', '#897f70', '#79685a', '#9c8f7a'][Math.floor(vergeRand() * 5)]!),
+              });
+            }
+            if (vergeRand() > 0.82) {
+              const wx = sx - nx * (0.24 + vergeRand() * 0.35);
+              const wz = sz - nz * (0.24 + vergeRand() * 0.35);
+              const ws = 0.16 + vergeRand() * 0.16;
+              q.setFromAxisAngle(yAxis, vergeRand() * 6.28);
+              m4.compose(pos.set(wx, 0.12, wz), q, scl.set(ws * 1.3, ws * 0.55, ws));
+              shrubItems.push({ matrix: m4.clone(), color: new THREE.Color(['#566f34', '#637a3c', '#4a612d'][Math.floor(vergeRand() * 3)]!) });
+            }
+            if (seg.puddles && vergeRand() > 0.82) {
+              const px = THREE.MathUtils.lerp(sx, (rx0 + rx1) / 2, 0.32 + vergeRand() * 0.22);
+              const pz = THREE.MathUtils.lerp(sz, (rz0 + rz1) / 2, 0.32 + vergeRand() * 0.22);
+              pushBox(puddleItems, px, 0.068, pz, 1.0 + vergeRand() * 1.1, 0.01, 0.55 + vergeRand() * 0.6, ang + (vergeRand() - 0.5) * 0.3, '#44505c');
+            }
+          }
+        }
       } else if (feat.id === 'east_outer_apron') {
         for (const [x, z] of (anchor.treePositions as Pt[] | undefined) ?? []) addSidewalkTree(x, z);
       } else if (feat.id === 'west_sidewalk_trees' || feat.id === 'south_sidewalk_trees') {
+        if (anchor.disabled === true) continue;
         const row = config.rows.find((r) => r.name === (anchor.row as string));
         if (row?.curb.length) {
           const spacing = Number(anchor.spacingM ?? 11);
@@ -714,7 +1077,7 @@ export function buildChowkRoadDetails(
               const [rz0, rz1] = anchor.rangeZ as [number, number];
               if (s.z < rz0 || s.z > rz1) continue;
             }
-            addSidewalkTree(s.x + offX, s.z + offZ);
+            addSidewalkTree(s.x + offX, s.z + offZ, Boolean(anchor.conical));
           }
         }
       } else if (feat.id === 'west_lane_markings' || feat.id === 'east_lane_markings' || feat.id === 'north_lane_markings' || feat.id === 'south_center_line') {
@@ -722,7 +1085,7 @@ export function buildChowkRoadDetails(
         const dashed = anchor.dashed !== false;
         const widthM = Number(anchor.widthM ?? 0.14);
         if (feat.id === 'south_center_line') {
-          addLaneMarkings(southPrimary, 'z', (anchor.rangeZ as [number, number]) ?? [62, 155], 0, col, widthM, false);
+          addLaneMarkings(southPrimary, 'z', (anchor.rangeZ as [number, number]) ?? [62, 155], 0, col, widthM, dashed, 0.48);
         } else if (feat.id === 'west_lane_markings') {
           const off = Number(anchor.offsetFromCenter ?? 4.2);
           const rx = (anchor.rangeX as [number, number]) ?? [-115, -45];
@@ -815,6 +1178,46 @@ export function buildChowkRoadDetails(
   );
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.9), paintedCurbItems, 'painted curbs'));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.95), roughStripItems, 'raised rough edge'));
+  addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.92), drainCurbItems, 'roadside drain walls'));
+  addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.96), drainTroughItems, 'roadside drain channel', false));
+  addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.72), bollardItems, 'roadside hazard bollards'));
+  addInst(instanced(new THREE.DodecahedronGeometry(1, 0), stdMat(0.96), rubbleItems, 'brick and gravel rubble'));
+  addInst(
+    instanced(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshPhysicalMaterial({ roughness: 0.14, metalness: 0.08, clearcoat: 0.85, clearcoatRoughness: 0.12 }),
+      puddleItems,
+      'roadside puddles',
+      false,
+    ),
+  );
+  if (branchPos.length) {
+    const bGeo = new THREE.BufferGeometry();
+    bGeo.setAttribute('position', new THREE.Float32BufferAttribute(branchPos, 3));
+    bGeo.setAttribute('color', new THREE.Float32BufferAttribute(branchCol, 3));
+    bGeo.computeVertexNormals();
+    const bMesh = new THREE.Mesh(
+      bGeo,
+      new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    );
+    bMesh.name = 'intersection branch roads';
+    bMesh.receiveShadow = true;
+    group.add(bMesh);
+  }
+  addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.72), archItems, 'welcome gate arches'));
+  if (vergePos.length) {
+    const vGeo = new THREE.BufferGeometry();
+    vGeo.setAttribute('position', new THREE.Float32BufferAttribute(vergePos, 3));
+    vGeo.setAttribute('color', new THREE.Float32BufferAttribute(vergeCol, 3));
+    vGeo.computeVertexNormals();
+    const vergeMesh = new THREE.Mesh(
+      vGeo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }),
+    );
+    vergeMesh.name = 'roadside gravel verge';
+    vergeMesh.receiveShadow = true;
+    group.add(vergeMesh);
+  }
   addInst(
     instanced(
       new THREE.BoxGeometry(1, 1, 1),
@@ -842,6 +1245,22 @@ export function buildChowkRoadDetails(
   );
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.65), crossarmItems, 'utility crossarms'));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.65), transformerItems, 'pole transformers'));
+  addInst(
+    instanced(
+      new THREE.TorusGeometry(0.28, 0.055, 6, 14),
+      new THREE.MeshStandardMaterial({ color: '#1b1d1f', roughness: 0.9 }),
+      cableCoilItems,
+      'pole cable coils',
+    ),
+  );
+  addInst(
+    instanced(
+      new THREE.CylinderGeometry(1, 1, 1, 6),
+      new THREE.MeshStandardMaterial({ color: '#1d1f21', roughness: 0.88 }),
+      thickCableItems,
+      'bundled telecom cables',
+    ),
+  );
 
   if (wirePoints.length) {
     const wireGeo = new THREE.BufferGeometry();
