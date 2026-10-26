@@ -60,22 +60,6 @@ export function trunkGeometry(): THREE.BufferGeometry {
   ]);
 }
 
-/** Lobed, sunlit canopy with darker lower leaves, tinted per tree. */
-export function crownGeometry(): THREE.BufferGeometry {
-  const parts: Part[] = [
-    [new THREE.IcosahedronGeometry(1.18, 0).scale(1, 1.08, 1).translate(0, 3.97, 0), '#fffde4'],
-  ];
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    const leaves = new THREE.IcosahedronGeometry(0.96, 0)
-      .scale(1, 0.94 + 0.22 * Math.sin(4 * a), 1.06)
-      .rotateY(a)
-      .translate(0.83 * Math.cos(a), 3.15 + 0.37 * Math.cos(3 * a), 0.83 * Math.sin(a));
-    parts.push([leaves, i % 2 ? '#a8b6a3' : '#e4ebcc']);
-  }
-  return merge(parts);
-}
-
 export function palmGeometry(): THREE.BufferGeometry {
   const parts: Part[] = [];
   let x = 0;

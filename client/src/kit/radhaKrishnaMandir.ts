@@ -5,7 +5,7 @@ import { Props } from './aitabarePath';
 import { skin } from './bishalBazaar';
 import { art, Buckets, Elev, Face, Lot, v, type P } from './chowkKit';
 import { mulberry32 } from './random';
-import { crownGeometry, palmGeometry, trunkGeometry } from './streetKit';
+import { palmGeometry, trunkGeometry } from './streetKit';
 
 /**
  * Shree Radha Krishna Shiva Mandir (श्री राधा कृष्ण शिव मन्दिर), Itahari-8, on the east side
@@ -381,7 +381,7 @@ export function buildRadhaKrishnaMandir(
     props.solidCircle(x, z, 0.3, 4);
   }
   props.add(trunkGeometry(), 107.5, 352.8, 0, undefined, 1.6);
-  props.add(crownGeometry().scale(1.4, 1.2, 1.4), 107.5, 352.8, 0, '#3F6A2C', 1.6, 1.6);
+  props.leaves('roadside', 107.5, 352.8, 0, '#3F6A2C', 1.6, 1.6, [1.4, 1.2, 1.4]);
   props.solidCircle(107.5, 352.8, 0.35);
   const trees = props.mesh('Radha Krishna Mandir palms');
   if (trees) group.add(trees);

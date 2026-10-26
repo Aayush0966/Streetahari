@@ -23,13 +23,13 @@ import {
 import { mulberry32 } from './random';
 import {
   carGeometry,
-  crownGeometry,
   microbusGeometry,
   motorbikeGeometry,
   poleGeometry,
   tempoGeometry,
   trunkGeometry,
 } from './streetKit';
+import { ashokaCrown, leafMaterial, roadsideCrown } from './trees';
 
 /**
  * Aitabare Path (the road west from the Dharan line at Aitabare), the Dharan-road
@@ -1849,6 +1849,11 @@ export class Props {
   private readonly white = new THREE.Color(1, 1, 1);
   private readonly people: { x: number; z: number; dx: number; dz: number }[] = [];
 
+  private readonly crowns: Record<
+    'roadside' | 'ashoka',
+    { at: THREE.Matrix4; colour: THREE.Color }[]
+  > = { roadside: [], ashoka: [] };
+
   constructor(private readonly col: CollisionWorld | null) {}
 
   /** Place a vertex-coloured model; pure-white parts take the tint. */
@@ -1879,6 +1884,25 @@ export class Props {
       ),
     );
     this.parts.push(g);
+  }
+
+  /** Leaves of a tree standing here; `shape` stretches the crown before `scale`. */
+  leaves(
+    kind: 'roadside' | 'ashoka',
+    x: number,
+    z: number,
+    yaw: number,
+    tint: string,
+    scale = 1,
+    y = 0,
+    shape: [number, number, number] = [1, 1, 1],
+  ) {
+    const at = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, z),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw),
+      new THREE.Vector3(...shape).multiplyScalar(scale),
+    );
+    this.crowns[kind].push({ at, colour: new THREE.Color(tint).multiplyScalar(1.7) });
   }
 
   /** Someone standing here: World.ts dresses and draws them (townsfolk.ts). */
@@ -1935,21 +1959,29 @@ export class Props {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.people = this.people;
+    for (const [kind, list] of Object.entries(this.crowns)) {
+      if (!list.length) continue;
+      const crowns = new THREE.InstancedMesh(
+        kind === 'ashoka' ? ashokaCrown() : roadsideCrown(),
+        leafMaterial(),
+        list.length,
+      );
+      list.forEach((t, i) => {
+        crowns.setMatrixAt(i, t.at);
+        crowns.setColorAt(i, t.colour);
+      });
+      crowns.name = `${name} leaves`;
+      crowns.castShadow = true;
+      crowns.receiveShadow = true;
+      mesh.add(crowns);
+    }
     return mesh;
   }
 }
 
-export function ashokaGeometry() {
-  const crown = new THREE.ConeGeometry(0.85, 6.2, 9, 3).translate(0, 4.6, 0);
-  const p = crown.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const k = 1 + 0.18 * Math.sin(p.getY(i) * 5.3 + p.getX(i) * 4.1);
-    p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
-  }
-  const trunk = new THREE.CylinderGeometry(0.09, 0.12, 1.6, 6).translate(0, 0.8, 0);
+export function ashokaTrunk() {
   const g = new Props(null);
-  g.raw(trunk, '#5d4632');
-  g.raw(crown, '#3f7f35');
+  g.raw(new THREE.CylinderGeometry(0.09, 0.12, 1.9, 6).translate(0, 0.95, 0), '#5d4632');
   return g.mesh('ashoka')!.geometry;
 }
 
@@ -1961,8 +1993,7 @@ function streetProps(col: CollisionWorld | null) {
   const pole = poleGeometry(),
     bike = motorbikeGeometry(),
     trunk = trunkGeometry(),
-    crown = crownGeometry(),
-    ashoka = ashokaGeometry();
+    ashoka = ashokaTrunk();
   const roadYaw = yawAlong(U.x, U.z);
   const acrossYaw = yawAlong(N.x, N.z);
   const p3 = (s: number, t: number, y: number) => {
@@ -2006,7 +2037,9 @@ function streetProps(col: CollisionWorld | null) {
   // Trees: ashokas along the north footway, a leafy tree in the compound and at the bend.
   for (const s of [14, 40, 79, 108]) {
     const [x, z] = aitabareAt(s, -HALF_ROAD - 1.0);
-    props.add(ashoka, x, z, rand() * 6);
+    const turn = rand() * 6;
+    props.add(ashoka, x, z, turn);
+    props.leaves('ashoka', x, z, turn, '#3f7f35');
     props.solidCircle(x, z, 0.25);
   }
   for (const [s, t] of [
@@ -2015,7 +2048,7 @@ function streetProps(col: CollisionWorld | null) {
   ] as const) {
     const [x, z] = aitabareAt(s, t);
     props.add(trunk, x, z, rand() * 6, undefined, 1.25);
-    props.add(crown, x, z, rand() * 6, '#4d8a3a', 1.35, 0.4);
+    props.leaves('roadside', x, z, rand() * 6, '#4d8a3a', 1.35, 0.4);
     props.solidCircle(x, z, 0.3);
   }
 
@@ -2116,7 +2149,6 @@ function streetProps(col: CollisionWorld | null) {
   pole.dispose();
   bike.dispose();
   trunk.dispose();
-  crown.dispose();
   ashoka.dispose();
   return props.mesh('Aitabare street props');
 }

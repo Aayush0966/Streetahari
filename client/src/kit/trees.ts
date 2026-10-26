@@ -211,6 +211,14 @@ export function leafMaterial() {
   return mat;
 }
 
+/** Roadside tree in leaf, to stand on `trunkGeometry` of streetKit.ts. */
+export const roadsideCrown = () =>
+  crownGeometry(54, 0.95).scale(1.62, 1.5, 1.62).translate(0, 3.45, 0);
+
+/** The slender ashoka of gates and forecourts, about 7.7 m, without its trunk. */
+export const ashokaCrown = () =>
+  columnGeometry(110, 0.2).scale(1.05, 6.4, 1.05).translate(0, 4.6, 0);
+
 const bark = () => new THREE.MeshLambertMaterial({ color: '#75634C' });
 
 /** Instanced trees in square cells, so the ones behind the camera are skipped. */
