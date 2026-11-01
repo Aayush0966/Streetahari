@@ -6,6 +6,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
 import { buildJunction } from '../kit/chowkJunction';
+import { loadAitabareBoards } from '../kit/aitabareBoards';
+import { buildAitabare } from '../kit/aitabarePath';
 import { loadChowkRows } from '../kit/chowkKit';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
 import { buildChowkRows, getSurveyDynamicSigns } from '../kit/chowkRows';
@@ -14,6 +16,15 @@ import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
 import { buildSky, HORIZON } from './sky';
 import { buildAreas } from './areas';
+import {
+  cityDistance as cityDistanceAt,
+  countrysideTrees,
+  fieldTexture,
+  northernHills,
+  townTrees,
+  townGroundColour,
+  trimToCity,
+} from './cityBounds';
 import { buildBuildingBlocks } from './buildings';
 import { CollisionWorld } from './collision';
 import { LandmarkLabels, type LabelLang } from './labels';
@@ -113,6 +124,7 @@ export class World {
   private shadowSpan = 0;
   private readonly focus = new THREE.Vector3();
   private rowsTexture: THREE.Texture | null = null;
+  private aitabareTexture: THREE.Texture | null = null;
   private rowsController: ReturnType<typeof buildChowkRows> | null = null;
   private buildingBlocks: THREE.Mesh[] = [];
   private junction: ReturnType<typeof buildJunction> | null = null;
@@ -314,9 +326,11 @@ export class World {
     this.scene.add(sun, sun.target);
     this.updateSun();
 
+    // Terai fields round the town: a patchwork of paddy, mustard and fallow plots.
+    const fields = fieldTexture();
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(8000, 8000, 64, 64),
-      new THREE.MeshLambertMaterial({ color: '#7E8F4E' }),
+      new THREE.MeshLambertMaterial(fields ? { map: fields } : { color: '#7E8F4E' }),
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.05;
@@ -324,25 +338,36 @@ export class World {
     ground.name = 'ground';
     this.scene.add(ground);
 
-    // Built-up area: dusty earth under the city so it reads apart from the fields.
+    // Built-up area: dusty earth under the town, fading through scrub into the fields
+    // along the town edge (cityBounds.ts) instead of stopping on a square.
+    const townGeo = new THREE.PlaneGeometry(AREA_HALF * 2, AREA_HALF * 2, 96, 96).rotateX(-Math.PI / 2);
+    const tp = townGeo.getAttribute('position');
+    const rgba = new Float32Array(tp.count * 4);
+    const tint = new THREE.Color();
+    for (let i = 0; i < tp.count; i++) {
+      townGroundColour(tp.getX(i), tp.getZ(i), tint).toArray(rgba, i * 4);
+      const d = cityDistanceAt(tp.getX(i), tp.getZ(i));
+      rgba[i * 4 + 3] = THREE.MathUtils.clamp((1.32 - d) / 0.22, 0, 1);
+    }
+    townGeo.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
     const town = new THREE.Mesh(
       // Flat layers: fields at y = -0.05, town at 0, roads just above with a polygon
       // offset. Both planes are subdivided: depth interpolated across one huge
       // triangle is too imprecise near the walk camera, and the fields below show
       // through. Offsets use constant units only; a slope factor pushes near,
       // grazing pixels past the near plane.
-      new THREE.PlaneGeometry(AREA_HALF * 2, AREA_HALF * 2, 36, 36),
+      townGeo,
       new THREE.MeshLambertMaterial({
-        color: '#B9AE8C',
+        vertexColors: true,
+        transparent: true,
         polygonOffset: true,
         polygonOffsetFactor: 0,
         polygonOffsetUnits: -2,
       }),
     );
-    town.rotation.x = -Math.PI / 2;
     town.receiveShadow = true;
     town.name = 'town-ground';
-    this.scene.add(town);
+    this.scene.add(town, northernHills());
 
     // Shown until the city data loads (or if it is missing): the chowk crossroads.
     const road = new THREE.MeshLambertMaterial({ color: '#3B3B3B' });
@@ -375,7 +400,7 @@ export class World {
           : null;
         return { result, doc, atlas };
       });
-      const [{ result, doc, atlas }, plazaDetail, rowDetail, rowsTexture] = await Promise.all([
+      const [{ result, doc, atlas }, plazaDetail, rowDetail, rowsTexture, aitabareTexture] = await Promise.all([
         facadeRequest,
         loadPlazaDetails(anisotropy).catch((err: unknown) => {
           console.warn('QFX detail sheet failed to load', err);
@@ -389,17 +414,23 @@ export class World {
           console.warn('Chowk row sheet failed to load; those lots stay procedural', err);
           return null;
         }),
+        loadAitabareBoards(anisotropy).catch((err: unknown) => {
+          console.warn('Aitabare board sheet failed to load; those lots stay procedural', err);
+          return null;
+        }),
       ]);
       if ('error' in result || this.abort.signal.aborted) {
         plazaDetail?.dispose();
         rowDetail?.dispose();
         rowsTexture?.dispose();
+        aitabareTexture?.dispose();
         atlas?.texture.dispose();
         atlas?.table.dispose();
         if ('error' in result) throw result.error;
         return;
       }
-      const { data } = result;
+      // Only the town inside the owner's limits is modelled; see cityBounds.ts.
+      const { data, townRoads } = trimToCity(result.data);
       // Facade textures are optional: without them every building stays procedural.
       const plazaSet = doc?.sets.central_plaza;
       const footprint = plazaFootprint(
@@ -416,10 +447,13 @@ export class World {
       this.plazaTexture = detail;
       this.streetRowTexture = streetRow;
       this.rowsTexture = rowsTexture;
+      this.aitabareTexture = aitabareTexture;
       const collider = this.collider;
       let ordinaryBuildings = data.buildings;
       // QFX Central Plaza and its street row carry their own painted signage.
       const surveyed = new Set<string>();
+      const pendingAsphalt: THREE.Mesh[] = [];
+      const lotFootprints: { polys: number[][][] }[] = [];
       const handBuilt = new Set(
         data.buildings.filter((b) => b.lm === 'central_plaza').map((b) => b.id),
       );
@@ -455,6 +489,19 @@ export class World {
         for (const id of rows.replaced) surveyed.add(id);
         ordinaryBuildings = ordinaryBuildings.filter((b) => !rows.replaced.has(b.id));
       }
+      if (aitabareTexture) {
+        // Aitabare Path, the Dharan-line corner row and the Gorkha mobile-shop lane.
+        const district = buildAitabare(ordinaryBuildings, aitabareTexture, collider);
+        this.scene.add(district.group);
+        this.entrances.push(...district.entrances);
+        for (const id of district.replaced) surveyed.add(id);
+        ordinaryBuildings = ordinaryBuildings
+          .filter((b) => !district.replaced.has(b.id) && district.reshaped.get(b.id) !== null)
+          .map((b) => district.reshaped.get(b.id) ?? b);
+        const pavement = district.group.getObjectByName('Aitabare carriageways');
+        if (pavement instanceof THREE.Mesh) pendingAsphalt.push(pavement);
+        for (const ring of district.footprints) lotFootprints.push({ polys: [[ring]] });
+      }
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
       this.junction = buildJunction(collider);
@@ -474,6 +521,7 @@ export class World {
       if (surveyRoads instanceof THREE.Mesh) {
         applyGroundDetail(surveyRoads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
       }
+      for (const m of pendingAsphalt) applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
       const town = this.scene.getObjectByName('town-ground') as THREE.Mesh | undefined;
       if (town) applyGroundDetail(town.material as THREE.MeshLambertMaterial, 'earth', groundAO);
       this.groundAO = groundAO;
@@ -483,6 +531,9 @@ export class World {
         ...areas,
         ...this.buildingBlocks,
         buildRoofProps(ordinaryBuildings),
+        countrysideTrees(data.roads),
+        // Yard trees, kept off the photo-surveyed street fronts round the chowk.
+        townTrees([...data.buildings, ...lotFootprints], data.roads, (x, z) => Math.hypot(x, z) < SURVEY_RADIUS * 0.55),
       );
       this.disposeObject(this.placeholder);
       // Street clutter and life round the chowk (instanced; see streetLife.ts).
@@ -490,10 +541,10 @@ export class World {
       const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
       // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
       this.scene.add(
-        buildStreetLife(data.roads, data.buildings, centre, 2024, SURVEY_RADIUS, this.rowsController?.turnLane)
+        buildStreetLife(townRoads, data.buildings, centre, 2024, SURVEY_RADIUS, this.rowsController?.turnLane)
           .group,
         // Flex banners, hanging boards and AC units over the shopfronts (captures).
-        buildFacadeClutter(data.buildings, data.roads, centre, handBuilt, SURVEY_RADIUS, surveyed),
+        buildFacadeClutter(data.buildings, townRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
       );
       for (const lm of data.landmarks) {
         if (lm.monument !== 'itahari_chowk') continue;
@@ -650,6 +701,7 @@ export class World {
     this.plazaTexture?.dispose();
     this.streetRowTexture?.dispose();
     this.rowsTexture?.dispose();
+    this.aitabareTexture?.dispose();
     this.facadeAtlas?.texture.dispose();
     this.facadeAtlas?.table.dispose();
     this.groundAO?.dispose();
