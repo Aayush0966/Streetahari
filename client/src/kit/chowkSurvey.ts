@@ -270,6 +270,18 @@ function signStyleFor(facade: SurveyFacade, text: string): { bg: string; fg: str
   if (hasFeature(f, 'green shop fascia') || hasFeature(f, 'green fascia')) {
     return { bg: '#2e6a3b', fg: '#f3efdc' };
   }
+  if (lowText.includes('xiaomi')) {
+    return { bg: '#f4f2ee', fg: '#e2622b', border: '#e2622b' };
+  }
+  if (lowText.includes('jaymapal')) {
+    return { bg: '#b51f28', fg: '#ffffff', border: '#f1d35a' };
+  }
+  if (lowText === 'luminous') {
+    return { bg: '#f3f1ec', fg: '#1d3f8c' };
+  }
+  if (lowText === 'to-let') {
+    return { bg: '#ffffff', fg: '#c32026', border: '#2a5ea8' };
+  }
   if (lowText.includes('planet fitness')) {
     return { bg: '#222422', fg: '#ebc43f' };
   }
@@ -1166,6 +1178,49 @@ function compileFaceSpec(
         e.box(0, g - 0.58, -0.05, e.W, 0.58, 0.68, '#8b6d43');
         if (sign) e.sign(0.1, g - 0.76, 0.61, e.W - 0.2, 0.60, sign, '#73351e');
       }
+    };
+  } else if (facade.id === 'north_left_05_xiaomi' && includeSigns) {
+    // Owner photo of the Gorkha front: south → north, two orange Xiaomi shutters, the dark
+    // Jaymapal lodge entry, a white LUMINOUS shutter, a blue shutter, then Gorkha's stair.
+    const skin = (t: string) => skinMap.get(`${facade.id}:${t}`);
+    groundBuilt.bays = [
+      { w: 2.5, kind: 'shutter', tint: '#e2622b' },
+      { w: 2.5, kind: 'shutter', tint: '#e5672e' },
+      { w: 2.1, kind: 'door', tint: '#24302f' },
+      { w: 2.6, kind: 'shutter', tint: '#d9d6cf' },
+      { w: 2.4, kind: 'shutter', tint: '#4a78b4' },
+      { w: 1.4, kind: 'blank' },
+    ];
+    groundBuilt.pier = '#efe9e2';
+    groundBuilt.fascia = '#f0ece4';
+    groundBuilt.plinth = '#9c968c';
+    upperBuilt.roofRail = 'bars';
+    upperBuilt.roofRailColour = '#eeede8';
+    upperBuilt.extra = (e, top) => {
+      const g = section?.ground ?? 3.45;
+      const total = 13.5;
+      const at = (m: number) => (m / total) * e.W;
+      const board = (t: string, x0: number, x1: number, y: number, h: number, frame = '#d8d4cc') => {
+        const s = skin(t);
+        if (s) e.sign(at(x0), y, 0.12, at(x1) - at(x0), h, s, frame);
+      };
+      board('Xiaomi | mi', 0.15, 5.0, g - 0.66, 0.6);
+      board('Jaymapal Hotel (Lodge)', 4.75, 7.45, g - 0.98, 0.92, '#8d1c22');
+      board('LUMINOUS', 7.3, 9.6, g - 0.66, 0.6);
+      // First floor: four framed poster panels on the pink wall, under a white fascia band.
+      e.box(0, g - 0.08, -0.05, e.W, 0.26, 0.42, '#f2eee8');
+      const panels = [art.clothes, art.salon, art.clothes, art.goods] as const;
+      for (let i = 0; i < 4; i++) {
+        const w = e.W * 0.2;
+        const x = e.W * (0.05 + i * 0.235);
+        e.box(x - 0.12, g + 0.42, 0.02, w + 0.24, 2.1, 0.14, '#c2465f');
+        e.skin(x, g + 0.54, 0.165, w, 1.86, panels[i]!, i % 2 ? '#f4dbe2' : '#ffffff');
+      }
+      e.box(0, top - 0.24, -0.05, e.W, 0.24, 0.3, '#f0ece4');
+      // Open roof terrace under a dark sheet canopy on thin posts, TO-LET board on the rail.
+      e.trussRoof(0.2, top + 0.05, -6.2, e.W - 0.4, 2.55, 6.0, '#2b2d30', '#2f3134');
+      const toLet = skin('TO-LET');
+      if (toLet) e.sign(e.W - 2.35, top + 0.28, 0.16, 1.7, 0.55, toLet, '#2a5ea8');
     };
   } else if (facade.id === 'aakesh_arcade') {
     groundBuilt.bays = [
@@ -2212,7 +2267,8 @@ function buildLotSpecForGroup(
   const lot = new Lot(ring, clip);
   const { ground, levels } = resolveHeightPlan(facades, record);
   const wall = primary.id === 'gorkha_department_store' ? '#52697b'
-    : primary.id === 'aakesh_arcade' ? '#648582' : resolveUpperWallColor(primary);
+    : primary.id === 'aakesh_arcade' ? '#648582'
+      : primary.id === 'north_left_05_xiaomi' ? '#d98aa0' : resolveUpperWallColor(primary);
   const sideWall = darken(wall, 0.92);
 
   const faces: FaceSpec[] = [];

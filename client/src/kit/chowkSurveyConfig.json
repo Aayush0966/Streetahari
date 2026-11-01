@@ -2,6 +2,10 @@
   "$comment": "Declarative protection, candidate verification & mapped-geometry rules paired with survey/chowk-photo-survey.json. Edit survey/chowk-photo-survey.json to change storefronts or road details without touching TypeScript.",
   "candidateReview": {
     "frontageRings": {
+      "32cf1003": [-5.0, -106.7, -59.8, -106.1, -59.7, -94.4, -5.3, -94.4],
+      "44c1d532": [-8.4, -94.4, -24.0, -94.4, -24.0, -80.7, -9.6, -80.7],
+      "250721d6": [-9.7, -80.7, -31.3, -80.5, -31.2, -70.2, -10.5, -70.3],
+      "3a0ab39c": [-10.6, -69.9, -25.8, -69.7, -25.7, -60.8, -11.3, -60.9],
       "f7297001": [-7.2, -150.0, -18.3, -150.0, -18.3, -141.2, -7.2, -141.2],
       "55a1959e": [-7.4, -141.2, -22.0, -141.2, -22.0, -128.6, -7.4, -128.6],
       "d4ba4a83": [-7.2, -128.6, -13.0, -128.6, -13.0, -124.4, -7.2, -124.4],
@@ -386,7 +390,7 @@
         "primaryDir": [1, 0],
         "primaryHint": [-5, -103],
         "extraDirs": [
-          { "dir": [0, 1], "hint": [-14, -99], "row": "north-left", "mode": "observed_secondary" }
+          { "dir": [0, 1], "hint": [-14, -94.4], "row": "north-left", "mode": "observed_secondary" }
         ]
       },
       "worldlink": {
@@ -560,9 +564,10 @@
       "blendToService": 0.55,
       "rangeZ": [-196, -36],
       "gapBandsZ": [
-        [-112, -103]
+        [-112, -103],
+        [-183, -168]
       ],
-      "eastGapBandsZ": [[-183, -174], [-91, -84], [-56, -45]]
+      "eastGapBandsZ": [[-91, -84], [-56, -45]]
     },
     "north_lane_markings": {
       "kind": "lane_markings",
