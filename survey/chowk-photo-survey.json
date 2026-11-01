@@ -3550,7 +3550,10 @@
       "side": "left",
       "evidence": [
         "north_left_05_front",
-        "north_left_05_from_chowk"
+        "north_left_05_from_chowk",
+        "north_left_05_from_far",
+        "north_left_06_front",
+        "owner-photo-dec06/gorkha-front.png"
       ],
       "status": "observed",
       "match": {
@@ -3561,28 +3564,48 @@
       "archetype_hint": "shutter_shop",
       "appearance": {
         "palette": [
+          "pink",
           "orange",
-          "off white",
-          "grey"
+          "off white"
         ],
         "visible_storeys": 2,
         "ground_floor_bays_visible_left_to_right": [
-          "shutter",
+          "shutter orange",
+          "shutter orange",
           "entry",
-          "shutter"
+          "shutter",
+          "shutter blue"
         ],
-        "bay_sequence_complete": false,
+        "bay_sequence_complete": true,
         "sign_text_visible": [
-          "Xiaomi | mi"
+          "Xiaomi | mi",
+          "Jaymapal Hotel (Lodge)",
+          "LUMINOUS",
+          "TO-LET"
         ],
         "features": [
-          "orange awning",
-          "corrugated terrace shed",
-          "stacked fascia"
+          "framed poster panels",
+          "terrace rail",
+          "dark terrace canopy"
         ],
         "interior": null,
-        "rear_elevation": null
+        "rear_elevation": null,
+        "section": {
+          "ground": 3.45,
+          "recess": 0.75,
+          "floors": [
+            {
+              "height": 3.15,
+              "kind": "blank",
+              "inset": 0.12,
+              "bays": 4,
+              "trim": "#c25670"
+            }
+          ],
+          "parapet": 0.0
+        }
       },
+      "review_note": "Dec 6 pass (owner photo of the Gorkha front, north_left_05/06): the Xiaomi / Jaymapal block stands on the street line, flush with Pathibhara and directly against Gorkha's entry stair, not set back. Two orange Xiaomi shutters, the red Jaymapal Hotel (Lodge) board over a dark entry, a white LUMINOUS shutter and a blue shutter; pink first floor with four framed poster panels; white terrace rail under a dark canopy roof, TO-LET board at the Gorkha end.",
       "model_hint": "chowkKit"
     },
     {
@@ -5897,9 +5920,9 @@
       "archetype_hint": "commercial",
       "appearance": {
         "palette": [
-          "pale green",
+          "peach",
           "cream",
-          "dark brown"
+          "terracotta"
         ],
         "visible_storeys": 4,
         "ground_floor_bays_visible_left_to_right": [
@@ -5910,13 +5933,16 @@
         ],
         "bay_sequence_complete": true,
         "sign_text_visible": [
-          "TEJ SHOP"
+          "TEJ SHOP",
+          "YEYEO",
+          "VIP guest house"
         ],
         "features": [
           "pitched roof crown",
-          "dark grey roof",
+          "blue roof",
           "balconies",
-          "stacked fascia"
+          "stacked fascia",
+          "brick side wall"
         ],
         "interior": null,
         "rear_elevation": null,
@@ -5943,13 +5969,13 @@
               "kind": "balcony",
               "inset": 1.2,
               "bays": 4,
-              "trim": "#7aa59a"
+              "trim": "#e3b08f"
             }
           ],
           "parapet": 0.0
         }
       },
-      "review_note": "Dec 3 pass (north_left_10_front): four storeys of pale green and cream with deep balconies and a dark pagoda-style hipped roof on top; shop boards and a faded mural on the first floor.",
+      "review_note": "Owner photo (Dec 2026, image 3): VIP guest house with peach floors, brick side and a blue pyramid tin roof.",
       "model_hint": "chowkKit"
     },
     {
@@ -5981,7 +6007,10 @@
           "shutter"
         ],
         "bay_sequence_complete": true,
-        "sign_text_visible": [],
+        "sign_text_visible": [
+          "GLORY",
+          "SM shoes"
+        ],
         "features": [
           "stacked fascia",
           "balconies"
@@ -6017,7 +6046,7 @@
           "parapet": 0.0
         }
       },
-      "review_note": "Dec 3 pass (north_left_10_front): orange and yellow block with a pink balcony rail along the top floor, next north of the pagoda-roof building.",
+      "review_note": "Owner photo (Dec 2026, image 3): GLORY and SM shoes boards over the shutters.",
       "model_hint": "chowkKit"
     },
     {
