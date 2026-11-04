@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useI18n } from '../i18n';
 import { shortName } from '../world/names';
 import type { LandmarkRecord } from '../world/phase0';
@@ -57,6 +57,17 @@ export function StoryCard({
   );
 }
 
+/** Shows a stored picture in an <img>, and frees its address when the image goes. */
+const usePicture = (picture: Blob) =>
+  useCallback(
+    (img: HTMLImageElement) => {
+      const url = URL.createObjectURL(picture);
+      img.src = url;
+      return () => URL.revokeObjectURL(url);
+    },
+    [picture],
+  );
+
 /** A photo somebody pinned here. */
 export function PhotoCard({
   photo,
@@ -68,12 +79,11 @@ export function PhotoCard({
   onDelete: () => void;
 }) {
   const { t } = useI18n();
-  const url = useMemo(() => URL.createObjectURL(photo.picture), [photo]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const picture = usePicture(photo.picture);
   return (
     <article className="panel card side-card photo-card" data-keep-out>
       <figure>
-        <img src={url} alt={photo.caption || t('photo.untitled')} />
+        <img ref={picture} alt={photo.caption || t('photo.untitled')} />
       </figure>
       <header>
         <h2>{photo.caption || t('photo.untitled')}</h2>
@@ -110,8 +120,7 @@ export function PhotoSheet({
 }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
-  const url = useMemo(() => URL.createObjectURL(draft.picture), [draft]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const picture = usePicture(draft.picture);
   useEffect(() => {
     const el = dialog.current!;
     el.showModal();
@@ -131,7 +140,7 @@ export function PhotoSheet({
           onKeep(String(new FormData(e.currentTarget).get('caption') ?? '').trim());
         }}
       >
-        <img src={url} alt="" />
+        <img ref={picture} alt="" />
         <label>
           {t('photo.caption')}
           <input name="caption" type="text" maxLength={120} autoFocus autoComplete="off" />
