@@ -108,6 +108,9 @@ export class World {
   private readonly labels: LandmarkLabels;
   private landmarks = new Map<string, LandmarkRecord>();
   private flight: Flight | null = null;
+  /** Set by `?pose=`: a fixed street-level camera for side-by-side checks against photos. */
+  private posed = false;
+  private poseFov = 55;
   private lang: LabelLang = 'ne';
   private plazaTexture: THREE.Texture | null = null;
   private plazaView: { target: THREE.Vector3; orbit: THREE.Vector3; street: THREE.Vector3 } | null =
@@ -562,8 +565,15 @@ export class World {
       if (this.gtao) this.gtao.enabled = this.mode === 'orbit';
       this.labels.set(data.landmarks, this.lang);
       this.walk.setCollider(collider);
-      const place = new URLSearchParams(location.search).get('place');
-      if (place === 'chowk') {
+      const params = new URLSearchParams(location.search);
+      const place = params.get('place');
+      const pose = params.get('pose');
+      if (pose) {
+        this.applyPose(pose);
+        // Later poses without reloading the city (compare_pose.py renders many frames).
+        (window as unknown as { itahariPose?: (s: string) => void }).itahariPose = (s) =>
+          this.applyPose(s);
+      } else if (place === 'chowk') {
         // The whole junction: crossings, signals and the four approaches.
         this.camera.position.set(38, 78, 112);
         this.orbit.target.set(0, 0, 8);
@@ -610,7 +620,9 @@ export class World {
       }
     }
     this.junction?.update(elapsed);
-    if (this.mode === 'walk') this.walk.update(dt);
+    if (this.posed) {
+      // Hold the photo pose: no walking, no orbit damping.
+    } else if (this.mode === 'walk') this.walk.update(dt);
     else {
       if (this.flight) this.stepFlight(dt);
       this.orbit.update();
@@ -625,6 +637,36 @@ export class World {
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
     this.labels.render(this.camera, this.mode === 'walk', this.collider);
+  }
+
+  /**
+   * `?pose=x,z,heading,pitch,fov[,eye]`: stand at scene (x, z) with the eye `eye` metres up
+   * (default 2.5, the Street View camera), facing `heading` degrees clockwise from north,
+   * `pitch` degrees up, with a vertical field of view `fov` (Street View's `y` value).
+   * Used by `script/compare_pose.py` to render the same view as a reference frame; sets
+   * `data-pose="ready"` on <html> once the first posed frame has drawn.
+   */
+  private applyPose(spec: string) {
+    const [x, z, heading, pitch, fov, eye = 2.5] = spec.split(',').map(Number);
+    if (![x, z, heading, pitch, fov, eye].every(Number.isFinite)) {
+      console.warn(`Ignoring ?pose=${spec}: expected x,z,heading,pitch,fov[,eye]`);
+      return;
+    }
+    document.documentElement.removeAttribute('data-pose');
+    this.setMode('walk');
+    this.walk.disable();
+    this.posed = true;
+    const cam = this.camera;
+    cam.position.set(x!, eye, z!);
+    cam.rotation.order = 'YXZ';
+    cam.rotation.set(THREE.MathUtils.degToRad(pitch!), -THREE.MathUtils.degToRad(heading!), 0);
+    this.poseFov = fov!;
+    this.resize();
+    this.renderer.shadowMap.needsUpdate = true;
+    // Two frames: the first uploads geometry and shadows, the second is the one to keep.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => document.documentElement.setAttribute('data-pose', 'ready')),
+    );
   }
 
   /** Size the sun's shadow frustum to the view and refresh it when moving to a new area. */
@@ -674,6 +716,8 @@ export class World {
     this.gtao?.setSize(Math.ceil(w * aoScale), Math.ceil(h * aoScale));
     this.labels.setSize(w, h);
     this.camera.aspect = w / h;
+    // Street View's `fov` (the `y` in its URLs) is vertical, like three.js's.
+    if (this.posed) this.camera.fov = this.poseFov;
     this.camera.updateProjectionMatrix();
   }
 
