@@ -39,3 +39,11 @@ reference/
 # Owner facade photos (large, personal)
 pipeline/facades/photos/*
 !pipeline/facades/photos/README.md
+
+# Street View capture runs from script/gg.py: reference only, never committed or shipped
+script/itahari_chowk_screenshots/
+script/qfx_mall_screenshots/
+script/chowk_streetview/
+script/aitabare_streetview/
+script/landmark_streetview/
+script/chowk_photos/
