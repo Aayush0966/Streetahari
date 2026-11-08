@@ -258,6 +258,11 @@ function signStyleFor(facade: SurveyFacade, text: string): { bg: string; fg: str
   const p = facade.appearance.palette.map((c) => c.toLowerCase());
   const lowText = text.toLowerCase();
 
+  // Rooftop brand boards keep their own colours even when the shop signs on the same
+  // facade are yellow-on-dark (Oasis Fitness: red HONGSHI board, Oct 2022 panoramas).
+  if (lowText.includes('hongshi')) {
+    return { bg: '#c8342a', fg: '#ffffff' };
+  }
   if (hasFeature(f, 'red signboard') && hasFeature(f, 'yellow text')) {
     return { bg: '#c63720', fg: '#f8d54a', border: '#f0b030' };
   }
