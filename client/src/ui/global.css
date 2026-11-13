@@ -1875,6 +1875,22 @@ p.splash-text {
 }
 
 /* Phones and other narrow or short windows */
+/* Tablets: no room beside the dock, so the map and the zoom buttons hang from the top bar. */
+@media (min-width: 761px) and (max-width: 1020px) {
+  .corner {
+    top: calc(var(--safe-t) + 64px);
+    bottom: auto;
+    align-items: flex-start;
+  }
+}
+
+/* The zoom buttons and the map take 262px on the right; the centred card stays clear. */
+@media (min-width: 1021px) {
+  .years {
+    width: min(620px, calc(100vw - 550px));
+  }
+}
+
 @media (max-width: 1080px) {
   .corner-credit {
     display: none;
