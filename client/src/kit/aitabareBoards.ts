@@ -588,6 +588,60 @@ export const BOARDS = {
     font: 'deva',
     border: '#f3f0ea',
   }),
+  // ---------------------------------------------------------------- police station gate
+  // Navy wall panel west of the entrance (landmark captures police_station_06/07, 2022–23):
+  // the office name arched in white over the badge, the founding year below it.
+  police_gate: B(4.0, 2.3, (p) => {
+    p.fill('#1f2d57');
+    p.frame('#16203f', 0.035);
+    const c = p.c,
+      cx = p.x + p.w / 2,
+      cy = p.y + p.h * 0.95,
+      r = p.h * 0.64;
+    c.save();
+    c.fillStyle = '#f4f4ef';
+    c.font = `700 ${Math.round(p.h * 0.135)}px ${'"Noto Sans Devanagari", "Noto Sans", sans-serif'}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (const [word, deg] of [
+      ['इलाका', -163],
+      ['प्रहरी', -129],
+      ['कार्यालय', -53],
+      ['इटहरी', -17],
+    ] as const) {
+      const a = (deg * Math.PI) / 180;
+      c.save();
+      c.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      c.rotate(a + Math.PI / 2);
+      c.fillText(word, 0, 0);
+      c.restore();
+    }
+    c.restore();
+    // Badge at the crown of the arch: white rim, gold ring, red field, white star.
+    p.circle(0.5, 0.3, 0.17, '#f4f4ef');
+    p.circle(0.5, 0.3, 0.145, '#d9a93a');
+    p.circle(0.5, 0.3, 0.115, '#b52a2a');
+    const sx = p.x + p.w * 0.5,
+      sy = p.y + p.h * 0.3,
+      sr = p.h * 0.075;
+    c.fillStyle = '#f4f4ef';
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? sr * 0.45 : sr;
+      c.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr);
+    }
+    c.closePath();
+    c.fill();
+    p.text('स्था. २०३२', { y: 0.66, size: 0.12, color: '#f4f4ef', font: 'deva' });
+  }),
+  // Blue notice boards on the white wall east of the gate.
+  police_notice: B(1.3, 0.85, (p) => {
+    p.fill('#1f56a8');
+    p.frame('#f2f2ee', 0.05);
+    p.text('सूचना', { y: 0.2, size: 0.2, color: '#ffffff', font: 'deva' });
+    for (const y of [0.42, 0.56, 0.7, 0.84]) p.rect(0.12, y - 0.03, 0.76, 0.05, '#c9d7ee');
+  }),
   // ---------------------------------------------------------------- printed posters
   poster_a: poster('#f2cf2b', '#c8282d', '#1d4f9c'),
   poster_b: poster('#1d4f9c', '#f2cf2b', '#f4f3ef'),

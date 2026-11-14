@@ -1479,7 +1479,7 @@ function carriageways() {
 
 // ---------------------------------------------------------------- street props
 
-class Props {
+export class Props {
   private readonly parts: THREE.BufferGeometry[] = [];
   private readonly white = new THREE.Color(1, 1, 1);
 
@@ -1558,7 +1558,7 @@ class Props {
   }
 }
 
-function ashokaGeometry() {
+export function ashokaGeometry() {
   const crown = new THREE.ConeGeometry(0.85, 6.2, 9, 3).translate(0, 4.6, 0);
   const p = crown.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
@@ -1572,7 +1572,7 @@ function ashokaGeometry() {
   return g.mesh('ashoka')!.geometry;
 }
 
-const yawAlong = (dx: number, dz: number) => Math.atan2(-dz, dx);
+export const yawAlong = (dx: number, dz: number) => Math.atan2(-dz, dx);
 
 function streetProps(col: CollisionWorld | null) {
   const props = new Props(col);
