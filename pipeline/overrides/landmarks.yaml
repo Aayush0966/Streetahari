@@ -47,6 +47,10 @@
   evidence: >-
     Pond is OSM "Mechi Koshi Pond". Photo 13 shows a white two-tier pavilion in the
     water; 2.5D measures it at 2.5 m (too small for its ~4 m resolution), 7 m from photo.
+    The Dec 2026 landmark captures (52 views from the four lanes round it) never see the
+    water: it is walled in, an old mossy brick wall on the north lane, a plastered block
+    wall on the east lane, the police compound on the south. Shoreline, ghat and pavilion
+    detail still need owner photos from inside.
 
 - id: city_office
   name_en: Itahari Sub-Metropolitan City Office
@@ -58,11 +62,18 @@
   evidence: Photo 10 - cream walls with green trim, flagpole, paved courtyard.
 
 - id: police
-  name_en: Itahari Police Station
+  name_en: Area Police Office, Itahari
+  name_ne: इलाका प्रहरी कार्यालय, इटहरी
   kind: civic
   buildings: [way/1063772689]
-  status: from_data
-  evidence: OSM name.
+  status: from_photo
+  evidence: >-
+    Landmark Street View captures police_station_04…09 (Dec 2022 – 2023; reference only):
+    navy name panel west of the entrance reading इलाका प्रहरी कार्यालय इटहरी, स्था. २०३२,
+    with the cream two-storey barrack block (this footprint) behind it under a blue tin
+    roof, the white block dda393aa east of the opening, and a dirt forecourt with a tall
+    tree and a spreading tree over parked motorbikes. Bearings from frames 06 and 07 put
+    the panel in the 7 m gap between the two footprints. Modelled in policeStation.ts.
 
 - id: radha_krishna_mandir
   name_en: Radha Krishna Mandir
