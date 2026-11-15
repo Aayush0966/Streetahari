@@ -11,6 +11,7 @@ import { buildAitabare } from '../kit/aitabarePath';
 import { loadChowkRows } from '../kit/chowkKit';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
 import { buildChowkRows, getSurveyDynamicSigns } from '../kit/chowkRows';
+import { buildPoliceStation } from '../kit/policeStation';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
@@ -504,6 +505,13 @@ export class World {
         const pavement = district.group.getObjectByName('Aitabare carriageways');
         if (pavement instanceof THREE.Mesh) pendingAsphalt.push(pavement);
         for (const ring of district.footprints) lotFootprints.push({ polys: [[ring]] });
+        // Area Police Office: barracks, name-panel gate and forecourt (landmark captures).
+        const police = buildPoliceStation(ordinaryBuildings, aitabareTexture, collider);
+        if (police) {
+          this.scene.add(police.group);
+          for (const id of police.replaced) surveyed.add(id);
+          ordinaryBuildings = ordinaryBuildings.filter((b) => !police.replaced.has(b.id));
+        }
       }
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
