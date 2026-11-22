@@ -46,4 +46,14 @@ script/qfx_mall_screenshots/
 script/chowk_streetview/
 script/aitabare_streetview/
 script/landmark_streetview/
+script/sangit_streetview/
 script/chowk_photos/
+
+# Reference/capture imagery + capture tooling: local only, never ship Street View pixels
+survey/reference/**/*.jpg
+survey/reference/**/*.jpeg
+survey/reference/**/*.png
+survey/reference/**/*.webp
+survey/reference-new/
+docs/screenshots/
+script/gg.py
