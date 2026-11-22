@@ -44,12 +44,14 @@ The Street View frames come from one 360° camera on a motorbike (Dec 2023). Scr
 
 The first landmark capture is `survey/reference/streetview/run-s4y1ktch` (297 saved frames; every tier-1 landmark graded `ok`). Observation records live in `survey/hero-landmarks.json`.
 
-| landmark         | state                                                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| gym_planet_oasis | checked against frames 03, 04 and 09: already right. HONGSHI rooftop board recoloured (red, white letters). The blue-glass building between Oasis and Skill Campus is newer than Street View; keep it. |
-| police_station   | built: `client/src/kit/policeStation.ts` (barracks, navy name panel and gate, notice block, forecourt trees and bikes).                                                                                |
-| mechikali_lake   | blocked: walled in on every lane, no frame sees the water. Needs owner photos (`pavilion`, `shore-*`, `from-police-side`).                                                                             |
-| next             | gorakha_hotel, then purvanchal_hotel, sangit_chowk, chowk_ring, tier 2.                                                                                                                                |
+| landmark         | state                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| gym_planet_oasis | checked against frames 03, 04 and 09: already right. HONGSHI rooftop board recoloured (red, white letters). The blue-glass building between Oasis and Skill Campus is newer than Street View; keep it.                                      |
+| police_station   | built: `client/src/kit/policeStation.ts` (barracks, navy name panel and gate, notice block, forecourt trees and bikes).                                                                                                                     |
+| mechikali_lake   | blocked: walled in on every lane, no frame sees the water. Needs owner photos (`pavilion`, `shore-*`, `from-police-side`).                                                                                                                  |
+| gorakha_hotel    | thin: frame 16 shows the glass front above the department store and the client already reads right there; crown, roof sign and upper floors were never captured (those views snapped too far). Needs owner photos (`crown-roof`, obliques). |
+| sangit_chowk     | island built: `client/src/kit/sangitChowk.ts` (octagonal fenced island, granite pedestal lettered संगीत चोक, sculpture, flagpole), landmark `sangit_chowk`. Corner buildings still procedural: do them next from the sweeps.                 |
+| next             | sangit_chowk corner buildings, purvanchal_hotel, chowk_ring, tier 2.                                                                                                                                                                        |
 
 ## Comparing against a frame
 

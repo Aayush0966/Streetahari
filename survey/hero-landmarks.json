@@ -77,6 +77,62 @@
       ]
     },
     {
+      "id": "gorakha_hotel",
+      "status": "unresolved",
+      "evidence": [
+        "gorakha_hotel_16_front_lane_porch_h269_p01",
+        "gorakha_hotel_08_front_tower_h144_p16"
+      ],
+      "observed": {
+        "front": "pale blue reflective glass curtain wall with a blue-and-white graphic band rising directly above Gorkha Department Store (frame 16); the client's glass block there already reads right at that pose",
+        "side": "raw grey concrete side wall with small windows (frame 08, from the Aitabare lane)"
+      },
+      "unusable": [
+        "gorakha_hotel_01/02: the panorama is inside a clothes stall",
+        "gorakha_hotel_14/21: panoramas ~10 m from their true spot (render stands on the west footway)"
+      ],
+      "needs_owner_photos": [
+        "crown-roof: the top floors, the stepped crown and any roof sign, from the north road or the chowk",
+        "oblique-left / oblique-right of the tower above the department store"
+      ]
+    },
+    {
+      "id": "sangit_chowk",
+      "status": "observed",
+      "anchor": {
+        "island_centre": [
+          135.0,
+          -70.5
+        ],
+        "flagpole": [
+          135.9,
+          -71.4
+        ],
+        "how": "four rays (sweep02 h045 and h090, 06_wide, 13_wide) meet within 0.5 m"
+      },
+      "evidence": [
+        "sangit_chowk_13_wide_h174_p19",
+        "sangit_chowk_sweep02_h045_h045_p04",
+        "sangit_chowk_sweep02_h090_h090_p04",
+        "sangit_chowk_06_wide_h089_p22"
+      ],
+      "observed": {
+        "junction": "plain four-way junction of narrow lanes, no roundabout ring; the island stands in the middle",
+        "island": "octagonal salmon-pink kerb ~3.3 m across, planted inside; white grid fence ~1 m with red loops along the rails; white corner posts topped by yellow, red, blue and green lamp globes",
+        "pedestal": "black granite, ~2 m, north face inscribed with rows of names under a dark band lettered संगीत चोक; white sculpture on top",
+        "flagpole": "steel, ~9 m, Nepal flag, two CCTV domes and a floodlight on a bracket",
+        "corner_buildings": "cream four-storey with balconies (north-east), red-framed glass four-storey, pink balconied building with बिजुली पसल electrical shop board, Tirupati Guest House (dark grey), blue-grey three-storey; all still procedural"
+      },
+      "approximate": [
+        "sculpture form (not resolved at 4 m in a stitched panorama)",
+        "flag direction (wind)"
+      ],
+      "left_out": [
+        "white-wrapped bamboo pole leaning over the island in 13_wide (looks temporary)"
+      ],
+      "next": "corner buildings and road markings from the sweeps"
+    },
+    {
       "id": "mechikali_lake",
       "status": "unresolved",
       "evidence": [

@@ -12,6 +12,7 @@ import { loadChowkRows } from '../kit/chowkKit';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
 import { buildChowkRows, getSurveyDynamicSigns } from '../kit/chowkRows';
 import { buildPoliceStation } from '../kit/policeStation';
+import { buildSangitChowk, SANGIT_FLAG_TOP, SANGIT_RADIUS } from '../kit/sangitChowk';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
@@ -558,6 +559,15 @@ export class World {
         buildFacadeClutter(data.buildings, townRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
       );
       for (const lm of data.landmarks) {
+        if (lm.monument === 'sangit_chowk') {
+          // Flag island at the centre of Sangit Chowk (landmark captures, Dec 2026).
+          const island = buildSangitChowk();
+          island.position.set(lm.x, 0, lm.z);
+          this.scene.add(island);
+          collider.addCircle(lm.x, lm.z, SANGIT_RADIUS + 0.05, 0, 1.4, 8);
+          lm.top = Math.max(lm.top, SANGIT_FLAG_TOP);
+          continue;
+        }
         if (lm.monument !== 'itahari_chowk') continue;
         const monument = buildChowkMonument();
         monument.position.set(lm.x, 0, lm.z);

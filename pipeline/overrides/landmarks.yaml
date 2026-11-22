@@ -33,6 +33,20 @@
     disc, and four figures in traditional dress holding up two crossed brick beams, with a
     CCTV/floodlight pole beside it.
 
+- id: sangit_chowk
+  name_en: Sangit Chowk
+  name_ne: संगीत चोक
+  kind: junction
+  at: [135.0, -70.5]
+  monument: sangit_chowk # client/src/kit/sangitChowk.ts
+  status: from_photo
+  evidence: >-
+    Landmark Street View captures sangit_chowk_06/13 wide and the sweep02 compass views
+    (2023; reference only): a plain four-way junction with a small octagonal island, white
+    grid fence with red loops and lamp globes, a black granite pedestal lettered संगीत चोक
+    under a white sculpture, and a flagpole with the Nepal flag. The flagpole sits where
+    four rays meet within 0.5 m, (135.9, -71.4); the anchor is the island centre.
+
 - id: mechikali_pokhari
   name_en: Mechi Kali Pokhari
   name_ne: मेचीकाली पोखरी
