@@ -29,17 +29,27 @@ const SIGNS: readonly Sign[] = [
   ['#3F6B2E', '#FFFFFF', '#F2C230', 'कृषि सामग्री', 'मल · बीउ · औजार'],
 ];
 export const SIGN_CELLS = SIGNS.length;
+/** Public places we have no picture of get their mapped name on the front, and no more. */
+const NAMES: Record<string, Sign> = {
+  itahari_mall: ['#F4F1E8', '#1B2A41', '#F4F1E8', 'इटहरी मल', 'Itahari Mall'],
+  pathibhara_mandir: ['#8A1512', '#F6D27A', '#F6D27A', 'पाथीभरा मन्दिर', 'Pathibhara Mandir'],
+};
 /** Iron railings, half a cell of pattern per metre. */
 export const RAIL_CELLS = [SIGN_CELLS, SIGN_CELLS + 1, SIGN_CELLS + 2, SIGN_CELLS + 3] as const;
 export const CLOTH_CELLS = [SIGN_CELLS + 4, SIGN_CELLS + 5, SIGN_CELLS + 6] as const;
-const ROWS = Math.ceil((SIGN_CELLS + 8) / COLS);
+const NAME_FROM = SIGN_CELLS + 8;
+const ROWS = Math.ceil((NAME_FROM + Object.keys(NAMES).length) / COLS);
+export const nameCell = (landmark: string | undefined) => {
+  const i = landmark ? Object.keys(NAMES).indexOf(landmark) : -1;
+  return i < 0 ? null : NAME_FROM + i;
+};
 const DEVANAGARI =
   '"Mukta", "Noto Sans Devanagari", "FreeSans", "Liberation Sans", Arial, sans-serif';
 
 function paint(g: CanvasRenderingContext2D) {
   const at = (i: number) => [(i % COLS) * CELL_W, Math.floor(i / COLS) * CELL_H] as const;
-  SIGNS.forEach(([bg, ink, accent, main, small], i) => {
-    const [x, y] = at(i);
+  const board = ([bg, ink, accent, main, small]: Sign, cell: number) => {
+    const [x, y] = at(cell);
     g.fillStyle = bg;
     g.fillRect(x, y, CELL_W, CELL_H);
     g.strokeStyle = accent;
@@ -52,7 +62,9 @@ function paint(g: CanvasRenderingContext2D) {
     g.fillText(main, x + CELL_W / 2, y + 52, CELL_W - 60);
     g.font = `600 25px ${DEVANAGARI}`;
     g.fillText(small, x + CELL_W / 2, y + 99, CELL_W - 60);
-  });
+  };
+  SIGNS.forEach(board);
+  Object.values(NAMES).forEach((s, i) => board(s, NAME_FROM + i));
   // Railings: upright bars, crossed diamonds, rings, scrolls. Transparent between.
   g.lineCap = 'round';
   RAIL_CELLS.forEach((cell, kind) => {
@@ -174,6 +186,6 @@ export function panelMaterial(): THREE.MeshLambertMaterial {
         diffuseColor *= t;`,
       );
   };
-  mat.customProgramCacheKey = () => 'house-panels-v1';
+  mat.customProgramCacheKey = () => 'house-panels-v2';
   return mat;
 }

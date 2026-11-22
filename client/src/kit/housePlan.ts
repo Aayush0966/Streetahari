@@ -52,6 +52,8 @@ export interface Wall {
 
 export interface HousePlan {
   id: string;
+  /** Landmark this building is, if any. */
+  landmark?: string;
   seed: number;
   kind: NonNullable<BuildingRecord['a']>;
   h: number;
@@ -310,6 +312,7 @@ export function planHouse(b: BuildingRecord, { town, tin, fix }: PlanContext = {
   }
   return {
     id: b.id,
+    ...(b.lm ? { landmark: b.lm } : {}),
     seed: b.seed,
     kind,
     h,

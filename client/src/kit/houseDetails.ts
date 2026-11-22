@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { CollisionWorld } from '../world/collision';
 import type { TownIndex } from '../world/townIndex';
-import { DOOR, WINDOWS, type HousePlan, type Wall } from './housePlan';
-import { CLOTH_CELLS, panelMaterial, RAIL_CELLS, SIGN_CELLS } from './panelAtlas';
+import { DOOR, frontWall, WINDOWS, type HousePlan, type Wall } from './housePlan';
+import { CLOTH_CELLS, nameCell, panelMaterial, RAIL_CELLS, SIGN_CELLS } from './panelAtlas';
 import { mulberry32 } from './random';
 import { crownGeometry, leafMaterial } from './trees';
 
@@ -141,6 +141,8 @@ export function dressHouse(
   collider?: CollisionWorld,
 ) {
   if (plan.kind === 'plain') return;
+  const cell = nameCell(plan.landmark);
+  if (cell !== null) nameBoard(plan, cell, pieces);
   const rand = mulberry32(plan.seed ^ 0x77a3c1);
   const { storey, floors } = plan;
   const shape = WINDOWS[plan.window]!;
@@ -254,6 +256,28 @@ export function dressHouse(
   if (plan.unfinished) nextStorey(plan, pieces, rand);
   else if (floors >= 2 && !plan.gable && plan.kind !== 'modern' && rand() < 0.24)
     washingLine(plan, pieces, rand);
+}
+
+/** Itahari Mall stands south of the East-West Highway and has lanes behind it. */
+const highwaySide = (plan: HousePlan) =>
+  plan.walls.filter((w) => w.role === 'street' && w.nz < -0.6).sort((a, b) => b.len - a.len)[0] ??
+  frontWall(plan);
+
+/** The name of a public place: high on a tall glass front, else over its door. */
+function nameBoard(plan: HousePlan, cell: number, pieces: Pieces) {
+  const high = plan.kind === 'modern';
+  const w = high ? highwaySide(plan) : frontWall(plan);
+  if (!w) return;
+  const width = Math.min(high ? 9 : 3.4, w.len * 0.8);
+  const tall = width / 4;
+  const at = {
+    along: w.door >= 0 && !high ? ((w.door + 0.5) * w.len) / w.bays : w.len / 2,
+    up: high ? plan.h - tall / 2 - 0.5 : Math.min(DOOR.h, plan.storey - 0.4) + 0.5 + tall / 2,
+    out: 0.24,
+  };
+  at.along = THREE.MathUtils.clamp(at.along, width / 2, w.len - width / 2);
+  pieces.box(w, '#3A3632', { ...at, out: 0.15, size: [width + 0.1, tall + 0.1, 0.14] });
+  pieces.panel(w, '#ffffff', cell, { ...at, size: [width, tall, 1] });
 }
 
 function hang(
