@@ -15,7 +15,7 @@ import sheetUrl from './chowk-rows.webp';
 const ATLAS = 2048;
 const REGION_Y = 1024;
 
-type Font = 'sans' | 'deva' | 'serif' | 'cond';
+export type Font = 'sans' | 'deva' | 'serif' | 'cond';
 const FONTS: Record<Font, string> = {
   sans: '"Liberation Sans", "Noto Sans", "Noto Sans Devanagari", "DejaVu Sans", sans-serif',
   deva: '"Noto Sans Devanagari", "Noto Sans", "DejaVu Sans", sans-serif',
@@ -192,10 +192,11 @@ export interface BoardDef {
   draw: (p: Painter) => void;
 }
 
-const B = (w: number, h: number, draw: (p: Painter) => void): BoardDef => ({ w, h, draw });
+export const board = (w: number, h: number, draw: (p: Painter) => void): BoardDef => ({ w, h, draw });
+const B = board;
 
 /** One-line board, optionally with a smaller second line. */
-function plain(
+export function plain(
   w: number,
   h: number,
   bg: string,
@@ -659,7 +660,9 @@ interface Slot {
 }
 
 /** Shelf-pack every board at the largest common pixels-per-metre that fits. */
-export function packBoards(defs: Record<string, BoardDef> = BOARDS): { slots: Map<string, Slot>; scale: number } {
+export type BoardPack = { slots: Map<string, Slot>; scale: number };
+
+export function packBoards(defs: Record<string, BoardDef> = BOARDS): BoardPack {
   const keys = Object.keys(defs).sort(
     (a, b) => defs[b]!.h - defs[a]!.h || defs[b]!.w - defs[a]!.w || a.localeCompare(b),
   );
@@ -696,13 +699,25 @@ export function packBoards(defs: Record<string, BoardDef> = BOARDS): { slots: Ma
 
 const PACK = packBoards();
 
-export function boardSkin(key: BoardKey): Skin {
-  const s = PACK.slots.get(key)!;
+export function slotSkin(pack: BoardPack, key: string): Skin {
+  const s = pack.slots.get(key)!;
   return [(s.x + 2) / ATLAS, (s.y + 2) / ATLAS, (s.x + s.w - 2) / ATLAS, (s.y + s.h - 2) / ATLAS];
 }
 
-/** The kit sheet's tiles on top, the boards painted below (browser only). */
-export async function loadAitabareBoards(anisotropy: number): Promise<THREE.Texture> {
+export function boardSkin(key: BoardKey): Skin {
+  return slotSkin(PACK, key);
+}
+
+export function loadAitabareBoards(anisotropy: number): Promise<THREE.Texture> {
+  return loadBoardAtlas(BOARDS, PACK, anisotropy);
+}
+
+/** The kit sheet's tiles on top, a set of boards painted below (browser only). */
+export async function loadBoardAtlas(
+  defs: Record<string, BoardDef>,
+  pack: BoardPack,
+  anisotropy: number,
+): Promise<THREE.Texture> {
   const image = await new THREE.ImageLoader().loadAsync(sheetUrl);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = ATLAS;
@@ -711,12 +726,12 @@ export async function loadAitabareBoards(anisotropy: number): Promise<THREE.Text
   ctx.drawImage(image, 0, 0, ATLAS, ATLAS);
   ctx.fillStyle = '#7d7b76';
   ctx.fillRect(0, REGION_Y, ATLAS, ATLAS - REGION_Y);
-  for (const [key, s] of PACK.slots) {
+  for (const [key, s] of pack.slots) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(s.x, s.y, s.w, s.h);
     ctx.clip();
-    BOARDS[key as BoardKey].draw(new Painter(ctx, s.x, s.y, s.w, s.h));
+    defs[key]!.draw(new Painter(ctx, s.x, s.y, s.w, s.h));
     ctx.restore();
   }
   const tex = new THREE.CanvasTexture(canvas);

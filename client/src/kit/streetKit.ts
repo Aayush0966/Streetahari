@@ -60,16 +60,19 @@ export function trunkGeometry(): THREE.BufferGeometry {
   ]);
 }
 
-/** Round, neatly clipped crown (1 unit ≈ 1.5 m radius, centre at 3.4 m). */
+/** Lobed, sunlit canopy with darker lower leaves, tinted per tree. */
 export function crownGeometry(): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(1.5, 1).scale(1, 1.15, 1).translate(0, 3.4, 0);
-  const p = g.getAttribute('position');
-  // A little lumpiness so they don't read as perfect balls.
-  for (let i = 0; i < p.count; i++) {
-    const k = 1 + 0.12 * Math.sin(p.getX(i) * 3.1 + p.getZ(i) * 2.3) * Math.cos(p.getY(i) * 2.7);
-    p.setXYZ(i, p.getX(i) * k, 3.4 + (p.getY(i) - 3.4) * k, p.getZ(i) * k);
+  const parts: Part[] = [
+    [new THREE.IcosahedronGeometry(1.18, 0).scale(1, 1.08, 1).translate(0, 3.97, 0), '#fffde4'],
+  ];
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    const leaves = new THREE.IcosahedronGeometry(0.96, 0)
+      .scale(1, 0.94 + 0.22 * Math.sin(4 * a), 1.06).rotateY(a)
+      .translate(0.83 * Math.cos(a), 3.15 + 0.37 * Math.cos(3 * a), 0.83 * Math.sin(a));
+    parts.push([leaves, i % 2 ? '#a8b6a3' : '#e4ebcc']);
   }
-  return merge([[g, '#FFFFFF']]); // tinted per instance (greens, gulmohar red)
+  return merge(parts);
 }
 
 export function palmGeometry(): THREE.BufferGeometry {
@@ -167,6 +170,10 @@ export function tempoGeometry(): THREE.BufferGeometry {
     [box(0.05, 0.75, 0.05, -1.3, 1.1, 0.62), '#2A2A2A'],
     [box(0.05, 0.75, 0.05, -1.3, 1.1, -0.62), '#2A2A2A'],
     [box(0.04, 0.55, 1.0, 1.36, 1.15), '#8FA3AE'], // windscreen
+    [box(0.33, 0.45, 1.12, -1.08, 1.08), '#352c28'],
+    [box(0.25, 0.38, 0.6, 0.45, 1.08), '#312f2c'],
+    [box(0.08, 0.12, 1.23, 1.36, 0.5), '#c5c2b6'],
+    [box(0.06, 0.15, 0.38, 1.38, 0.85), '#fff2bf'],
     [wheel(0.26, 0.14, 1.05, 0), '#1C1C1C'],
     [wheel(0.26, 0.14, -0.85, 0.6), '#1C1C1C'],
     [wheel(0.26, 0.14, -0.85, -0.6), '#1C1C1C'],
@@ -183,6 +190,23 @@ export function busGeometry(): THREE.BufferGeometry {
     [box(9.8, 0.12, 2.3, 0, 3.08), '#C4C0B6'],
     [box(0.06, 1.0, 2.2, 5.0, 1.7), '#3A4A55'], // windscreen
   ];
+  for (const z of [-1, 1]) {
+    parts.push(
+      [box(10, 0.09, 0.04, 0, 1.52, z * 1.23), '#f4d35c'],
+      [box(0.1, 0.22, 0.48, 5, 0.79, z * 0.86), '#fff5cf'],
+      [box(0.12, 0.45, 0.18, 4.9, 2.03, z * 1.37), '#292934'],
+      [box(0.08, 0.08, 0.4, 4.9, 2.47, z * 1.26), '#343137'],
+      [box(7, 0.09, 0.06, -0.7, 3.43, z), '#757576'],
+    );
+    for (const x of [3.4, -3]) {
+      parts.push([wheel(0.28, 0.04, x, z * 1.26).translate(0, 0.22, 0), '#a7a6a2']);
+    }
+  }
+  for (let i = -4; i <= 4; i++) {
+    parts.push([box(0.09, 0.95, 2.44, i * 1.15, 1.83), '#bfbab1']);
+    if (i % 2 === 0) parts.push([box(0.06, 0.29, 2, i * 0.8 - 0.7, 3.2), '#85827c']);
+  }
+  parts.push([box(0.18, 0.2, 2.48, 5, 0.45), '#bcbab3'], [box(0.08, 0.38, 1, 5, 0.76), '#23252a']);
   for (const x of [3.4, -3.0]) {
     parts.push([wheel(0.5, 0.3, x, 1.1), '#151515'], [wheel(0.5, 0.3, x, -1.1), '#151515']);
   }
@@ -230,11 +254,11 @@ export function motorbikeGeometry(): THREE.BufferGeometry {
 /** Clothing part of a person: tinted per instance. Feet at y = 0, about 1.65 m tall. */
 export function personBodyGeometry(): THREE.BufferGeometry {
   return merge([
-    [box(0.36, 0.6, 0.22, 0, 0.85), '#FFFFFF'], // torso
-    [box(0.13, 0.82, 0.15, 0, 0.03, 0.09), '#FFFFFF'], // legs
-    [box(0.13, 0.82, 0.15, 0, 0.03, -0.09), '#FFFFFF'],
-    [box(0.09, 0.55, 0.09, 0, 0.88, 0.24), '#FFFFFF'], // arms
-    [box(0.09, 0.55, 0.09, 0, 0.88, -0.24), '#FFFFFF'],
+    [cyl(0.17, 0.205, 0.62, 7, 0, 0.8).scale(0.7, 1, 1), '#ffffff'],
+    [cyl(0.06, 0.085, 0.8, 6, 0.055, 0.05, 0.09), '#494961'],
+    [cyl(0.06, 0.085, 0.8, 6, -0.055, 0.05, -0.09), '#494961'],
+    [cyl(0.045, 0.066, 0.54, 6, 0, 0.85, 0.206), '#efefef'],
+    [cyl(0.045, 0.066, 0.54, 6, 0, 0.85, -0.206), '#efefef'],
   ]);
 }
 
@@ -252,7 +276,9 @@ export function personHeadGeometry(): THREE.BufferGeometry {
       ),
       '#1E1712',
     ],
-    [box(0.1, 0.04, 0.2, 0.02, 0.0), '#2A2A2A'], // shoes
+    [box(0.21, 0.085, 0.13, 0.09, 0, 0.09), '#24232a'],
+    [box(0.21, 0.085, 0.13, -0.02, 0, -0.09), '#24232a'],
+    [cyl(0.077, 0.072, 0.12, 6, 0, 1.39), '#8A5A3C'],
   ]);
 }
 

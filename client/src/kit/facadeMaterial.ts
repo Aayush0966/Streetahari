@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NIGHT } from '../world/daylight';
 import type { FacadeAtlas } from './facadeAtlas';
 
 /**
@@ -158,6 +159,38 @@ vec3 facadeColour(vec3 wall, float px, float kind) {
   return col;
 }
 
+// Night: lit rooms behind some windows, open shops and their sign bands (daylight.ts).
+uniform float uNight;
+vec3 facadeGlow() {
+  if (uNight < 0.01 || vFacadePos.z > 0.5 || vFacade.z > 2.5) return vec3(0.0);
+  float kind = vFacade.z;
+  float u = vFacadePos.x;
+  float h = vFacadePos.y;
+  float H = vFacade.x;
+  float fh = vFacade.y;
+  float seed = vFacade.w;
+  if (h > H - 1.0 && H > 4.0) return vec3(0.0);
+  float fl = floor(h / fh);
+  float fy = fract(h / fh);
+  float bayW = kind > 1.5 ? 1.6 : mix(2.7, 3.5, seed);
+  float bayId = floor(u / bayW);
+  float bx = fract(u / bayW);
+  float r = fHash(vec2(bayId + seed * 37.0, fl));
+  float on = step(0.42, fHash(vec2(bayId * 1.7 + seed * 11.0, fl + 5.0)));
+  // Mostly warm bulbs, a few cool tube lights.
+  vec3 lamp = mix(vec3(1.0, 0.68, 0.38), vec3(0.8, 0.88, 1.0), step(0.78, fHash(vec2(bayId, fl + seed))));
+  if (kind > 1.5) {
+    if (fl < 1.0) return fy < 0.82 && bx > 0.04 ? lamp * 1.1 : vec3(0.0);
+    return fy > 0.12 && bx > 0.05 ? lamp * on * 0.7 : vec3(0.0);
+  }
+  if (kind > 0.5 && fl < 1.0) {
+    if (fy > 0.8 && fy < 0.97) return signColour(fHash(vec2(bayId, seed * 13.0))) * 0.45;
+    return bx > 0.06 && bx < 0.94 && fy < 0.78 && r <= 0.35 ? lamp * 1.2 : vec3(0.0);
+  }
+  if (r >= 0.12 && fy > 0.33 && fy < 0.77 && bx > 0.27 && bx < 0.73) return lamp * on * 0.75;
+  return vec3(0.0);
+}
+
 // Anti-aliasing: px is how many metres of wall one pixel covers. Derivatives are taken
 // before any branching. Far away, windows and slabs blend into an average tone instead of
 // shimmering.
@@ -256,6 +289,7 @@ export function createFacadeMaterial(atlas?: FacadeAtlas | null): THREE.MeshLamb
       shader.uniforms.uFacadeAtlas = { value: atlas.texture };
       shader.uniforms.uFacadeTable = { value: atlas.table };
     }
+    shader.uniforms.uNight = NIGHT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_DECLS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_MAIN}`);
@@ -264,8 +298,12 @@ export function createFacadeMaterial(atlas?: FacadeAtlas | null): THREE.MeshLamb
       .replace(
         '#include <color_fragment>',
         '#include <color_fragment>\ndiffuseColor.rgb = facadeShade(diffuseColor.rgb);',
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += facadeGlow() * uNight;',
       );
   };
-  material.customProgramCacheKey = () => (atlas ? 'itahari-facade-v6-atlas' : 'itahari-facade-v6');
+  material.customProgramCacheKey = () => (atlas ? 'itahari-facade-v7-atlas' : 'itahari-facade-v7');
   return material;
 }
