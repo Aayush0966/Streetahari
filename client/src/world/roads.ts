@@ -41,6 +41,27 @@ class Builder {
     this.colours.push(this.c.r, this.c.g, this.c.b);
   }
 
+  /** The two sunken concrete gutters follow the kerb, stopping short of junctions. */
+  gutters(ax: number, az: number, bx: number, bz: number, half: number, y: number) {
+    const length = Math.hypot(bx - ax, bz - az);
+    if (length < 8) return;
+    const dx = (bx - ax) / length;
+    const dz = (bz - az) / length;
+    for (const side of [-1, 1]) {
+      const strip = (start: number, end: number, offset: number, width: number, lift: number) => {
+        const x = ax - dz * side * offset;
+        const z = az + dx * side * offset;
+        this.segment(x + dx * start, z + dz * start, x + dx * end, z + dz * end, width / 2, y + lift);
+      };
+      this.setColour('#605f59');
+      strip(3, length - 3, half - 0.22, 0.36, 0.002);
+      for (let s = 3; s < length - 3; s += 1.25) {
+        this.setColour(Math.floor(s / 1.25) % 3 === 0 ? '#a19b8e' : '#948e84');
+        strip(s, Math.min(s + 1.21, length - 3), half - 0.19, 0.27, 0.004);
+      }
+    }
+  }
+
   /** Quad from a→b, `half` metres either side, facing up. */
   segment(ax: number, az: number, bx: number, bz: number, half: number, y: number) {
     const dx = bx - ax;
@@ -80,14 +101,36 @@ export function buildRoadsMesh(roads: RoadRecord[]): THREE.Mesh {
     const style = STYLE[road.cls] ?? DEFAULT_STYLE;
     const y = 0.02 + style.rank * 0.005; // tiny lift: major roads win at junctions
     const half = road.w / 2;
-    b.setColour(style.colour);
     const p = road.pts;
+    if (['residential', 'unclassified', 'service', 'living_street'].includes(road.cls) && road.w >= 4) {
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        b.gutters(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, half, y);
+      }
+    }
+    b.setColour(style.colour);
     for (let i = 0; i + 3 < p.length; i += 2) {
       b.segment(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!, half, y);
     }
     for (let i = 0; i + 1 < p.length; i += 2) b.disc(p[i]!, p[i + 1]!, half, y);
   }
 
+  // The mapped road axes miss the Sangit island to the south. The sweeps show
+  // a continuous paved apron between the four shop rows, with room on both sides.
+  if (roads.some((r) => r.pts.some((x, i) => i % 2 === 0 && Math.hypot(x - 124.3, r.pts[i + 1]! + 62.5) < 1))) {
+    b.setColour('#847f77');
+    const edge = [
+      [107, -63], [121, -75], [129, -76], [139, -84], [143, -82],
+      [141.8, -69.8], [165, -69], [165, -60], [148, -58], [137, -54],
+      [126, -55], [110, -55],
+    ] as const;
+    for (let i = 0; i < edge.length; i++) {
+      const a = edge[i]!;
+      const c = edge[(i + 1) % edge.length]!;
+      b.vertex(134, 0.042, -65);
+      b.vertex(c[0], 0.042, c[1]);
+      b.vertex(a[0], 0.042, a[1]);
+    }
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(b.positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(b.colours, 3));

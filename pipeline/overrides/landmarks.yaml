@@ -90,12 +90,17 @@
     the panel in the 7 m gap between the two footprints. Modelled in policeStation.ts.
 
 - id: radha_krishna_mandir
-  name_en: Radha Krishna Mandir
-  name_ne: राधाकृष्ण मन्दिर
+  name_en: Shree Radha Krishna Shiva Mandir
+  name_ne: श्री राधा कृष्ण शिव मन्दिर
   kind: temple
   buildings: [way/517194655]
-  status: from_data
-  evidence: OSM name; an Overture place of the same name sits ~45 m away.
+  status: from_photo
+  evidence: >-
+    Owner's Street View captures (2026; reference only): the red name board श्री राधा कृष्ण
+    शिव मन्दिर, इटहरी-८ सुनसरी at the lane mouth; the yellow temple with a white shikhara and a
+    two-tier red pagoda roof behind a blue-tarp puja market on the Koshi Highway; grilled
+    verandah, arched gables with medallions and the yellow boundary wall on the side lane.
+    Modelled in client/src/kit/radhaKrishnaMandir.ts.
 
 - id: pathibhara_mandir
   name_en: Pathibhara Mandir
@@ -198,3 +203,37 @@
   buildings: [way/625919400]
   status: from_data
   evidence: OSM name "Bista Complex"; Overture place "Pathibhara Hotel" inside it.
+
+- id: bishal_bazaar
+  name_en: Bishal Bazaar (clothing market)
+  name_ne: बिशाल बजार
+  kind: commercial
+  at: [-122.4, -52.0]
+  status: from_photo
+  evidence: >-
+    Owner's Street View capture from the mouth of National Galli (Dec 2026; reference only):
+    the long one-storey arcade on the north side of the Mahendra Highway west of the chowk,
+    a green board lettered बिशाल बजार across its front, clothing stalls under it and a lane
+    into the market hall behind. The 65 m deep market footprint (Overture 29d38f52) matches.
+
+- id: cg_building
+  name_en: CG Digital building
+  name_ne: सीजी डिजिटल भवन
+  kind: commercial
+  at: [-99.9, -48.0]
+  status: from_photo
+  evidence: >-
+    Same capture: the blue-glass curtain-wall block just east of Bishal Bazaar, silver fins
+    and floor bands, a blue ground-floor fascia with the CG logo (Overture f9b8c54e).
+
+- id: national_galli
+  name_en: National Galli
+  name_ne: नेशनल गल्ली
+  kind: street
+  at: [-92.5, 14.0]
+  status: from_photo
+  evidence: >-
+    Owner's three Street View captures along the lane (2025–2026; reference only): a narrow
+    lane running south from the Mahendra Highway opposite Bishal Bazaar, four- and
+    five-storey blocks on both sides, clothes shops with kurtas and saris hung out front,
+    a beauty salon and mobile shops, red balconies and a tangle of overhead wires.
