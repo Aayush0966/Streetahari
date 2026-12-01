@@ -9,7 +9,7 @@ const COLOURS = [
 ]; // prettier-ignore
 const FINISHES: Finish[] = ['paint', 'plaster', 'brick', 'frame', 'concrete', 'tile'];
 const KINDS = ['house', 'shop', 'modern', 'shed'] as const;
-const ROOFS = ['flat', 'blue', 'red'] as const;
+const ROOFS = ['flat', 'blue', 'red', 'green'] as const;
 
 /** For people who know the building: put its colour, walls, floors and roof right. */
 export function HouseCard({

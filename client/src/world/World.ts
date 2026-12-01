@@ -35,7 +35,7 @@ import { CollisionWorld } from './collision';
 import { loadExtras } from './extras';
 import { Festivals, FESTIVAL_TIME, FESTIVALS, type Festival } from './festivals';
 import { Film, FILM_DAY, shots, type ShotId } from './film';
-import { loadFixes, type Fixes } from './fixes';
+import { layerFixes, loadColours, loadFixes, type Fixes } from './fixes';
 import { Growth } from './growth';
 import { FIRST_YEAR, LAST_YEAR } from './growthYears';
 import { Houses } from './houses';
@@ -607,7 +607,7 @@ export class World {
     if (fixes === this.fixes) return;
     this.fixes = fixes;
     if (!this.houses) return;
-    this.houses.build({ ...this.sharedFixes, ...fixes });
+    this.houses.build(layerFixes(this.sharedFixes, fixes));
     this.renderer.shadowMap.needsUpdate = true;
   }
   private fixes: Fixes = {};
@@ -1252,7 +1252,11 @@ export class World {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
       const extrasRequest = loadExtras(this.abort.signal);
-      const fixesRequest = loadFixes(this.abort.signal);
+      // What the drone photo shows, then what people who know the buildings say.
+      const fixesRequest = Promise.all([
+        loadColours(this.abort.signal),
+        loadFixes(this.abort.signal),
+      ]).then((layers) => layerFixes(...layers));
       const cityRequest = loadPhase0(undefined, this.abort.signal).then(
         (data) => ({ data }),
         (error: unknown) => ({ error }),
@@ -1457,7 +1461,7 @@ export class World {
       // The ordinary houses: planned from footprint, height, neighbours and roof colour.
       this.houses = new Houses(
         { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO },
-        { ...this.sharedFixes, ...this.fixes },
+        layerFixes(this.sharedFixes, this.fixes),
       );
       // Trees where the canopy map sees them, off the paved chowk and out of the shops.
       const trees = treeSpots(extras.trees).filter(

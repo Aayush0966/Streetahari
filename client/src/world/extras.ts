@@ -1,3 +1,5 @@
+import type { Tin } from '../kit/housePlan';
+
 /**
  * Measured extras (pipeline/06_surroundings.py): real trees, roof colours, the year each
  * building appeared, and the land round the town. The city still opens without them.
@@ -9,7 +11,7 @@ export interface CityExtras {
   built: Record<string, number>;
   /** Building id → [year it grew, metres gained]. */
   raised: Record<string, [number, number]>;
-  roofs: Record<string, 'blue' | 'red'>;
+  roofs: Record<string, Tin>;
   /** Flat [x, z, height, crown radius] in decimetres. */
   trees: number[];
   farTrees: number[];

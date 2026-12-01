@@ -70,7 +70,7 @@ export interface HousePlan {
   /** Concrete frame of the next storey standing open on the roof. */
   unfinished: boolean;
   /** Metal roof colour measured from the satellite. */
-  tin: 'blue' | 'red' | null;
+  tin: Tin | null;
   /** Pitched metal roof over a plain rectangular house, or null for a flat one. */
   gable: { colour: string; box: Box } | null;
 }
@@ -126,20 +126,28 @@ export interface HouseFix {
   finish?: Finish;
   floors?: number;
   kind?: 'house' | 'shop' | 'modern' | 'shed';
-  roof?: 'flat' | 'blue' | 'red';
+  roof?: 'flat' | Tin;
 }
 
 const FINISHES: readonly (readonly [Finish, number])[] = [
-  ['paint', 66],
-  ['frame', 13],
-  ['brick', 7],
-  ['plaster', 8],
+  ['paint', 72],
+  ['frame', 5],
+  ['brick', 3],
+  ['plaster', 14],
   ['concrete', 6],
 ];
 const TRIMS = ['#F3F0E8', '#F3F0E8', '#F3F0E8', '#D9CDB4', '#8C4A32', '#5B6E7A', '#C9B27A'];
 export const RAW = { brick: '#A8705A', concrete: '#A9A59B', plaster: '#B7B0A2' };
 const OLD_TIN = ['#8C6A4E', '#7E8A90'] as const;
-const TIN = { blue: '#5F83A3', red: '#A0604F' } as const;
+const TIN = { blue: '#4F80A8', red: '#A65A52', green: '#5C8576' } as const;
+export type Tin = keyof typeof TIN;
+/** Roofs too small for the satellite, in the share the drone photo shows. */
+const ROOFS: readonly (readonly ['flat' | Tin, number])[] = [
+  ['flat', 77],
+  ['blue', 13],
+  ['green', 6],
+  ['red', 4],
+];
 
 /** Height of one storey so that whole ones fit under a parapet of about 0.9 m. */
 export function storeys(h: number, floors?: number) {
@@ -183,7 +191,7 @@ const mask = (n: number, on: (i: number) => boolean) => {
 
 export interface PlanContext {
   town?: TownIndex;
-  tin?: 'blue' | 'red';
+  tin?: Tin;
   fix?: HouseFix;
 }
 
@@ -211,8 +219,10 @@ export function planHouse(b: BuildingRecord, { town, tin, fix }: PlanContext = {
         : finish === 'concrete'
           ? RAW.concrete
           : RAW.brick);
-  // Side walls are often left as they were built: bare brick, or grey render.
-  const sideFinish: Finish = finish !== 'paint' ? finish : pickWeighted(rand, SIDES);
+  // Side walls are often left as they were built: bare brick, or grey render. A colour that
+  // was measured or given is the whole house's.
+  const side = pickWeighted(rand, SIDES);
+  const sideFinish: Finish = finish !== 'paint' || fix?.wall ? finish : side;
   const sideColour =
     sideFinish === 'paint'
       ? wall
@@ -221,7 +231,9 @@ export function planHouse(b: BuildingRecord, { town, tin, fix }: PlanContext = {
         : sideFinish === 'concrete'
           ? RAW.concrete
           : RAW.brick;
-  const tinRoof = fix?.roof === 'flat' ? null : ((fix?.roof as 'blue' | 'red') ?? tin ?? null);
+  const guess = b.lm || b.paint || kind === 'modern' ? 'flat' : pickWeighted(rand, ROOFS);
+  const roof = fix?.roof ?? tin ?? guess;
+  const tinRoof = roof === 'flat' ? null : roof;
   const style = kind === 'modern' ? 3 : Math.floor(rand() * WINDOWS.length);
 
   const walls: Wall[] = [];
@@ -332,9 +344,9 @@ export function planHouse(b: BuildingRecord, { town, tin, fix }: PlanContext = {
 }
 
 const SIDES: readonly (readonly [Finish, number])[] = [
-  ['paint', 48],
-  ['plaster', 24],
-  ['brick', 16],
+  ['paint', 50],
+  ['plaster', 30],
+  ['brick', 11],
   ['concrete', 6],
 ];
 

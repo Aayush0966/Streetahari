@@ -44,8 +44,12 @@ Everything around it is data, not decoration:
 - **Houses with depth** — every ordinary building is planned from its footprint, height
   and neighbours: windows and doors set into brick, plaster, paint or tile, balconies
   and sunshades, shops below with homes above, old tin roofs, unfinished floors with
-  rebar, washing, water tanks and dishes. Blue and red metal roofs are where satellite
-  pictures show them. The rest of each house is typical of the town, not surveyed.
+  rebar, washing, water tanks and dishes. The rest of each house is typical of the town,
+  not surveyed.
+- **True colours** — over 500 buildings in the centre have the wall and roof colours they
+  had in August 2023, read from an openly licensed drone photo. Big blue and red roofs
+  elsewhere come from satellite pictures. Other houses follow the mix the photo shows, and
+  anyone who knows a building can correct it.
 - **Named landmarks** — the places people know, hand-curated with English and
   Nepali names, each backed by an evidence note. Public places only; private
   homes are never labelled.
@@ -118,6 +122,7 @@ uv run python 04_merge_buildings.py
 uv run python 05_classify.py
 uv run python export_phase0.py    # → client/public/tiles/phase0.json
 uv run python 06_surroundings.py  # → client/public/tiles/extras.json, textures/land.webp
+uv run python 07_drone_photo.py   # → client/public/tiles/colours.json
 ```
 
 What the yearly view shows is an estimate: Google's Open Buildings 2.5D reads heights from
@@ -163,7 +168,10 @@ homes are never labelled.
 Map data © OpenStreetMap contributors (ODbL). Building data from Overture Maps and
 Google Open Buildings 2.5D Temporal (CC BY 4.0 / ODbL). Tree heights: High Resolution
 Canopy Height by Meta and World Resources Institute (CC BY 4.0). Land picture and roof
-colours: contains modified Copernicus Sentinel data 2023. Interface lettering: Mukta by
+colours: contains modified Copernicus Sentinel data 2023. House colours in the centre
+(`client/public/tiles/colours.json`) are adapted from
+[Itahari and Itahari Chowk Drone Shot](https://commons.wikimedia.org/wiki/File:Itahari_and_Itahari_Chowk_Drone_Shot.png)
+by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by
 Ek Type and Eczar by Rosetta (SIL Open Font License 1.1). Each story names its source.
 
 ## License

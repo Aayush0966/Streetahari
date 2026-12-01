@@ -64,8 +64,10 @@ export function buildLand(): THREE.Mesh {
         // colours, and so the forest, rivers, fields and town, are where they really are.
         float px = length(fwidth(vLand));
         vec3 wide = textureLod(map, lUv(vLand), 3.0).rgb;
-        float chalk = (1.0 - smoothstep(-0.02, 0.05, wide.g - max(wide.r, wide.b))) * smoothstep(0.0, 0.03, wide.b - wide.g * 0.86);
-        float town = step(0.3, chalk + (lNoise(vLand * 0.021) - 0.5) * 0.3);
+        // Roofs and concrete reflect far more blue than crops, soil or forest do.
+        vec3 area = 0.5 * (wide + textureLod(map, lUv(vLand), 4.0).rgb);
+        float built = smoothstep(0.56, 0.72, area.b / max(0.01, area.g)) * smoothstep(0.1, 0.16, area.g);
+        float town = step(0.4, built + (lNoise(vLand * 0.021) - 0.5) * 0.3);
         float turn = 0.24 + 0.5 * (lHash(floor(vLand / 370.0)) - 0.5) * (1.0 - town);
         vec3 plot = lPlot(vLand, mix(vec2(44.0, 22.0), vec2(19.0, 15.0), town), turn);
         vec3 seen = textureLod(map, lUv(plot.xy), 0.0).rgb;
@@ -77,17 +79,22 @@ export function buildLand(): THREE.Mesh {
         float bare = smoothstep(-0.03, 0.02, max(land.r, land.b * 1.05) - land.g);
         float tint = max(land.r, land.b) - land.g;
         vec3 plain = lum * mix(vec3(0.86, 1.0, 0.62), vec3(1.14, 1.0, 0.76), lHash(floor(plot.xy)));
-        land = mix(land, plain, bare * (1.0 - 0.7 * town * smoothstep(0.03, 0.12, tint)));
-        land *= vec3(0.92, 0.92, 0.8) * mix(1.0, 0.9 + 0.2 * lHash(floor(plot.xy) + 7.0), crisp);
+        // Between houses there is swept earth, cement and dust, hardly ever a green field.
+        float house = smoothstep(0.2, 0.7, built);
+        vec3 lot = mix(lum * vec3(1.1, 1.0, 0.84), land * vec3(1.02, 0.97, 0.9), 0.3 + 0.35 * smoothstep(0.03, 0.12, abs(tint)));
+        land = mix(mix(land, plain, bare), lot * 0.86, house);
+        land *= mix(vec3(0.92, 0.92, 0.8), vec3(1.0), house) * mix(1.0, 0.9 + 0.2 * lHash(floor(plot.xy) + 7.0), crisp);
         float edge = (1.0 - smoothstep(0.3, 0.3 + max(0.9, px), plot.z)) * (1.0 - smoothstep(1.0, 5.0, px));
-        land = mix(land, mix(vec3(0.055, 0.075, 0.03), wide * 0.62, 0.45 + 0.35 * town), edge * 0.6);
+        // Fields have dark bunds between them; built-up lots have trodden, paler lanes.
+        vec3 line = mix(mix(vec3(0.055, 0.075, 0.03), wide * 0.62, 0.45), dot(wide, vec3(0.33)) * vec3(1.16, 1.06, 0.9), house);
+        land = mix(land, line, edge * mix(0.6, 0.35, house));
         float near = 1.0 - smoothstep(1.5, 9.0, px);
         float fine = 1.0 - smoothstep(0.05, 1.2, px);
         land *= 1.0 + (lNoise(vLand * 0.35) - 0.5) * 0.34 * near + (lNoise(vLand * 3.0) - 0.5) * 0.34 * fine;
         diffuseColor.rgb = land * (1.0 - 0.28 * uWet);`,
       );
   };
-  mat.customProgramCacheKey = () => 'land-v4';
+  mat.customProgramCacheKey = () => 'land-v7';
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2, 96, 96).rotateX(-Math.PI / 2),
     mat,
