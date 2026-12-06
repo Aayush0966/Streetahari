@@ -12,23 +12,30 @@ import { loadChowkRows } from '../kit/chowkKit';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
 import { buildChowkRows, getSurveyDynamicSigns } from '../kit/chowkRows';
 import { buildPoliceStation } from '../kit/policeStation';
+import { buildBishalBazaar, loadBazaarBoards } from '../kit/bishalBazaar';
+import { buildRadhaKrishnaMandir } from '../kit/radhaKrishnaMandir';
+import { buildDistrictFrontages, sangitSigns } from '../kit/districtFrontages';
 import { buildSangitChowk, SANGIT_FLAG_TOP, SANGIT_RADIUS } from '../kit/sangitChowk';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
-import { buildSky, HORIZON } from './sky';
+import { buildSky, HORIZON, setSkyTime } from './sky';
+import { atItahariMinutes, itahariClock, itahariMinutes } from './celestial';
+import { daylightAt, NIGHT, type Daylight } from './daylight';
+import { Mountains } from './mountains';
+import { buildSwifts } from './swifts';
+import { NightLights } from './nightLights';
 import { buildAreas } from './areas';
 import {
   cityDistance as cityDistanceAt,
   countrysideTrees,
   fieldTexture,
-  northernHills,
   townTrees,
   townGroundColour,
   trimToCity,
 } from './cityBounds';
 import { buildBuildingBlocks } from './buildings';
-import { CollisionWorld } from './collision';
+import { CollisionWorld, pointInPolygon } from './collision';
 import { LandmarkLabels, type LabelLang } from './labels';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord } from './phase0';
 import { applyGroundDetail, buildGroundAO } from './groundShading';
@@ -56,6 +63,8 @@ export interface WorldCallbacks {
   onFps?: (fps: number) => void;
   /** Labelled walk zone the player is in (e.g. 'zone.clothes' for an approximate shop). */
   onZone?: (zone: string | null) => void;
+  /** Itahari clock shown in the HUD: "HH:MM", minutes past midnight, following real time? */
+  onClock?: (clock: { label: string; minutes: number; live: boolean; night: number }) => void;
 }
 
 interface Flight {
@@ -76,8 +85,14 @@ const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
 
 // Golden hour (owner's reference captures: late afternoon, sun low in the west): the sun
-// sits ~14° up, west-south-west, so a 37 m tower throws a ~150 m shadow.
+// sits ~14° up, west-south-west, so a 37 m tower throws a ~150 m shadow. Used for
+// `?pose=` comparisons; otherwise the sun and moon follow the real clock in Itahari.
 const SUN_DIR = new THREE.Vector3(-0.94, 0.25, 0.34).normalize();
+// Re-render shadows and the sky reflections once the light has turned this far (radians).
+const SHADOW_TURN = 0.004;
+const ENV_TURN = 0.035;
+// Time-lapse: Itahari minutes per real second.
+const TIMELAPSE_RATE = 12;
 const SUN_DISTANCE = 900;
 const SHADOW_MAP = 2048;
 const SHADOW_FOCUS_STEP = 4;
@@ -88,6 +103,18 @@ const SURVEY_RADIUS = 305;
 // Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
 const WALK_START = new THREE.Vector3(4, 0, 70);
 const WALK_BUILDING_DISTANCE = 430;
+
+/** `?cam=px,py,pz,tx,ty,tz` from a shared link, checked and kept inside the world. */
+function parseCam(spec: string | null) {
+  if (!spec || spec.length > 120) return null;
+  const n = spec.split(',').map(Number);
+  if (n.length !== 6 || !n.every(Number.isFinite)) return null;
+  const c = (v: number, lo: number, hi: number) => THREE.MathUtils.clamp(v, lo, hi);
+  return {
+    position: new THREE.Vector3(c(n[0]!, -3000, 3000), c(n[1]!, 1.5, 2000), c(n[2]!, -3000, 3000)),
+    target: new THREE.Vector3(c(n[3]!, -3000, 3000), c(n[4]!, 0, 500), c(n[5]!, -3000, 3000)),
+  };
+}
 
 /**
  * Owns the Three.js renderer, scene and cameras. React only mounts it, switches the
@@ -126,10 +153,33 @@ export class World {
   private gtao: GTAOPass | null = null;
   private envMap: THREE.Texture | null = null;
   private sun!: THREE.DirectionalLight;
+  private hemi!: THREE.HemisphereLight;
+  private sky!: THREE.Mesh;
+  private readonly skyScene = new THREE.Scene();
+  private envGround!: THREE.MeshBasicMaterial;
+  private pmrem: THREE.PMREMGenerator | null = null;
+  private readonly mountains = new Mountains();
+  private readonly swifts = buildSwifts();
+  private readonly windTime = { value: 0 };
+  private nightLights: NightLights | null = null;
+  /** Street-lamp heads the hand-built kits add (not on instanced poles). */
+  private readonly extraLamps: THREE.Vector3[] = [];
+  /** Interior and sign materials that glow a little by day and brighter after dark. */
+  private glowing: { mat: THREE.MeshStandardMaterial; base: number }[] = [];
+  private readonly keyDir = SUN_DIR.clone();
+  private readonly envDir = new THREE.Vector3();
+  private envNight = -1;
+  private daylight: Daylight | null = null;
+  /** Fixed Itahari time of day (minutes past midnight), or null to follow the real clock. */
+  private timeOverride: number | null = null;
+  private timelapse = false;
+  private clockSeconds = Infinity;
+  private clockLabel = '';
   private shadowSpan = 0;
   private readonly focus = new THREE.Vector3();
   private rowsTexture: THREE.Texture | null = null;
   private aitabareTexture: THREE.Texture | null = null;
+  private bazaarTexture: THREE.Texture | null = null;
   private rowsController: ReturnType<typeof buildChowkRows> | null = null;
   private buildingBlocks: THREE.Mesh[] = [];
   private junction: ReturnType<typeof buildJunction> | null = null;
@@ -153,7 +203,7 @@ export class World {
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 6000);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
     this.camera.position.set(190, 170, 270);
 
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
@@ -185,6 +235,46 @@ export class World {
   setLanguage(lang: LabelLang) {
     this.lang = lang;
     this.labels.setLanguage(lang);
+  }
+
+  /** Hold the sky at an Itahari time of day (minutes past midnight), or `null` for live. */
+  setTimeOfDay(minutes: number | null) {
+    this.timeOverride = minutes === null ? null : ((minutes % 1440) + 1440) % 1440;
+    if (minutes === null) this.timelapse = false;
+    this.clockSeconds = Infinity; // apply on the next frame
+  }
+
+  /** A link that reopens this view (and the held time of day, if any). */
+  shareUrl() {
+    const r = (n: number) => Math.round(n * 10) / 10;
+    const target = this.orbit.target.clone();
+    if (this.mode === 'walk') {
+      const ahead = new THREE.Vector3();
+      this.camera.getWorldDirection(ahead);
+      target.copy(this.camera.position).addScaledVector(ahead, 20);
+    }
+    const p = this.camera.position;
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set('cam', [p.x, p.y, p.z, target.x, target.y, target.z].map(r).join(','));
+    if (this.timeOverride !== null) {
+      const m = Math.floor(this.timeOverride);
+      url.searchParams.set('time', `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    }
+    return url.toString();
+  }
+
+  /** The current frame as a PNG (the canvas is copied straight after drawing it). */
+  snapshot(): Promise<Blob | null> {
+    if (this.composer) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
+    return new Promise((resolve) => this.renderer.domElement.toBlob(resolve, 'image/png'));
+  }
+
+  /** Run the day forward quickly from the current hour, or stop. */
+  setTimelapse(on: boolean) {
+    this.timelapse = on;
+    if (on && this.timeOverride === null) this.timeOverride = itahariMinutes(new Date());
+    this.clockSeconds = Infinity;
   }
 
   /**
@@ -296,29 +386,27 @@ export class World {
   }
 
   private buildEnvironment() {
-    this.scene.background = HORIZON;
+    this.scene.background = HORIZON.clone();
     // Dusty air: buildings soften from ~250 m and fade into the haze by ~2.4 km.
     this.scene.fog = new THREE.Fog(HORIZON, 250, 2400);
-    const sky = buildSky(SUN_DIR);
-    this.scene.add(sky);
+    const sky = buildSky(SUN_DIR, 5000, this.windTime);
+    this.sky = sky;
+    this.scene.add(sky, this.mountains.group, this.swifts.mesh);
     // Image-based light from the same sky: glass and painted walls pick up its
     // reflections and the soft blue-to-dust gradient, as in the reference captures.
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    const skyScene = new THREE.Scene();
-    skyScene.add(sky.clone());
-    skyScene.add(
-      new THREE.Mesh(
-        new THREE.CircleGeometry(4000, 32).rotateX(-Math.PI / 2).translate(0, -40, 0),
-        new THREE.MeshBasicMaterial({ color: '#8f8574' }), // dusty ground bounce
-      ),
+    // Rebuilt as the sky changes through the day (refreshEnvironment).
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envGround = new THREE.MeshBasicMaterial({ color: '#8f8574' }); // dusty ground bounce
+    this.skyScene.add(
+      sky.clone(),
+      new THREE.Mesh(new THREE.CircleGeometry(4000, 32).rotateX(-Math.PI / 2).translate(0, -40, 0), this.envGround),
     );
-    this.envMap = pmrem.fromScene(skyScene, 0.02, 0.1, 100, { size: 128 }).texture;
-    pmrem.dispose();
-    this.scene.environment = this.envMap;
+    this.refreshEnvironment();
     this.scene.environmentIntensity = 0.9; // shaded walls stay bright in the captures
 
     // Warm bounce from the dusty ground, cool fill from the sky.
-    this.scene.add(new THREE.HemisphereLight('#C9D9EC', '#A48D66', 1.5));
+    this.hemi = new THREE.HemisphereLight('#C9D9EC', '#A48D66', 1.5);
+    this.scene.add(this.hemi);
 
     const sun = new THREE.DirectionalLight('#FFC88E', 3.4);
     sun.castShadow = true;
@@ -372,7 +460,7 @@ export class World {
     );
     town.receiveShadow = true;
     town.name = 'town-ground';
-    this.scene.add(town, northernHills());
+    this.scene.add(town);
 
     // Shown until the city data loads (or if it is missing): the chowk crossroads.
     const road = new THREE.MeshLambertMaterial({ color: '#3B3B3B' });
@@ -392,6 +480,7 @@ export class World {
     this.callbacks.onStatus?.({ state: 'loading' });
     try {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
       const cityRequest = loadPhase0(undefined, this.abort.signal).then(
         (data) => ({ data }),
         (error: unknown) => ({ error }),
@@ -405,7 +494,7 @@ export class World {
           : null;
         return { result, doc, atlas };
       });
-      const [{ result, doc, atlas }, plazaDetail, rowDetail, rowsTexture, aitabareTexture] = await Promise.all([
+      const [{ result, doc, atlas }, plazaDetail, rowDetail, rowsTexture, aitabareTexture, bazaarTexture] = await Promise.all([
         facadeRequest,
         loadPlazaDetails(anisotropy).catch((err: unknown) => {
           console.warn('QFX detail sheet failed to load', err);
@@ -415,12 +504,16 @@ export class World {
           console.warn('QFX row detail sheet failed to load', err);
           return null;
         }),
-        loadChowkRows(anisotropy, getSurveyDynamicSigns()).catch((err: unknown) => {
+        loadChowkRows(anisotropy, rowSigns).catch((err: unknown) => {
           console.warn('Chowk row sheet failed to load; those lots stay procedural', err);
           return null;
         }),
         loadAitabareBoards(anisotropy).catch((err: unknown) => {
           console.warn('Aitabare board sheet failed to load; those lots stay procedural', err);
+          return null;
+        }),
+        loadBazaarBoards(anisotropy).catch((err: unknown) => {
+          console.warn('Bishal Bazaar board sheet failed to load; those lots stay procedural', err);
           return null;
         }),
       ]);
@@ -429,6 +522,7 @@ export class World {
         rowDetail?.dispose();
         rowsTexture?.dispose();
         aitabareTexture?.dispose();
+        bazaarTexture?.dispose();
         atlas?.texture.dispose();
         atlas?.table.dispose();
         if ('error' in result) throw result.error;
@@ -453,6 +547,7 @@ export class World {
       this.streetRowTexture = streetRow;
       this.rowsTexture = rowsTexture;
       this.aitabareTexture = aitabareTexture;
+      this.bazaarTexture = bazaarTexture;
       const collider = this.collider;
       let ordinaryBuildings = data.buildings;
       // QFX Central Plaza and its street row carry their own painted signage.
@@ -493,6 +588,10 @@ export class World {
         this.entrances.push(...rows.entrances);
         for (const id of rows.replaced) surveyed.add(id);
         ordinaryBuildings = ordinaryBuildings.filter((b) => !rows.replaced.has(b.id));
+        const districtShops = buildDistrictFrontages(ordinaryBuildings, rowsTexture, rowSigns, collider);
+        if (districtShops.meshes.length) this.scene.add(...districtShops.meshes);
+        for (const id of districtShops.replaced) surveyed.add(id);
+        ordinaryBuildings = ordinaryBuildings.filter((b) => !districtShops.replaced.has(b.id));
       }
       if (aitabareTexture) {
         // Aitabare Path, the Dharan-line corner row and the Gorkha mobile-shop lane.
@@ -514,6 +613,26 @@ export class World {
           ordinaryBuildings = ordinaryBuildings.filter((b) => !police.replaced.has(b.id));
         }
       }
+      const labelTops: Record<string, number> = {};
+      if (bazaarTexture) {
+        // Bishal Bazaar, the CG building and National Galli (owner's captures, Dec 2026).
+        const bazaar = buildBishalBazaar(ordinaryBuildings, bazaarTexture, collider);
+        this.scene.add(bazaar.group);
+        for (const id of bazaar.replaced) surveyed.add(id);
+        ordinaryBuildings = ordinaryBuildings.filter((b) => !bazaar.replaced.has(b.id));
+        Object.assign(labelTops, bazaar.tops);
+        this.extraLamps.push(...bazaar.lamps);
+        // Shree Radha Krishna Shiva Mandir and the puja market in front (owner's captures).
+        const mandir = buildRadhaKrishnaMandir(ordinaryBuildings, bazaarTexture, collider);
+        if (mandir) {
+          this.scene.add(mandir.group);
+          for (const id of mandir.replaced) surveyed.add(id);
+          ordinaryBuildings = ordinaryBuildings.filter((b) => !mandir.replaced.has(b.id));
+          labelTops.radha_krishna_mandir = mandir.top;
+          this.extraLamps.push(...mandir.lamps);
+        }
+      }
+      for (const lm of data.landmarks) if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
       this.junction = buildJunction(collider);
@@ -521,7 +640,8 @@ export class World {
       // Baked ground AO + dust, potholes, puddles on the flat layers.
       const groundAO = buildGroundAO(data.buildings);
       const roads = buildRoadsMesh(data.roads);
-      const areas = buildAreas(data.areas);
+      const areas = buildAreas(data.areas, this.windTime);
+      const ponds = data.areas.filter((a) => a.kind === 'water').flatMap((a) => a.polys);
       applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
       for (const a of areas) {
         if (a.name === 'junction' && a instanceof THREE.Mesh) {
@@ -545,7 +665,11 @@ export class World {
         buildRoofProps(ordinaryBuildings),
         countrysideTrees(data.roads),
         // Yard trees, kept off the photo-surveyed street fronts round the chowk.
-        townTrees([...data.buildings, ...lotFootprints], data.roads, (x, z) => Math.hypot(x, z) < SURVEY_RADIUS * 0.55),
+        townTrees([...data.buildings, ...lotFootprints], data.roads, (x, z) =>
+          Math.hypot(x, z) < SURVEY_RADIUS * 0.55 ||
+          ponds.some(([outer, ...holes]) => outer && pointInPolygon(outer, x, z) &&
+            !holes.some((hole) => pointInPolygon(hole, x, z))),
+        ),
       );
       this.disposeObject(this.placeholder);
       // Street clutter and life round the chowk (instanced; see streetLife.ts).
@@ -579,14 +703,25 @@ export class World {
         lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
       }
       this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
+      this.prepareNight();
       this.renderer.shadowMap.needsUpdate = true;
       if (this.gtao) this.gtao.enabled = this.mode === 'orbit';
       this.labels.set(data.landmarks, this.lang);
       this.walk.setCollider(collider);
       const params = new URLSearchParams(location.search);
       const place = params.get('place');
-      const pose = params.get('pose');
-      if (pose) {
+      // Photo-comparison poses are a development tool (script/compare_pose.py).
+      const pose = import.meta.env.DEV ? params.get('pose') : null;
+      // `?time=18:30`: open at that Itahari time of day instead of the live clock.
+      const time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(params.get('time') ?? '');
+      if (time) this.setTimeOfDay(Number(time[1]) * 60 + Number(time[2]));
+      const cam = parseCam(params.get('cam'));
+      if (cam) {
+        // A shared view (shareUrl): camera position and the point it looks at.
+        this.camera.position.copy(cam.position);
+        this.orbit.target.copy(cam.target);
+        this.orbit.update();
+      } else if (pose) {
         this.applyPose(pose);
         // Later poses without reloading the city (compare_pose.py renders many frames).
         (window as unknown as { itahariPose?: (s: string) => void }).itahariPose = (s) =>
@@ -604,6 +739,8 @@ export class World {
         this.camera.position.copy(this.plazaView.orbit);
         this.orbit.target.copy(this.plazaView.target);
         this.orbit.update();
+      } else if (place && this.landmarks.has(place)) {
+        this.flyTo(place);
       }
       this.callbacks.onStatus?.({
         state: 'ready',
@@ -637,6 +774,8 @@ export class World {
         this.fpsSeconds = 0;
       }
     }
+    this.windTime.value = elapsed;
+    this.swifts.update(elapsed, NIGHT.value);
     this.junction?.update(elapsed);
     if (this.posed) {
       // Hold the photo pose: no walking, no orbit damping.
@@ -651,6 +790,8 @@ export class World {
         this.mode === 'orbit' ||
         block.geometry.boundingBox!.distanceToPoint(this.camera.position) < WALK_BUILDING_DISTANCE;
     }
+    this.updateClock(frameSeconds);
+    this.mountains.update(this.camera);
     this.updateSun();
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
@@ -671,6 +812,8 @@ export class World {
       return;
     }
     document.documentElement.removeAttribute('data-pose');
+    // Street View references are daytime: late-afternoon sun unless `?time=` says otherwise.
+    if (!new URLSearchParams(location.search).has('time')) this.setTimeOfDay(15 * 60 + 45);
     this.setMode('walk');
     this.walk.disable();
     this.posed = true;
@@ -709,9 +852,89 @@ export class World {
     this.focus.z = Math.round(this.focus.z / SHADOW_FOCUS_STEP) * SHADOW_FOCUS_STEP;
     if (!spanChanged && this.focus.equals(this.sun.target.position)) return;
     this.sun.target.position.copy(this.focus);
-    this.sun.position.copy(this.focus).addScaledVector(SUN_DIR, SUN_DISTANCE);
+    this.sun.position.copy(this.focus).addScaledVector(this.keyDir, SUN_DISTANCE);
     this.sun.target.updateMatrixWorld();
     this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /**
+   * Street lights on the poles, and the shop interiors and lit signs that already carry a
+   * soft emissive: remembered so the night can turn them up.
+   */
+  private prepareNight() {
+    this.nightLights = new NightLights(this.scene, this.extraLamps);
+    this.scene.add(this.nightLights.group);
+    const seen = new Set<THREE.Material>();
+    this.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (seen.has(mat) || !(mat instanceof THREE.MeshStandardMaterial)) continue;
+        seen.add(mat);
+        if (mat.emissiveIntensity > 0 && mat.emissive.getHex() !== 0)
+          this.glowing.push({ mat, base: mat.emissiveIntensity });
+      }
+    });
+    this.clockSeconds = Infinity;
+  }
+
+  /** Move the sun and moon to the Itahari clock (live, held or time-lapse). */
+  private updateClock(seconds: number) {
+    if (this.timelapse && this.timeOverride !== null)
+      this.timeOverride = (this.timeOverride + seconds * TIMELAPSE_RATE) % 1440;
+    this.clockSeconds += seconds;
+    // Live, the sun moves a quarter of a degree a minute: once a second is plenty.
+    if (this.clockSeconds < (this.timelapse ? 0 : 1)) return;
+    this.clockSeconds = 0;
+    const now = new Date();
+    const when = this.timeOverride === null ? now : atItahariMinutes(now, this.timeOverride);
+    this.applyDaylight(daylightAt(when));
+    const label = itahariClock(when);
+    if (label !== this.clockLabel || this.timelapse) {
+      this.clockLabel = label;
+      this.callbacks.onClock?.({
+        label,
+        minutes: Math.floor(this.timeOverride ?? itahariMinutes(now)),
+        live: this.timeOverride === null,
+        night: this.daylight?.night ?? 0,
+      });
+    }
+  }
+
+  private applyDaylight(L: Daylight) {
+    this.daylight = L;
+    setSkyTime(this.sky, L);
+    (this.scene.background as THREE.Color).copy(L.horizon);
+    (this.scene.fog as THREE.Fog).color.copy(L.horizon);
+    this.hemi.color.copy(L.hemiSky);
+    this.hemi.groundColor.copy(L.hemiGround);
+    this.hemi.intensity = L.hemiIntensity;
+    this.sun.color.copy(L.keyColour);
+    this.sun.intensity = L.keyIntensity;
+    this.sun.castShadow = L.keyIntensity > 0.03;
+    this.renderer.toneMappingExposure = L.exposure;
+    this.scene.environmentIntensity = L.envIntensity;
+    NIGHT.value = L.night;
+    for (const g of this.glowing) g.mat.emissiveIntensity = g.base * (1 + 0.9 * L.night);
+    this.nightLights?.update(L.night);
+    this.mountains.update(this.camera, L);
+    if (this.keyDir.angleTo(L.keyDir) > SHADOW_TURN) {
+      this.keyDir.copy(L.keyDir);
+      this.sun.target.position.set(Infinity, 0, 0); // force updateSun to re-aim and re-render
+    }
+    if (this.envDir.angleTo(L.sunDir) > ENV_TURN || Math.abs(this.envNight - L.night) > 0.05) {
+      this.envDir.copy(L.sunDir);
+      this.envNight = L.night;
+      this.envGround.color.set('#8f8574').multiplyScalar(0.15 + 0.85 * (1 - L.night));
+      this.refreshEnvironment();
+    }
+  }
+
+  private refreshEnvironment() {
+    if (!this.pmrem) return;
+    const old = this.envMap;
+    this.envMap = this.pmrem.fromScene(this.skyScene, 0.02, 0.1, 100, { size: 128 }).texture;
+    this.scene.environment = this.envMap;
+    old?.dispose();
   }
 
   private stepFlight(dt: number) {
@@ -764,10 +987,15 @@ export class World {
     this.streetRowTexture?.dispose();
     this.rowsTexture?.dispose();
     this.aitabareTexture?.dispose();
+    this.bazaarTexture?.dispose();
     this.facadeAtlas?.texture.dispose();
     this.facadeAtlas?.table.dispose();
     this.groundAO?.dispose();
     this.envMap?.dispose();
+    this.pmrem?.dispose();
+    this.envGround.dispose();
+    this.mountains.dispose();
+    this.nightLights?.dispose();
     this.sun.shadow.dispose();
     this.gtao?.dispose();
     this.composer?.dispose();

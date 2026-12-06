@@ -15,6 +15,13 @@ export async function buildApp({ config, db }: AppDeps) {
   });
 
   await app.register(cors, { origin: config.CORS_ORIGIN });
+  // Baseline hardening for every API response.
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    reply.header('Cache-Control', 'no-store');
+  });
 
   await app.register(healthRoutes, { prefix: '/api', db });
   // Routes to come (plan §14): search, pins, claims, fixes, overrides, weather,
