@@ -39,7 +39,6 @@ export class LandmarkLabels {
       const el = document.createElement('button');
       el.type = 'button';
       el.className = `lm-label lm-${lm.kind}`;
-      if (lm.status === 'needs_check') el.classList.add('lm-needs-check');
       el.dataset.landmark = lm.id;
       el.addEventListener('click', (e) => {
         e.stopPropagation();
