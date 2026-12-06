@@ -9,13 +9,13 @@ interface Props extends WorldCallbacks {
   worldRef?: RefObject<World | null>;
 }
 
-export function WorldCanvas({ mode, lang, worldRef, onStatus, onPointerLock, onZone, onFps }: Props) {
+export function WorldCanvas({ mode, lang, worldRef, onStatus, onPointerLock, onZone, onFps, onClock }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
   const callbacks = useRef<WorldCallbacks>({});
   const view = useRef({ mode, lang });
   useLayoutEffect(() => {
-    callbacks.current = { onStatus, onPointerLock, onZone, onFps };
+    callbacks.current = { onStatus, onPointerLock, onZone, onFps, onClock };
     view.current = { mode, lang };
   });
 
@@ -27,6 +27,7 @@ export function WorldCanvas({ mode, lang, worldRef, onStatus, onPointerLock, onZ
         onPointerLock: (l) => callbacks.current.onPointerLock?.(l),
         onZone: (z) => callbacks.current.onZone?.(z),
         onFps: (fps) => callbacks.current.onFps?.(fps),
+        onClock: (c) => callbacks.current.onClock?.(c),
       });
       world.current = w;
       if (worldRef) worldRef.current = w;

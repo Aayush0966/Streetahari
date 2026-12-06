@@ -38,9 +38,6 @@ export function PlacesPanel({ landmarks, onPick }: Props) {
               >
                 <span className={`places-dot lm-${lm.kind}`} aria-hidden="true" />
                 {landmarkName(lm, lang)}
-                {lm.status === 'needs_check' && (
-                  <span className="places-flag">{t('places.needsCheck')}</span>
-                )}
               </button>
             </li>
           ))}

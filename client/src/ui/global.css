@@ -198,11 +198,6 @@ body,
   outline: none;
 }
 
-.lm-needs-check {
-  outline: 1.5px dashed var(--sign-red);
-  outline-offset: 1px;
-}
-
 .lm-junction {
   --lm-colour: var(--sign-red);
 }
@@ -256,15 +251,7 @@ body,
   background: color-mix(in srgb, var(--turmeric) 35%, transparent);
 }
 
-.places-flag {
-  margin-left: auto;
-  padding-left: 8px;
-  font-size: 0.75rem;
-  color: var(--sign-red);
-  white-space: nowrap;
-}
-
-/* Walk mode: which (approximate) interior the player is standing in. */
+/* Walk mode: which interior the player is standing in. */
 .hud-zone {
   top: 84px;
   left: 50%;
@@ -277,4 +264,95 @@ body,
   color: #fff;
   font-size: 0.9rem;
   text-align: center;
+}
+
+/* Itahari clock: live sun and moon, or any hour via the slider. */
+.hud-clock {
+  left: 16px;
+  right: auto;
+  bottom: 40px;
+  width: min(280px, calc(100% - 32px));
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+  color: var(--cream);
+  display: grid;
+  gap: 6px;
+}
+
+.clock-time {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-time strong {
+  font-size: 1.25rem;
+}
+
+.clock-where {
+  opacity: 0.8;
+}
+
+.clock-live {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sign-red);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.hud-clock input[type='range'] {
+  width: 100%;
+  accent-color: var(--turmeric);
+}
+
+.clock-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.clock-buttons button {
+  flex: 1;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.clock-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.clock-buttons button:focus-visible,
+.hud-clock input:focus-visible {
+  outline: 3px solid var(--turmeric);
+  outline-offset: 2px;
+}
+
+.hud-toast {
+  bottom: 96px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 85%, transparent);
+  color: var(--cream);
+}
+
+@media (max-width: 720px) {
+  .hud-top {
+    flex-direction: column;
+  }
+
+  .hud-actions {
+    flex-wrap: wrap;
+  }
 }
