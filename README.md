@@ -5,7 +5,12 @@ built in a local Terai style, with traffic, people, weather, festivals and AI re
 
 The full plan lives in [`docs/ITAHARI-3D-CITY.md`](docs/ITAHARI-3D-CITY.md).
 
-> **Status:** project setup only. The client shows a placeholder scene; no city data is built yet.
+> **Status:** release candidate. The chowk area is built from real footprints and heights, with
+> hand-modelled landmarks, a live sun and moon over Itahari, and the Himalaya on the skyline.
+
+URL options: `?time=HH:MM` holds the sky at an Itahari time, `?place=<landmark id>` opens at a
+landmark, `?cam=` reopens a shared view (the Share button writes it). `?pose=` is dev-only.
+Release builds (`npm run build -w client`) carry a strict Content Security Policy and no source maps.
 
 ## Layout
 
