@@ -48,6 +48,7 @@ CAMERA = (-457.205, 230.55, 117.365, 0.674, -0.442, 0.015, 918.133, 0.008)
 REACH_M = 900  # further out a house is only a few pixels
 CELL_PX = 90
 NUDGE_PX = 7
+UNCLEAR = {"pathibhara_mandir"}  # behind a taller neighbour: its colour would be a guess
 MIN_ROOF_PX = 14
 MIN_WALL_PX = 26
 MARKS = [(840, 455, 1015, 575), (1170, 440, 1280, 480), (670, 200, 805, 275), (0, 640, 400, 690)]
@@ -277,6 +278,8 @@ def read_colours(
     parts = {}
     for code, a, b in zip(codes, starts, [*starts[1:], len(ys)], strict=True):
         n = (int(code) - 1) // 2
+        if seen[n].get("lm") in UNCLEAR:
+            continue
         dx, dy = shift[n]
         x, y = np.clip(xs[a:b] + dx, 0, SIZE[0] - 1), np.clip(ys[a:b] + dy, 0, SIZE[1] - 1)
         ring = ring_points(seen[n]["polys"][0][0]).mean(0)

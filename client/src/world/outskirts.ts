@@ -79,9 +79,10 @@ export function buildLand(): THREE.Mesh {
         float bare = smoothstep(-0.03, 0.02, max(land.r, land.b * 1.05) - land.g);
         float tint = max(land.r, land.b) - land.g;
         vec3 plain = lum * mix(vec3(0.86, 1.0, 0.62), vec3(1.14, 1.0, 0.76), lHash(floor(plot.xy)));
-        // Between houses there is swept earth, cement and dust, hardly ever a green field.
+        // Between houses there is swept earth, cement and dust, with gardens and trees.
         float house = smoothstep(0.2, 0.7, built);
-        vec3 lot = mix(lum * vec3(1.1, 1.0, 0.84), land * vec3(1.02, 0.97, 0.9), 0.3 + 0.35 * smoothstep(0.03, 0.12, abs(tint)));
+        vec3 yard = mix(vec3(1.07, 1.0, 0.8), vec3(0.84, 1.0, 0.62), smoothstep(0.45, 0.75, lHash(floor(plot.xy) + 3.0)) * 0.8);
+        vec3 lot = mix(lum * yard, land * vec3(1.02, 0.97, 0.9), 0.12 + 0.5 * smoothstep(0.05, 0.14, abs(tint)));
         land = mix(mix(land, plain, bare), lot * 0.86, house);
         land *= mix(vec3(0.92, 0.92, 0.8), vec3(1.0), house) * mix(1.0, 0.9 + 0.2 * lHash(floor(plot.xy) + 7.0), crisp);
         float edge = (1.0 - smoothstep(0.3, 0.3 + max(0.9, px), plot.z)) * (1.0 - smoothstep(1.0, 5.0, px));
@@ -94,7 +95,7 @@ export function buildLand(): THREE.Mesh {
         diffuseColor.rgb = land * (1.0 - 0.28 * uWet);`,
       );
   };
-  mat.customProgramCacheKey = () => 'land-v7';
+  mat.customProgramCacheKey = () => 'land-v8';
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2, 96, 96).rotateX(-Math.PI / 2),
     mat,

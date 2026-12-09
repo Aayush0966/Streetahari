@@ -47,7 +47,7 @@ Everything around it is data, not decoration:
   rebar, washing, water tanks and dishes. The rest of each house is typical of the town,
   not surveyed.
 - **True colours** — over 500 buildings in the centre have the wall and roof colours they
-  had in August 2023, read from an openly licensed drone photo. Big blue and red roofs
+  had in August 2023, read by a script from an openly licensed drone photo; a few will be a neighbour's. Big blue and red roofs
   elsewhere come from satellite pictures. Other houses follow the mix the photo shows, and
   anyone who knows a building can correct it.
 - **Named landmarks** — the places people know, hand-curated with English and
