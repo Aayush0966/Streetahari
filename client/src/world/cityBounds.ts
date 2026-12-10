@@ -11,7 +11,7 @@ import type { AreaRecord, BuildingRecord, Phase0Data, RoadRecord } from './phase
  * small houses in the fringe, minor roads ending in the dust, the two highways running
  * on through the paddies between groves of trees.
  */
-export const CITY_LIMITS = { north: -234, south: 338, east: 382, west: -252 } as const;
+const CITY_LIMITS = { north: -234, south: 338, east: 382, west: -252 } as const;
 const SHAPE = 3.2; // superellipse exponent: rounded corners, straight-ish sides
 /** Fringe width, as a fraction of the city radius, where small houses still stand. */
 const FRINGE = 0.28;

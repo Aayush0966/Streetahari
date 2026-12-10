@@ -21,7 +21,7 @@ export const WALL_PAINTS = [
   ['#E07A6A', 2], // salmon
 ] as const;
 
-export const ROOF_CONCRETE = ['#9E9A92', '#A7A399', '#8F8B84', '#B1ADA4'] as const;
+const ROOF_CONCRETE = ['#9E9A92', '#A7A399', '#8F8B84', '#B1ADA4'] as const;
 
 export interface BuildingPaint {
   wall: string;

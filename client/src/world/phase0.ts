@@ -1,7 +1,7 @@
 /** Phase 0 city data: one JSON file written by pipeline/export_phase0.py. */
 
 export type Ring = number[]; // flat [x0, z0, x1, z1, ...], no closing point
-export type PolygonRings = Ring[]; // [outer, ...holes]
+type PolygonRings = Ring[]; // [outer, ...holes]
 
 export interface BuildingRecord {
   id: string;
@@ -62,7 +62,7 @@ export interface Phase0Data {
   landmarks: LandmarkRecord[];
 }
 
-export const PHASE0_URL = '/tiles/phase0.json';
+const PHASE0_URL = '/tiles/phase0.json';
 
 export class MissingCityDataError extends Error {}
 

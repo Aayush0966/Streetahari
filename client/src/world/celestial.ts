@@ -7,8 +7,8 @@ import * as THREE from 'three';
  * Itahari whatever time zone the viewer's computer is set to.
  */
 
-export const ITAHARI = { lat: 26.663, lon: 87.2745 } as const;
-export const ITAHARI_TZ = 'Asia/Kathmandu';
+const ITAHARI = { lat: 26.663, lon: 87.2745 } as const;
+const ITAHARI_TZ = 'Asia/Kathmandu';
 
 const RAD = Math.PI / 180;
 const DAY_MS = 86_400_000;

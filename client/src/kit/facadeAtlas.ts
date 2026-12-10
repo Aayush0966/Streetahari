@@ -18,11 +18,11 @@ import type { BuildingRecord, Ring } from '../world/phase0';
  * left end as seen from the street.
  */
 
-export const FACADES_URL = '/textures/facades.json';
+const FACADES_URL = '/textures/facades.json';
 export const TEXTURED_CODE = 10; // aFacade.z = TEXTURED_CODE + table index
 const FRONT_DOT = 0.7;
 
-export interface FacadeSection {
+interface FacadeSection {
   uv: [number, number, number, number];
   h: number | null;
   anchor: 'bottom' | 'top';

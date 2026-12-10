@@ -11,7 +11,7 @@ import type { AreaRecord, Ring } from './phase0';
  */
 
 const WATER = '#5F8A86'; // grey-green pond water, as in photo 13
-export const ASPHALT = '#77746D'; // dusty light-grey asphalt, as in the chowk photos
+const ASPHALT = '#77746D'; // dusty light-grey asphalt, as in the chowk photos
 const GRASS = '#6F9A43';
 const KERB = '#D9D4C7';
 const KERB_HEIGHT = 0.3;
@@ -56,7 +56,7 @@ function mergeOrFirst(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
 }
 
 /** Points inside the polygon, deterministic for a given seed. */
-export function scatterInside(rings: Ring[], count: number, seed: number, margin = 0.8) {
+function scatterInside(rings: Ring[], count: number, seed: number, margin = 0.8) {
   const shape = footprintShape(rings);
   const outer = shape.getPoints();
   const box = new THREE.Box2().setFromPoints(outer);

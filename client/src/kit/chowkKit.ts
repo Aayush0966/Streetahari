@@ -1164,11 +1164,6 @@ export interface DynamicSignSpec {
   vertical?: boolean;
 }
 
-export interface ChowkAtlas {
-  texture: THREE.Texture;
-  signs: Map<string, Skin>;
-}
-
 const SIGN_SLOT_START_Y = 512;
 const SIGN_SLOT_END_Y = 896;
 const SIGN_SLOT_H = 10;
@@ -1206,7 +1201,7 @@ export function allocateSignSkins(specs: readonly DynamicSignSpec[]): Map<string
   return out;
 }
 
-export function drawDynamicSign(
+function drawDynamicSign(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,

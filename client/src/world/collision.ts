@@ -7,7 +7,7 @@
 
 export const PLAYER_RADIUS = 0.3;
 /** Highest kerb or stair riser the walker climbs without stopping. */
-export const STEP_UP = 0.45;
+const STEP_UP = 0.45;
 const BODY = 1.75;
 const CELL = 4;
 const SUBSTEP = 0.1;

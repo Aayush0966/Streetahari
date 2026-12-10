@@ -34,7 +34,7 @@ import {
 const BAZAAR = '29d38f52';
 const CG = 'f9b8c54e';
 /** National Galli centreline (OSM lane south off the highway, scene metres). */
-export const GALLI: readonly P[] = [v(-91, -9), v(-91, 0), v(-92, 6), v(-95, 50), v(-96, 57)];
+const GALLI: readonly P[] = [v(-91, -9), v(-91, 0), v(-92, 6), v(-95, 50), v(-96, 57)];
 
 const KURTA = ['#d23a6e', '#f2a7c3', '#7a1f3d', '#1f8a8a', '#e8c547', '#3d5fb0', '#e46a2e', '#efe4d2', '#9b59b6', '#c0392b', '#2e8b57', '#f5f0e6'];
 

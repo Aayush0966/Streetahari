@@ -26,13 +26,6 @@ import {
 const defaultSurvey = surveyJson as unknown as ChowkSurveyDoc;
 const defaultConfig = surveyConfigJson as unknown as SurveyConfigDoc;
 
-export const ROWS: RowSpec[] = defaultConfig.rows.map((r) => ({
-  name: r.name,
-  curb: r.curb,
-  maxWidth: r.maxWidth,
-  finish: r.finish,
-}));
-
 export function getSurveyDynamicSigns(
   survey: ChowkSurveyDoc = defaultSurvey,
   config: SurveyConfigDoc = defaultConfig,
