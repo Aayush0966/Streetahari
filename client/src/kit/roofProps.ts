@@ -61,7 +61,7 @@ interface Batch {
  * to the chowk (deterministic). The reference captures show one such frame near the
  * chowk; its exact footprint isn't pinned yet.
  */
-export function pickUnfinished(buildings: BuildingRecord[]): BuildingRecord | undefined {
+function pickUnfinished(buildings: BuildingRecord[]): BuildingRecord | undefined {
   let best: BuildingRecord | undefined;
   let bestD = Infinity;
   for (const b of buildings) {

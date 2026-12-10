@@ -34,7 +34,7 @@ interface Sample {
 }
 
 /** Highway axis samples; parallel carriageways mapped as two ways are merged to one axis. */
-export function highwaySamples(roads: RoadRecord[], cx: number, cz: number): Sample[] {
+function highwaySamples(roads: RoadRecord[], cx: number, cz: number): Sample[] {
   const raw: Sample[] = [];
   roads.forEach((road, way) => {
     if (!HIGHWAYS.has(road.cls)) return;
@@ -578,95 +578,6 @@ export function buildStreetLife(
     group.add(lines);
   }
   return { group, zebras };
-}
-
-/**
- * Shop signboards on the highway-facing fronts of shop buildings near the chowk, with
- * the names seen in the reference captures. Which building carries which sign is
- * approximate: the captures don't pin every shop to a footprint yet.
- */
-export function buildShopSigns(
-  buildings: BuildingRecord[],
-  roads: RoadRecord[],
-  center: { x: number; z: number },
-  radius = 170,
-): THREE.InstancedMesh | null {
-  const tex = K.signAtlasTexture();
-  if (!tex) return null;
-  const samples = highwaySamples(roads, center.x, center.z);
-  const grid = new SampleGrid(samples, 40);
-  const items: { m: THREE.Matrix4; cell: number }[] = [];
-  let cell = 0;
-  for (const b of buildings) {
-    if (b.a !== 'shop' || b.lm) continue;
-    const r = b.polys[0]?.[0];
-    if (!r) continue;
-    // Find the edge whose outward side faces the nearest highway axis.
-    let best: { mx: number; mz: number; nx: number; nz: number; len: number; d: number } | null =
-      null;
-    const n = r.length / 2;
-    let cx = 0;
-    let cz = 0;
-    for (let i = 0; i < n; i++) {
-      cx += r[i * 2]! / n;
-      cz += r[i * 2 + 1]! / n;
-    }
-    if (Math.hypot(cx - center.x, cz - center.z) > radius) continue;
-    for (let i = 0; i < n; i++) {
-      const ax = r[i * 2]!;
-      const az = r[i * 2 + 1]!;
-      const bx = r[((i + 1) % n) * 2]!;
-      const bz = r[((i + 1) % n) * 2 + 1]!;
-      const len = Math.hypot(bx - ax, bz - az);
-      if (len < 3) continue;
-      let nx = (bz - az) / len;
-      let nz = -(bx - ax) / len;
-      const mx = (ax + bx) / 2;
-      const mz = (az + bz) / 2;
-      if ((mx - cx) * nx + (mz - cz) * nz < 0) {
-        nx = -nx;
-        nz = -nz;
-      }
-      for (const s of grid.near(mx, mz)) {
-        const d = Math.hypot(s.x - mx, s.z - mz);
-        const facing = ((s.x - mx) * nx + (s.z - mz) * nz) / d;
-        if (facing > 0.8 && d < 40 && (!best || d < best.d)) best = { mx, mz, nx, nz, len, d };
-      }
-    }
-    if (!best) continue;
-    const w = Math.min(best.len - 0.6, 7);
-    const yaw = Math.atan2(best.nx, best.nz); // plane faces +z by default
-    const m = new THREE.Matrix4().compose(
-      new THREE.Vector3(best.mx + best.nx * 0.12, 3.35, best.mz + best.nz * 0.12),
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw),
-      new THREE.Vector3(w, 0.9, 1),
-    );
-    items.push({ m, cell: cell++ % K.SHOP_SIGNS.length });
-  }
-  if (!items.length) return null;
-  const geo = new THREE.PlaneGeometry(1, 1);
-  const cells = new Float32Array(items.length);
-  items.forEach((it, i) => (cells[i] = it.cell));
-  geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 1));
-  const mat = new THREE.MeshLambertMaterial({ map: tex });
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aCell;')
-      .replace(
-        '#include <uv_vertex>',
-        `#include <uv_vertex>
-        vMapUv = (vec2(mod(aCell, ${K.SIGN_COLS}.0), floor(aCell / ${K.SIGN_COLS}.0)) + vec2(uv.x, 1.0 - uv.y)) /
-          vec2(${K.SIGN_COLS}.0, ${K.SIGN_ROWS}.0);
-        vMapUv.y = 1.0 - vMapUv.y;`,
-      );
-  };
-  mat.customProgramCacheKey = () => 'shop-signs';
-  const inst = new THREE.InstancedMesh(geo, mat, items.length);
-  inst.name = 'shop-signs';
-  items.forEach((it, i) => inst.setMatrixAt(i, it.m));
-  inst.receiveShadow = true;
-  inst.computeBoundingSphere();
-  return inst;
 }
 
 // --- Facade clutter: flex banners, hanging signs and AC units ---------------------------

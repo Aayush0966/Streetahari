@@ -13,9 +13,9 @@
 
 export const APPROACHES = ['north', 'east', 'south', 'west'] as const;
 export type Approach = (typeof APPROACHES)[number];
-export type VehicleAspect = 'red' | 'amber' | 'green';
+type VehicleAspect = 'red' | 'amber' | 'green';
 /** walk = steady green figure; clear = flashing green (finish crossing, don't start); stop = red. */
-export type WalkAspect = 'walk' | 'clear' | 'stop';
+type WalkAspect = 'walk' | 'clear' | 'stop';
 
 export interface SignalTiming {
   green: number;
@@ -45,7 +45,7 @@ interface Interval {
   walk?: WalkAspect;
 }
 
-export function signalPlan(timing: SignalTiming = DEMO_TIMING): Interval[] {
+function signalPlan(timing: SignalTiming = DEMO_TIMING): Interval[] {
   const plan: Interval[] = [];
   for (const a of APPROACHES) {
     plan.push({ seconds: timing.green, phase: `${a} green`, green: a });

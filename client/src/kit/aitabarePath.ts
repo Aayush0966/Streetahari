@@ -46,7 +46,7 @@ import {
 const O = { x: -4, z: -175.4 };
 const U = { x: -0.99466, z: -0.10325 };
 const N = { x: -0.10325, z: 0.99466 };
-export const aitabareAt = (s: number, t: number): [number, number] => [
+const aitabareAt = (s: number, t: number): [number, number] => [
   O.x + s * U.x + t * N.x,
   O.z + s * U.z + t * N.z,
 ];
@@ -1112,7 +1112,7 @@ function sideRoadPavers(): THREE.Mesh | null {
  * Mapped footprints that reach into the side road are cut back to its edge (the
  * larger part is kept); a sliver left on the road is dropped.
  */
-export function clearSideRoad(buildings: readonly BuildingRecord[]): Map<string, BuildingRecord | null> {
+function clearSideRoad(buildings: readonly BuildingRecord[]): Map<string, BuildingRecord | null> {
   const out = new Map<string, BuildingRecord | null>();
   const u = v(U.x, U.z),
     base = v(O.x, O.z).dot(u);

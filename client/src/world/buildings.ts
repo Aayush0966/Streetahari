@@ -36,7 +36,7 @@ const PYRAMID_OVERHANG = 1.15; // eaves stick out 15% past the walls
  * Hipped roof rising to a point over the footprint's outer ring (for pavilions and
  * shrines). The ring is counter-clockwise in (east, north), so faces point out and up.
  */
-export function pyramidRoof(
+function pyramidRoof(
   outer: Ring,
   eaves: number,
   colour: THREE.Color,

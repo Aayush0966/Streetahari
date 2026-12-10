@@ -14,7 +14,7 @@ import type { BuildingRecord } from './phase0';
  * Detail fades out by distance (fwidth) so nothing shimmers.
  */
 
-export const AO_HALF = 520; // metres covered around the chowk (same as the town ground)
+const AO_HALF = 520; // metres covered around the chowk (same as the town ground)
 const AO_SIZE = 1024;
 
 export function buildGroundAO(buildings: BuildingRecord[]): THREE.Texture | null {

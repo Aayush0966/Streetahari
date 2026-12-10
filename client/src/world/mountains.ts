@@ -21,7 +21,7 @@ interface Peak {
 }
 
 /** Named summits (bearings from 26.663 N, 87.2745 E). */
-export const PEAKS: readonly Peak[] = [
+const PEAKS: readonly Peak[] = [
   { name: 'Cho Oyu', bearing: 339, height: 610, width: 1.6 },
   { name: 'Gyachung Kang', bearing: 343, height: 560, width: 1.0 },
   { name: 'Nuptse', bearing: 345.6, height: 600, width: 0.7 },

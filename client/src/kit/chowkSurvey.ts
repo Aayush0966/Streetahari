@@ -18,7 +18,7 @@ import {
   type Win,
 } from './chowkKit';
 
-export interface SurveyFacade {
+interface SurveyFacade {
   id: string;
   approach: 'north' | 'east' | 'south' | 'west';
   side: 'left' | 'right';
@@ -72,7 +72,7 @@ export interface SurveyRoadFeature {
   appearance: Record<string, unknown>;
 }
 
-export interface SurveyRoadApproach {
+interface SurveyRoadApproach {
   name: string;
   crossing_status: string;
   signal_status: string;
@@ -85,7 +85,7 @@ export interface ChowkSurveyDoc {
   roads: Record<'north' | 'east' | 'south' | 'west', SurveyRoadApproach>;
 }
 
-export interface SplitFaceOverride {
+interface SplitFaceOverride {
   dir: readonly [number, number];
   hint?: readonly [number, number];
   row?: string;
@@ -93,7 +93,7 @@ export interface SplitFaceOverride {
   mode?: 'observed' | 'observed_secondary' | 'plain';
 }
 
-export interface SplitRule {
+interface SplitRule {
   facadeId: string;
   clip: readonly (readonly [number, number, number])[];
   faces?: SplitFaceOverride[];
@@ -101,14 +101,14 @@ export interface SplitRule {
   row?: string;
 }
 
-export interface CornerExtraDir {
+interface CornerExtraDir {
   dir: readonly [number, number];
   hint?: readonly [number, number];
   row: string;
   mode: 'observed' | 'observed_secondary' | 'plain';
 }
 
-export interface CornerRule {
+interface CornerRule {
   row: string;
   primaryDir: readonly [number, number];
   primaryHint?: readonly [number, number];
@@ -171,7 +171,7 @@ const PALETTE_HEX: Record<string, string> = {
 
 const COLOR_NAMES = Object.keys(PALETTE_HEX).sort((a, b) => b.length - a.length);
 
-export function resolveColor(name: string | undefined, fallback = '#cfc8b8'): string {
+function resolveColor(name: string | undefined, fallback = '#cfc8b8'): string {
   if (!name) return fallback;
   const key = name.trim().toLowerCase();
   if (/^#[0-9a-f]{3,8}$/i.test(key)) return key;
@@ -235,7 +235,7 @@ function findFeatureColor(features: readonly string[], keyword: string): string 
 }
 
 /** Outward street normal for a lot on (approach, side), facing away from Chowk. */
-export function streetDirection(
+function streetDirection(
   approach: SurveyFacade['approach'],
   side: SurveyFacade['side'],
 ): readonly [number, number] {
@@ -464,7 +464,7 @@ function isProtectedBuildingId(bid: string, config: SurveyConfigDoc, lm?: string
   return Boolean(prot[bid] || prot[bid.slice(0, 8)]);
 }
 
-export function isFacadeActive(facade: SurveyFacade, config: SurveyConfigDoc): boolean {
+function isFacadeActive(facade: SurveyFacade, config: SurveyConfigDoc): boolean {
   if (facade.status !== 'observed') return false;
   if (facade.model_hint === 'curated_keep' || facade.model_hint === 'review_only') return false;
   if (isProtectedBuildingId(facade.match.building_id, config)) return false;

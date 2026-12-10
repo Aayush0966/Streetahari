@@ -388,54 +388,6 @@ export function kerbTexture(): THREE.Texture | null {
   return toTexture(c);
 }
 
-/** Shop signboards with the names seen around the chowk (plain lettering). */
-export const SHOP_SIGNS: { text: string; sub?: string; bg: string; fg: string }[] = [
-  { text: 'Akash Collection', sub: 'आकाश कलेक्सन', bg: '#E2B43C', fg: '#7A1E1E' },
-  { text: 'PLANET FITNESS & SPA', bg: '#2E2B26', fg: '#E8C860' },
-  { text: 'OASIS FITNESS', bg: '#2D2A27', fg: '#F2D04B' },
-  { text: 'Kohinoor Collection', bg: '#1E1F22', fg: '#E8E6DF' },
-  { text: 'PARI', sub: 'FASHION BOUTIQUE', bg: '#3A2D2A', fg: '#EEE6DA' },
-  { text: 'WorldLink', bg: '#F3F3F1', fg: '#2B5EA8' },
-  { text: 'CG', sub: 'DIGITAL', bg: '#1F3F7A', fg: '#FFFFFF' },
-  { text: 'SAMSUNG', bg: '#1B2B6B', fg: '#FFFFFF' },
-  { text: 'TATTOO', bg: '#F1EFEA', fg: '#1B1B1B' },
-  { text: 'money change', bg: '#1E2A44', fg: '#F2F2F2' },
-  { text: 'किड्स हाउस', bg: '#D83A2F', fg: '#FFFFFF' },
-  { text: 'कोरियन इन्स्टिच्युट', bg: '#F3F1EA', fg: '#B3262A' },
-  { text: 'गौतम स्टोर्स', bg: '#C9322B', fg: '#FFFFFF' },
-  { text: 'NMB BANK', sub: 'एनएमबि बैंक', bg: '#F2F3F4', fg: '#1E4C8A' },
-  { text: 'Xiaomi', bg: '#E8651F', fg: '#FFFFFF' },
-  { text: 'LG', bg: '#F2F2F2', fg: '#B3123B' },
-];
-export const SIGN_COLS = 4;
-export const SIGN_ROWS = 4;
-
-export function signAtlasTexture(): THREE.Texture | null {
-  if (typeof document === 'undefined') return null;
-  const cw = 512;
-  const ch = 96;
-  const [c, g] = canvas(cw * SIGN_COLS, ch * SIGN_ROWS);
-  SHOP_SIGNS.forEach((s, i) => {
-    const x = (i % SIGN_COLS) * cw;
-    const y = Math.floor(i / SIGN_COLS) * ch;
-    g.fillStyle = s.bg;
-    g.fillRect(x, y, cw, ch);
-    g.fillStyle = s.fg;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = `bold ${s.sub ? 44 : 56}px "Liberation Sans", "FreeSans", Arial, sans-serif`;
-    g.fillText(s.text, x + cw / 2, y + (s.sub ? 38 : 50), cw - 24);
-    if (s.sub) {
-      g.font = `24px "FreeSans", "Liberation Sans", Arial, sans-serif`;
-      g.fillText(s.sub, x + cw / 2, y + 76, cw - 24);
-    }
-    // weathering: faded edges and a few drips
-    g.fillStyle = 'rgba(40,30,20,0.18)';
-    g.fillRect(x, y + ch - 8, cw, 8);
-  });
-  return toTexture(c);
-}
-
 /** Drain cover strip along the road edge (concrete slabs over the open drain). */
 export function drainGeometry(): THREE.BufferGeometry {
   return merge([
@@ -445,7 +397,7 @@ export function drainGeometry(): THREE.BufferGeometry {
 }
 
 /** All median hoardings in one texture (cells stacked vertically) for one instanced mesh. */
-export const HOARDING_CELLS: HoardingKind[] = [
+const HOARDING_CELLS: HoardingKind[] = [
   'kajaria_blue',
   'kajaria_white',
   'energy',

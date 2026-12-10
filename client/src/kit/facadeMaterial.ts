@@ -25,7 +25,6 @@ import type { FacadeAtlas } from './facadeAtlas';
  */
 
 export const ARCHETYPE_CODE = { house: 0, shop: 1, modern: 2, shed: 3, plain: 4 } as const;
-export type Archetype = keyof typeof ARCHETYPE_CODE;
 
 const VERTEX_DECLS = /* glsl */ `
 attribute vec4 aFacade;
