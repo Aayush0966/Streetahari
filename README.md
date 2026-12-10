@@ -27,7 +27,7 @@ Release builds (`npm run build -w client`) carry a strict Content Security Polic
 
 - Node 22.12+ (see `.nvmrc`)
 - [uv](https://docs.astral.sh/uv/) for the Python pipeline (Python 3.13)
-- Docker, for local Postgres + PostGIS and Redis
+- Docker, for local Postgres + PostGIS
 
 ## Getting started
 
@@ -157,7 +157,7 @@ View and other copyrighted captures are reference only: never put their pixels i
 | `npm run build`                       | Production build of both workspaces    |
 | `npm run typecheck` / `lint` / `test` | Checks (also run in CI)                |
 | `npm run format`                      | Prettier                               |
-| `npm run db:up` / `db:down`           | Start / stop Postgres + Redis (Docker) |
+| `npm run db:up` / `db:down`           | Start / stop Postgres (Docker) |
 | `npm run db:migrate`                  | Apply pending SQL migrations           |
 
 ## Coordinates
