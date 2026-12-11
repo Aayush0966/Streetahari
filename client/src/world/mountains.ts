@@ -166,8 +166,11 @@ function himalaya(): Layer {
         const distance = Math.abs(delta) / (peak.width * flank * 3.1);
         massif = Math.max(massif, peak.height * Math.max(0, 1 - distance) ** 1.35);
       }
-      const wall = 355 + 95 * wave(axis, 0.09, 3) + 61 * wave(axis, 0.31, 8)
-        + 125 * Math.max(near(347, 20), near(37, 15));
+      const wall =
+        355 +
+        95 * wave(axis, 0.09, 3) +
+        61 * wave(axis, 0.31, 8) +
+        125 * Math.max(near(347, 20), near(37, 15));
       const spur = ridged(axis * 0.61 + 11, t * 8.2, 4);
       const crags = ridged(axis * 2.4, t * 24.3, 3);
       const profile = wall + 0.74 * massif + 165 * (spur - 0.42) + 65 * (crags - 0.4);
@@ -180,8 +183,12 @@ function himalaya(): Layer {
       const line = 393 + 118 * noise(b * 0.84, y * 0.013) + 47 * wave(b, 2.4, 13);
       const snow = THREE.MathUtils.smoothstep(y, line - 25, line + 25);
       // Wind-scoured rock ribs on the steepest faces, snow everywhere else above the line.
-      const rib = (1 - THREE.MathUtils.smoothstep(up, 0.34, 0.78)) * (0.4 + 0.6 * noise(b * 6, y * 0.05));
-      out.copy(SNOW_SHADE).lerp(SNOW, THREE.MathUtils.smoothstep(up, 0.6, 0.85)).lerp(ROCK, rib * 0.9);
+      const rib =
+        (1 - THREE.MathUtils.smoothstep(up, 0.34, 0.78)) * (0.4 + 0.6 * noise(b * 6, y * 0.05));
+      out
+        .copy(SNOW_SHADE)
+        .lerp(SNOW, THREE.MathUtils.smoothstep(up, 0.6, 0.85))
+        .lerp(ROCK, rib * 0.9);
       return out.lerp(SLOPE, 1 - snow);
     },
   };
@@ -317,7 +324,8 @@ export class Mountains {
     u.uMist.value.copy(light.horizon);
     // Strongest from just before sunset until the sun is ~5° down (and the same at dawn).
     const alt = light.sun.altitude;
-    const glow = THREE.MathUtils.smoothstep(alt, -6, -1) * (1 - THREE.MathUtils.smoothstep(alt, 2, 9));
+    const glow =
+      THREE.MathUtils.smoothstep(alt, -6, -1) * (1 - THREE.MathUtils.smoothstep(alt, 2, 9));
     u.uGlow.value.set('#FF8A7A').multiplyScalar(1.6 * glow);
     u.uNight.value = light.night;
   }
@@ -326,6 +334,8 @@ export class Mountains {
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });
-    ((this.group.children[0] as THREE.Mesh | undefined)?.material as THREE.Material | undefined)?.dispose();
+    (
+      (this.group.children[0] as THREE.Mesh | undefined)?.material as THREE.Material | undefined
+    )?.dispose();
   }
 }

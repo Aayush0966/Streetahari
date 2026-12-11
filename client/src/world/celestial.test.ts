@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { atItahariMinutes, itahariClock, itahariMinutes, moonPosition, sunPosition } from './celestial';
+import {
+  atItahariMinutes,
+  itahariClock,
+  itahariMinutes,
+  moonPosition,
+  sunPosition,
+} from './celestial';
 import { daylightAt } from './daylight';
 
 describe('sun and moon over Itahari', () => {

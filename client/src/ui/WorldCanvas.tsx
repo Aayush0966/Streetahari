@@ -9,7 +9,16 @@ interface Props extends WorldCallbacks {
   worldRef?: RefObject<World | null>;
 }
 
-export function WorldCanvas({ mode, lang, worldRef, onStatus, onPointerLock, onZone, onFps, onClock }: Props) {
+export function WorldCanvas({
+  mode,
+  lang,
+  worldRef,
+  onStatus,
+  onPointerLock,
+  onZone,
+  onFps,
+  onClock,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
   const callbacks = useRef<WorldCallbacks>({});

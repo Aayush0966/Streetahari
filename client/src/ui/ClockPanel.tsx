@@ -11,7 +11,13 @@ const nepaliDigits = (s: string) => s.replace(/\d/g, (d) => '०१२३४५�
  * where they do over Itahari right now), or held at any hour with the slider, or run
  * forward as a time-lapse.
  */
-export function ClockPanel({ clock, worldRef }: { clock: Clock; worldRef: RefObject<World | null> }) {
+export function ClockPanel({
+  clock,
+  worldRef,
+}: {
+  clock: Clock;
+  worldRef: RefObject<World | null>;
+}) {
   const { t, lang } = useI18n();
   const [playing, setPlaying] = useState(false);
   const label = lang === 'ne' ? nepaliDigits(clock.label) : clock.label;

@@ -62,7 +62,9 @@ export function daylightAt(date: Date): Daylight {
   if (alt > -1.5 || moon.altitude < 2) {
     keyDir = sunDir.clone();
     // Deep orange at the horizon to warm white overhead.
-    keyColour = C('#FF7A3A').lerp(C('#FFC88E'), smooth(0, 14, alt)).lerp(C('#FFF1DE'), smooth(14, 45, alt));
+    keyColour = C('#FF7A3A')
+      .lerp(C('#FFC88E'), smooth(0, 14, alt))
+      .lerp(C('#FFF1DE'), smooth(14, 45, alt));
     keyIntensity = 3.5 * smooth(-1.5, 8, alt);
   } else {
     keyDir = moonDir.clone();

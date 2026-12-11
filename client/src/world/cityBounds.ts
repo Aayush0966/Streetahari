@@ -23,7 +23,10 @@ export function cityDistance(x: number, z: number) {
   const d = (Math.abs(u) ** SHAPE + Math.abs(w) ** SHAPE) ** (1 / SHAPE);
   // Low-frequency wobble so the edge reads as a grown town, not a stencil.
   const a = Math.atan2(z, x);
-  return d * (1 + 0.045 * Math.sin(3 * a + 0.7) + 0.03 * Math.sin(7 * a + 2.1) + 0.015 * Math.sin(13 * a));
+  return (
+    d *
+    (1 + 0.045 * Math.sin(3 * a + 0.7) + 0.03 * Math.sin(7 * a + 2.1) + 0.015 * Math.sin(13 * a))
+  );
 }
 
 function hash(id: string) {
@@ -66,7 +69,7 @@ export function clipPolyline(pts: readonly number[], limit: number): number[][] 
       const m = (a + b) / 2;
       const x = pts[i]! + (pts[j]! - pts[i]!) * m,
         z = pts[i + 1]! + (pts[j + 1]! - pts[i + 1]!) * m;
-      if ((cityDistance(x, z) <= limit) === ai) a = m;
+      if (cityDistance(x, z) <= limit === ai) a = m;
       else b = m;
     }
     const m = (a + b) / 2;
@@ -91,7 +94,10 @@ const HIGHWAYS = new Set(['trunk', 'primary']);
 
 function clipRoads(roads: readonly RoadRecord[], minorLimit: number, highwayLimit: number) {
   return roads.flatMap((r) =>
-    clipPolyline(r.pts, HIGHWAYS.has(r.cls) ? highwayLimit : minorLimit).map((pts) => ({ ...r, pts })),
+    clipPolyline(r.pts, HIGHWAYS.has(r.cls) ? highwayLimit : minorLimit).map((pts) => ({
+      ...r,
+      pts,
+    })),
   );
 }
 
@@ -143,7 +149,16 @@ export function fieldTexture(): THREE.Texture | null {
   const rand = mulberry32(2611);
   g.fillStyle = '#7E8F4E';
   g.fillRect(0, 0, size, size);
-  const tones = ['#7f9a4c', '#8fa356', '#6f8a43', '#a4a35a', '#93884f', '#7b9150', '#b8b062', '#6a8040'];
+  const tones = [
+    '#7f9a4c',
+    '#8fa356',
+    '#6f8a43',
+    '#a4a35a',
+    '#93884f',
+    '#7b9150',
+    '#b8b062',
+    '#6a8040',
+  ];
   // Long narrow plots in blocks, each block turned a little, as on the Terai.
   for (let by = -64; by < size + 64; by += 96)
     for (let bx = -64; bx < size + 64; bx += 128) {
@@ -200,7 +215,8 @@ export function countrysideTrees(roads: readonly RoadRecord[]): THREE.Group {
       cz = Math.floor(z / 40);
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++)
-        for (const [px, pz, r] of cell.get(`${cx + i},${cz + j}`) ?? []) if (Math.hypot(px - x, pz - z) < r) return true;
+        for (const [px, pz, r] of cell.get(`${cx + i},${cz + j}`) ?? [])
+          if (Math.hypot(px - x, pz - z) < r) return true;
     return false;
   };
   const spots: { x: number; z: number; s: number; tint: THREE.Color }[] = [];
@@ -217,7 +233,12 @@ export function countrysideTrees(roads: readonly RoadRecord[]): THREE.Group {
       const x = gx + (rand() - 0.5) * 34,
         z = gz + (rand() - 0.5) * 34;
       if (cityDistance(x, z) < 1.06 || onRoad(x, z)) continue;
-      spots.push({ x, z, s: 1.4 + rand() * 1.8, tint: new THREE.Color(greens[Math.floor(rand() * greens.length)]!) });
+      spots.push({
+        x,
+        z,
+        s: 1.4 + rand() * 1.8,
+        tint: new THREE.Color(greens[Math.floor(rand() * greens.length)]!),
+      });
     }
   }
   const trunk = trunkGeometry(),
@@ -257,14 +278,22 @@ export function townTrees(
 ): THREE.Group {
   const rand = mulberry32(9071);
   const CELL = 24;
-  const grid = new Map<string, { ring: number[]; minX: number; maxX: number; minZ: number; maxZ: number }[]>();
+  const grid = new Map<
+    string,
+    { ring: number[]; minX: number; maxX: number; minZ: number; maxZ: number }[]
+  >();
   for (const b of buildings) {
     const ring = b.polys[0]?.[0];
     if (!ring) continue;
-    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    let minX = Infinity,
+      maxX = -Infinity,
+      minZ = Infinity,
+      maxZ = -Infinity;
     for (let i = 0; i < ring.length; i += 2) {
-      minX = Math.min(minX, ring[i]!); maxX = Math.max(maxX, ring[i]!);
-      minZ = Math.min(minZ, ring[i + 1]!); maxZ = Math.max(maxZ, ring[i + 1]!);
+      minX = Math.min(minX, ring[i]!);
+      maxX = Math.max(maxX, ring[i]!);
+      minZ = Math.min(minZ, ring[i + 1]!);
+      maxZ = Math.max(maxZ, ring[i + 1]!);
     }
     const e = { ring, minX: minX - 2.5, maxX: maxX + 2.5, minZ: minZ - 2.5, maxZ: maxZ + 2.5 };
     for (let gx = Math.floor(e.minX / CELL); gx <= Math.floor(e.maxX / CELL); gx++)
@@ -290,10 +319,12 @@ export function townTrees(
       }
     }
   const onRoad = (x: number, z: number) => {
-    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+    const cx = Math.floor(x / CELL),
+      cz = Math.floor(z / CELL);
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++)
-        for (const [px, pz, w] of roadCells.get(`${cx + i},${cz + j}`) ?? []) if (Math.hypot(px - x, pz - z) < w) return true;
+        for (const [px, pz, w] of roadCells.get(`${cx + i},${cz + j}`) ?? [])
+          if (Math.hypot(px - x, pz - z) < w) return true;
     return false;
   };
   const spots: { x: number; z: number; s: number; tint: THREE.Color }[] = [];
@@ -303,16 +334,28 @@ export function townTrees(
     const z = CITY_LIMITS.north + rand() * (CITY_LIMITS.south - CITY_LIMITS.north);
     const d = cityDistance(x, z);
     if (d > 1.06 || keepClear(x, z) || nearBuilding(x, z) || onRoad(x, z)) continue;
-    spots.push({ x, z, s: 0.9 + rand() * 0.9, tint: new THREE.Color(greens[Math.floor(rand() * greens.length)]!) });
+    spots.push({
+      x,
+      z,
+      s: 0.9 + rand() * 0.9,
+      tint: new THREE.Color(greens[Math.floor(rand() * greens.length)]!),
+    });
   }
-  const trunk = trunkGeometry(), crown = crownGeometry();
+  const trunk = trunkGeometry(),
+    crown = crownGeometry();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const trunks = new THREE.InstancedMesh(trunk, mat, spots.length);
   const crowns = new THREE.InstancedMesh(crown, mat, spots.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const m = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    up = new THREE.Vector3(0, 1, 0);
   spots.forEach((p, i) => {
     q.setFromAxisAngle(up, rand() * Math.PI * 2);
-    m.compose(new THREE.Vector3(p.x, 0, p.z), q, new THREE.Vector3(p.s, p.s * (0.9 + rand() * 0.4), p.s));
+    m.compose(
+      new THREE.Vector3(p.x, 0, p.z),
+      q,
+      new THREE.Vector3(p.s, p.s * (0.9 + rand() * 0.4), p.s),
+    );
     trunks.setMatrixAt(i, m);
     crowns.setMatrixAt(i, m);
     crowns.setColorAt(i, p.tint);

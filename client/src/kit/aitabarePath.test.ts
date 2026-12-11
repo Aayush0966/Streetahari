@@ -36,7 +36,10 @@ describe('Aitabare Path district', () => {
         // Sample one lot's interior against the other's footprint.
         const cx = a.reduce((s, p) => s + p.x, 0) / a.length;
         const cz = a.reduce((s, p) => s + p.y, 0) / a.length;
-        expect(pointInside(b, v(cx, cz)), `${lots[i]!.spec.name} inside ${lots[j]!.spec.name}`).toBe(false);
+        expect(
+          pointInside(b, v(cx, cz)),
+          `${lots[i]!.spec.name} inside ${lots[j]!.spec.name}`,
+        ).toBe(false);
       }),
     );
   });

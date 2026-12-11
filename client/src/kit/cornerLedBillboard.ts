@@ -30,7 +30,7 @@ function drawCornerAdFrame(ctx: CanvasRenderingContext2D, w: number, h: number, 
 
     // Kinetic gold & cyan ribbons flowing seamlessly across both 3D screens
     for (let i = 0; i < 4; i++) {
-      const waveX = ((sweep + i * 0.25) % 1.3 - 0.15) * w;
+      const waveX = (((sweep + i * 0.25) % 1.3) - 0.15) * w;
       ctx.fillStyle = i % 2 === 0 ? 'rgba(244, 198, 56, 0.22)' : 'rgba(54, 212, 240, 0.18)';
       ctx.beginPath();
       ctx.moveTo(waveX - 40, h);
@@ -77,7 +77,7 @@ function drawCornerAdFrame(ctx: CanvasRenderingContext2D, w: number, h: number, 
 
     // Expanding 5G radial arcs emanating around the 3D corner vertex
     for (let r = 0; r < 5; r++) {
-      const rad = ((elapsed * 75 + r * 42) % 210);
+      const rad = (elapsed * 75 + r * 42) % 210;
       const alpha = Math.max(0, 0.55 - rad / 360);
       ctx.strokeStyle = `rgba(92, 232, 255, ${alpha.toFixed(2)})`;
       ctx.lineWidth = 3;
@@ -112,7 +112,7 @@ function drawCornerAdFrame(ctx: CanvasRenderingContext2D, w: number, h: number, 
 
     // Animated diagonal showcase panels gliding right across the corner seam
     for (let k = 0; k < 6; k++) {
-      const bx = ((k * 0.22 - sweep * 0.9 + 2) % 1.2 - 0.1) * w;
+      const bx = (((k * 0.22 - sweep * 0.9 + 2) % 1.2) - 0.1) * w;
       ctx.fillStyle = 'rgba(255, 240, 200, 0.14)';
       ctx.fillRect(bx, 10, 44, h - 32);
     }
@@ -188,10 +188,19 @@ export function buildCornerLedBillboard(
   const nAwayDir = northFace.dir.clone(); // away from corner (west along Mahendra)
 
   // Screen quad vertices wrapping seamlessly from East face -> 3D Corner Bevel -> North face
-  const eOuterStart = corner.clone().addScaledVector(eInDir, eastSpanM).addScaledVector(eOut, frameDepth);
+  const eOuterStart = corner
+    .clone()
+    .addScaledVector(eInDir, eastSpanM)
+    .addScaledVector(eOut, frameDepth);
   const eOuterEnd = corner.clone().addScaledVector(eInDir, bevel).addScaledVector(eOut, frameDepth);
-  const nOuterStart = corner.clone().addScaledVector(nAwayDir, bevel).addScaledVector(nOut, frameDepth);
-  const nOuterEnd = corner.clone().addScaledVector(nAwayDir, northSpanM).addScaledVector(nOut, frameDepth);
+  const nOuterStart = corner
+    .clone()
+    .addScaledVector(nAwayDir, bevel)
+    .addScaledVector(nOut, frameDepth);
+  const nOuterEnd = corner
+    .clone()
+    .addScaledVector(nAwayDir, northSpanM)
+    .addScaledVector(nOut, frameDepth);
 
   const ringPts = [eOuterStart, eOuterEnd, nOuterStart, nOuterEnd];
   const segUs = [0, 0.4, 0.44, 1.0];
@@ -212,22 +221,8 @@ export function buildCornerLedBillboard(
     const nx = -dz / l;
     const nz = dx / l;
 
-    pos.push(
-      a.x, y0, a.y,
-      b.x, y0, b.y,
-      b.x, y1, b.y,
-      a.x, y0, a.y,
-      b.x, y1, b.y,
-      a.x, y1, a.y,
-    );
-    uv.push(
-      u0, 0,
-      u1, 0,
-      u1, 1,
-      u0, 0,
-      u1, 1,
-      u0, 1,
-    );
+    pos.push(a.x, y0, a.y, b.x, y0, b.y, b.x, y1, b.y, a.x, y0, a.y, b.x, y1, b.y, a.x, y1, a.y);
+    uv.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1);
     for (let k = 0; k < 6; k++) norm.push(nx, 0, nz);
   }
 
@@ -274,7 +269,11 @@ export function buildCornerLedBillboard(
   group.add(screenMesh);
 
   // Close the cabinet back to the wall while leaving the full front surface lit.
-  const frameMat = new THREE.MeshStandardMaterial({ color: '#17191c', roughness: 0.68, metalness: 0.18 });
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: '#17191c',
+    roughness: 0.68,
+    metalness: 0.18,
+  });
   const cabinetPos: number[] = [];
   const cabinetNorm: number[] = [];
   const addQuad = (
@@ -301,13 +300,45 @@ export function buildCornerLedBillboard(
     const nz = tx;
     const aBack: readonly [number, number] = [a.x - nx * 0.28, a.y - nz * 0.28];
     const bBack: readonly [number, number] = [b.x - nx * 0.28, b.y - nz * 0.28];
-    addQuad([a.x, y1, a.y], [b.x, y1, b.y], [bBack[0], y1, bBack[1]], [aBack[0], y1, aBack[1]], 0, 1, 0);
-    addQuad([aBack[0], y0, aBack[1]], [bBack[0], y0, bBack[1]], [b.x, y0, b.y], [a.x, y0, a.y], 0, -1, 0);
+    addQuad(
+      [a.x, y1, a.y],
+      [b.x, y1, b.y],
+      [bBack[0], y1, bBack[1]],
+      [aBack[0], y1, aBack[1]],
+      0,
+      1,
+      0,
+    );
+    addQuad(
+      [aBack[0], y0, aBack[1]],
+      [bBack[0], y0, bBack[1]],
+      [b.x, y0, b.y],
+      [a.x, y0, a.y],
+      0,
+      -1,
+      0,
+    );
     if (i === 0) {
-      addQuad([aBack[0], y0, aBack[1]], [a.x, y0, a.y], [a.x, y1, a.y], [aBack[0], y1, aBack[1]], -tx, 0, -tz);
+      addQuad(
+        [aBack[0], y0, aBack[1]],
+        [a.x, y0, a.y],
+        [a.x, y1, a.y],
+        [aBack[0], y1, aBack[1]],
+        -tx,
+        0,
+        -tz,
+      );
     }
     if (i === ringPts.length - 2) {
-      addQuad([b.x, y0, b.y], [bBack[0], y0, bBack[1]], [bBack[0], y1, bBack[1]], [b.x, y1, b.y], tx, 0, tz);
+      addQuad(
+        [b.x, y0, b.y],
+        [bBack[0], y0, bBack[1]],
+        [bBack[0], y1, bBack[1]],
+        [b.x, y1, b.y],
+        tx,
+        0,
+        tz,
+      );
     }
   }
   const cabinetGeo = new THREE.BufferGeometry();

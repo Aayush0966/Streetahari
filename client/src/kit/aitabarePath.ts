@@ -58,11 +58,21 @@ const SOUTH_SIDE: [number, number] = [-N.x, -N.z];
 const EAST: [number, number] = [-U.x, -U.z];
 
 function northRing(s0: number, s1: number, depth: number, front = FRONT) {
-  return [aitabareAt(s0, -front), aitabareAt(s0, -front - depth), aitabareAt(s1, -front - depth), aitabareAt(s1, -front)].flat();
+  return [
+    aitabareAt(s0, -front),
+    aitabareAt(s0, -front - depth),
+    aitabareAt(s1, -front - depth),
+    aitabareAt(s1, -front),
+  ].flat();
 }
 
 function southRing(s0: number, s1: number, depth: number, front = FRONT) {
-  return [aitabareAt(s0, front), aitabareAt(s1, front), aitabareAt(s1, front + depth), aitabareAt(s0, front + depth)].flat();
+  return [
+    aitabareAt(s0, front),
+    aitabareAt(s1, front),
+    aitabareAt(s1, front + depth),
+    aitabareAt(s0, front + depth),
+  ].flat();
 }
 
 const northHint = (s0: number, s1: number, front = FRONT) => aitabareAt((s0 + s1) / 2, -front);
@@ -71,14 +81,30 @@ const southHint = (s0: number, s1: number, front = FRONT) => aitabareAt((s0 + s1
 // ---------------------------------------------------------------- small facade helpers
 
 /** Put a painted board on the wall; height follows the board's real aspect. */
-function board(e: Elev, key: BoardKey, x: number, y: number, w?: number, z = 0.3, frame = '#2b2a28') {
+function board(
+  e: Elev,
+  key: BoardKey,
+  x: number,
+  y: number,
+  w?: number,
+  z = 0.3,
+  frame = '#2b2a28',
+) {
   const def = BOARDS[key];
   const width = w ?? def.w;
   e.sign(x, y, z, width, (def.h * width) / def.w, boardSkin(key), frame);
 }
 
 /** A board drawn lying down, turned upright on a pilaster (reads top to bottom). */
-function upright(e: Elev, key: BoardKey, x: number, y: number, h?: number, z = 0.3, frame = '#2b2a28') {
+function upright(
+  e: Elev,
+  key: BoardKey,
+  x: number,
+  y: number,
+  h?: number,
+  z = 0.3,
+  frame = '#2b2a28',
+) {
   const def = BOARDS[key];
   const height = h ?? def.w;
   e.portraitSign(x, y, z, (def.h * height) / def.w, height, boardSkin(key), frame);
@@ -111,13 +137,23 @@ interface DistrictLot {
   spec: LotSpec;
 }
 
-function lot(id: string | undefined, name: string, ring: number[], spec: Omit<LotSpec, 'id' | 'name'>): DistrictLot {
+function lot(
+  id: string | undefined,
+  name: string,
+  ring: number[],
+  spec: Omit<LotSpec, 'id' | 'name'>,
+): DistrictLot {
   return { id, ring, spec: { id: id ?? name.slice(0, 8), name, ...spec } };
 }
 
 function aitabareNorth(): DistrictLot[] {
   const row = 'aitabare-north';
-  const face = (s0: number, s1: number, f: Omit<FaceSpec, 'dir' | 'hint' | 'row'>, front = FRONT): FaceSpec => ({
+  const face = (
+    s0: number,
+    s1: number,
+    f: Omit<FaceSpec, 'dir' | 'hint' | 'row'>,
+    front = FRONT,
+  ): FaceSpec => ({
     dir: NORTH_SIDE,
     hint: northHint(s0, s1, front),
     row,
@@ -147,9 +183,23 @@ function aitabareNorth(): DistrictLot[] {
             { w: 2.4, kind: 'glass', tint: '#3b3d40' },
           ],
           floors: [
-            { kind: 'windows', wins: spread(26.1, 6, 3.1, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }), surround: '#f6f1ee', shade: '#f6f1ee' },
-            { kind: 'windows', wins: spread(26.1, 6, 3.1, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }), surround: '#f6f1ee', shade: '#f6f1ee' },
-            { kind: 'windows', wins: spread(26.1, 6, 2.4, { h: 1.6, sill: 0.7, cols: 3 }), surround: '#f6f1ee' },
+            {
+              kind: 'windows',
+              wins: spread(26.1, 6, 3.1, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }),
+              surround: '#f6f1ee',
+              shade: '#f6f1ee',
+            },
+            {
+              kind: 'windows',
+              wins: spread(26.1, 6, 3.1, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }),
+              surround: '#f6f1ee',
+              shade: '#f6f1ee',
+            },
+            {
+              kind: 'windows',
+              wins: spread(26.1, 6, 2.4, { h: 1.6, sill: 0.7, cols: 3 }),
+              surround: '#f6f1ee',
+            },
           ],
           roofRail: 'baluster',
           roofRailColour: '#f4efea',
@@ -176,9 +226,23 @@ function aitabareNorth(): DistrictLot[] {
             { w: 4.4, kind: 'glass', tint: '#3b3d40' },
           ],
           floors: [
-            { kind: 'windows', wins: spread(17, 4, 3.0, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }), surround: '#f6f1ee', shade: '#f6f1ee' },
-            { kind: 'windows', wins: spread(17, 4, 3.0, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }), surround: '#f6f1ee', shade: '#f6f1ee' },
-            { kind: 'windows', wins: spread(17, 4, 2.4, { h: 1.6, sill: 0.7, cols: 3 }), surround: '#f6f1ee' },
+            {
+              kind: 'windows',
+              wins: spread(17, 4, 3.0, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }),
+              surround: '#f6f1ee',
+              shade: '#f6f1ee',
+            },
+            {
+              kind: 'windows',
+              wins: spread(17, 4, 3.0, { h: 1.95, sill: 0.55, cols: 3, skin: art.blueGlass }),
+              surround: '#f6f1ee',
+              shade: '#f6f1ee',
+            },
+            {
+              kind: 'windows',
+              wins: spread(17, 4, 2.4, { h: 1.6, sill: 0.7, cols: 3 }),
+              surround: '#f6f1ee',
+            },
           ],
           roofRail: 'baluster',
           roofRailColour: '#f4efea',
@@ -236,8 +300,16 @@ function aitabareNorth(): DistrictLot[] {
             { w: 4.2, kind: 'glass', tint: '#2d2f86' },
           ],
           floors: [
-            { kind: 'windows', wins: spread(8.4, 3, 1.7, { h: 1.35, sill: 0.8, cols: 2 }), surround: '#eef0ea' },
-            { kind: 'windows', wins: spread(8.4, 3, 1.7, { h: 1.35, sill: 0.8, cols: 2 }), surround: '#eef0ea' },
+            {
+              kind: 'windows',
+              wins: spread(8.4, 3, 1.7, { h: 1.35, sill: 0.8, cols: 2 }),
+              surround: '#eef0ea',
+            },
+            {
+              kind: 'windows',
+              wins: spread(8.4, 3, 1.7, { h: 1.35, sill: 0.8, cols: 2 }),
+              surround: '#eef0ea',
+            },
           ],
           roofRail: 'baluster',
           roofRailColour: '#eef0ea',
@@ -246,7 +318,8 @@ function aitabareNorth(): DistrictLot[] {
             board(e, 'aushadhi', 4.4, 2.82, 3.8, 0.22);
             upright(e, 'aushadhi_v', 8.0, 3.6, 1.8, 0.3);
             for (const y of [3.4 + 2.3, 6.4 + 2.3])
-              for (const w of spread(8.4, 3, 1.7)) e.arch(w.x - 0.15, y, 0.02, 2.0, 0.55, '#eef0ea', 0.2, '#2f6f45');
+              for (const w of spread(8.4, 3, 1.7))
+                e.arch(w.x - 0.15, y, 0.02, 2.0, 0.55, '#eef0ea', 0.2, '#2f6f45');
           },
         }),
       ],
@@ -268,7 +341,12 @@ function aitabareNorth(): DistrictLot[] {
           ],
           floors: [
             { kind: 'windows', wins: spread(6.6, 2, 2.2, { h: 1.5, cols: 3 }) },
-            { kind: 'balcony', rail: '#f4f2ee', railKind: 'baluster', wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }) },
+            {
+              kind: 'balcony',
+              rail: '#f4f2ee',
+              railKind: 'baluster',
+              wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }),
+            },
           ],
           extra: (e) => {
             board(e, 'salsa', 0.15, 3.45, 3.3, 0.25);
@@ -301,7 +379,13 @@ function aitabareNorth(): DistrictLot[] {
             board(e, 'evan', 0.6, 2.82, 1.8, 0.2);
             board(e, 'khukuri_en', 3.4, 2.88, 3.2, 0.2);
             board(e, 'khukuri_ne', 0.3, 5.55, 6.2, 0.3);
-            for (const [x, y] of [[0.5, 4.0], [5.4, 7.0], [0.6, 10.0], [5.5, 10.0]] as const) ac(e, x, y, 0.15);
+            for (const [x, y] of [
+              [0.5, 4.0],
+              [5.4, 7.0],
+              [0.6, 10.0],
+              [5.5, 10.0],
+            ] as const)
+              ac(e, x, y, 0.15);
             upright(e, 'hotel_vert', 6.25, 6.4, 2.6, 0.3);
             for (const x of [0.9, 5.6]) e.box(x, top, -0.6, 0.12, 1.6, 0.12, '#4a4744');
             board(e, 'hotel_roof', 0.6, top + 1.2, 5.6, -0.5, '#3a3b3d');
@@ -325,7 +409,12 @@ function aitabareNorth(): DistrictLot[] {
             { w: 4.2, kind: 'open', room: 'goods' },
           ],
           floors: [
-            { kind: 'balcony', rail: '#f5f3ee', railKind: 'baluster', wins: [{ x: 0.5, w: 2.6, h: 1.7, cols: 3 }] },
+            {
+              kind: 'balcony',
+              rail: '#f5f3ee',
+              railKind: 'baluster',
+              wins: [{ x: 0.5, w: 2.6, h: 1.7, cols: 3 }],
+            },
             { kind: 'windows', wins: [{ x: 0.5, w: 2.6, h: 1.5, cols: 3 }] },
           ],
           extra: (e) => {
@@ -355,8 +444,18 @@ function aitabareNorth(): DistrictLot[] {
             { w: 1.6, kind: 'shutter', tint: '#c9c6bb' },
           ],
           floors: [
-            { kind: 'balcony', rail: '#3a3d40', railKind: 'bars', wins: spread(9.6, 3, 1.6, { h: 2.0, sill: 0.3, cols: 2 }) },
-            { kind: 'balcony', rail: '#3a3d40', railKind: 'bars', wins: spread(9.6, 3, 1.6, { h: 2.0, sill: 0.3, cols: 2 }) },
+            {
+              kind: 'balcony',
+              rail: '#3a3d40',
+              railKind: 'bars',
+              wins: spread(9.6, 3, 1.6, { h: 2.0, sill: 0.3, cols: 2 }),
+            },
+            {
+              kind: 'balcony',
+              rail: '#3a3d40',
+              railKind: 'bars',
+              wins: spread(9.6, 3, 1.6, { h: 2.0, sill: 0.3, cols: 2 }),
+            },
             { kind: 'windows', wins: spread(9.6, 3, 1.6, { h: 1.4, cols: 2 }) },
           ],
           extra: (e) => {
@@ -385,8 +484,17 @@ function aitabareNorth(): DistrictLot[] {
             { w: 2.6, kind: 'glass', tint: '#141517' },
           ],
           floors: [
-            { kind: 'windows', wins: spread(11.4, 3, 2.2, { h: 1.5, cols: 3 }), surround: '#f1efe8' },
-            { kind: 'balcony', rail: '#f1efe8', railKind: 'baluster', wins: spread(11.4, 3, 2.0, { h: 1.7, cols: 2 }) },
+            {
+              kind: 'windows',
+              wins: spread(11.4, 3, 2.2, { h: 1.5, cols: 3 }),
+              surround: '#f1efe8',
+            },
+            {
+              kind: 'balcony',
+              rail: '#f1efe8',
+              railKind: 'baluster',
+              wins: spread(11.4, 3, 2.0, { h: 1.7, cols: 2 }),
+            },
           ],
           extra: (e) => {
             board(e, 'bakery', 2.4, 2.66, 6.2, 0.22);
@@ -413,10 +521,7 @@ function aitabareNorth(): DistrictLot[] {
             { w: 1.6, kind: 'door' },
             { w: 4.6, kind: 'open', room: 'lobby' },
           ],
-          floors: [
-            { kind: 'blank', inset: 0.15 },
-            ...glassFloors(2),
-          ],
+          floors: [{ kind: 'blank', inset: 0.15 }, ...glassFloors(2)],
           roofRail: 'glass',
           roofRailColour: '#a3203a',
           extra: (e, top) => {
@@ -446,9 +551,27 @@ function aitabareNorth(): DistrictLot[] {
             { w: 3.2, kind: 'shutter', tint: '#c9c6bb' },
           ],
           floors: [
-            { kind: 'curtain', inset: 0.2, skin: art.blueGlass, piers: [0, 9.12], pierColour: '#e9c24a' },
-            { kind: 'curtain', inset: 0.9, skin: art.blueGlass, piers: [0, 9.12], pierColour: '#c7ccd2' },
-            { kind: 'curtain', inset: 1.7, skin: art.blueGlass, piers: [0, 9.12], pierColour: '#c7ccd2' },
+            {
+              kind: 'curtain',
+              inset: 0.2,
+              skin: art.blueGlass,
+              piers: [0, 9.12],
+              pierColour: '#e9c24a',
+            },
+            {
+              kind: 'curtain',
+              inset: 0.9,
+              skin: art.blueGlass,
+              piers: [0, 9.12],
+              pierColour: '#c7ccd2',
+            },
+            {
+              kind: 'curtain',
+              inset: 1.7,
+              skin: art.blueGlass,
+              piers: [0, 9.12],
+              pierColour: '#c7ccd2',
+            },
           ],
           roofRail: 'glass',
           roofRailColour: '#c7ccd2',
@@ -516,7 +639,8 @@ function purwanchalCafe(): DistrictLot {
           const W = e.W;
           // Brick-clad pier on the west corner, rising past the roof.
           e.box(-0.02, 0, -0.25, 1.3, top + 1.4, 0.8, '#9b4b32');
-          for (let y = 0.3; y < top + 1.3; y += 0.32) e.box(-0.04, y, 0.54, 1.34, 0.035, 0.03, '#c98d6c');
+          for (let y = 0.3; y < top + 1.3; y += 0.32)
+            e.box(-0.04, y, 0.54, 1.34, 0.035, 0.03, '#c98d6c');
           e.box(-0.1, top + 1.4, -0.33, 1.46, 0.18, 0.96, '#f2c230');
           // Timber post with a yellow sleeve between the two cafe bays.
           e.box(4.85, 0.22, -0.2, 0.55, g - 0.6, 0.55, '#8b5a2b');
@@ -526,7 +650,11 @@ function purwanchalCafe(): DistrictLot {
           board(e, 'cafe_mid', 5.55, g - 0.5, 3.2, 0.12, '#0d0d0d');
           for (const x of [2.2, 3.8, 6.2, 7.8]) {
             e.box(x - 0.01, g - 0.95, 0.3, 0.02, 0.45, 0.02, '#222');
-            e.put(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 10).translate(x, g - 1.15, 0.31), '#d3262b', 'glow');
+            e.put(
+              new THREE.CylinderGeometry(0.17, 0.17, 0.34, 10).translate(x, g - 1.15, 0.31),
+              '#d3262b',
+              'glow',
+            );
             for (const dy of [-1.33, -0.97]) e.cylinder(x, g + dy, 0.31, 0.12, 0.03, '#d4a637', 8);
           }
           // Terrace: plants along the glass balustrade, the thakali board on the pier.
@@ -534,7 +662,8 @@ function purwanchalCafe(): DistrictLot {
           board(e, 'cafe_thakali', 0.05, g + 1.45, 1.2, 0.58, '#3a3a3a');
           // Glass canopy over the terrace on thin black posts.
           const cy = g + 2.95;
-          for (const x of [1.45, 5.3, W - 0.15]) e.box(x - 0.05, g + 0.22, 0.35, 0.08, cy - g - 0.22, 0.08, '#151515');
+          for (const x of [1.45, 5.3, W - 0.15])
+            e.box(x - 0.05, g + 0.22, 0.35, 0.08, cy - g - 0.22, 0.08, '#151515');
           e.box(1.35, cy, -2.0, W - 1.35, 0.04, 2.55, '#b9d4dc', 'glazing');
           e.box(1.35, cy - 0.06, 0.45, W - 1.35, 0.1, 0.1, '#151515');
           // Crown board: black box with yellow coping above the second floor.
@@ -550,7 +679,8 @@ function purwanchalCafe(): DistrictLot {
           ] as const) {
             e.box(x0, 0, fz, x1 - x0, 0.55, 0.25, '#9b4b32');
             e.box(x0 - 0.02, 0.55, fz - 0.02, x1 - x0 + 0.04, 0.05, 0.29, '#b5a48e');
-            for (let x = x0 + 0.06; x < x1 - 0.04; x += 0.16) e.box(x, 0.6, fz + 0.09, 0.07, 0.68, 0.04, '#6b4228');
+            for (let x = x0 + 0.06; x < x1 - 0.04; x += 0.16)
+              e.box(x, 0.6, fz + 0.09, 0.07, 0.68, 0.04, '#6b4228');
             e.box(x0, 1.05, fz + 0.06, x1 - x0, 0.07, 0.05, '#6b4228');
             e.solid(x0, fz, x1 - x0, 0.25, 0, 1.3);
           }
@@ -559,7 +689,10 @@ function purwanchalCafe(): DistrictLot {
           for (let z = 0.25; z < 3.1; z += 0.55) e.box(4.55, 0.071, z, 1.4, 0.005, 0.03, '#2f3134');
           for (const x of [6.4, 7.5, 8.6]) plant(e, x, 0, 2.55, 0.35);
           e.cylinder(8.7, 0, 1.4, 0.1, 2.2, '#6b4f36', 7);
-          e.put(new THREE.IcosahedronGeometry(0.95, 1).scale(1, 1.2, 1).translate(8.7, 2.8, 1.4), '#4e8a3d');
+          e.put(
+            new THREE.IcosahedronGeometry(0.95, 1).scale(1, 1.2, 1).translate(8.7, 2.8, 1.4),
+            '#4e8a3d',
+          );
           e.solid(8.55, 1.25, 0.3, 0.3, 0, 3);
           // Black steel stair: it rises west along the fence, then a landing to the terrace.
           const steps = 14,
@@ -617,66 +750,77 @@ function aitabareSouth(): DistrictLot[] {
   const s1West = aitabareAt(15, FRONT);
   return [
     // S1: Miroku Global corner: fancy store, pharmacy and jeweller under grey cladding bands.
-    lot(undefined, 'Miroku Global corner', [...s1East, ...s1West, s1West[0], -164.0, -7.6, -164.0], {
-      ground: 3.4,
-      levels: [3.0, 3.0, 3.0],
-      wall: '#e9e6df',
-      sideWall: '#cfcac0',
-      faces: [
-        face(3.1, 15, {
-          pier: '#d9d5cd',
-          fascia: '#8f9396',
-          recess: 1.0,
-          bays: [
-            { w: 3.2, kind: 'open', room: 'goods', canopy: '#c8262c', canopyStripe: '#f3f0ea' },
-            { w: 1.2, kind: 'blank' },
-            { w: 2.9, kind: 'open', room: 'goods' },
-            { w: 1.4, kind: 'door' },
-            { w: 3.2, kind: 'open', room: 'clothes', canopy: '#c8262c' },
-          ],
-          floors: [
-            { kind: 'windows', wins: spread(11.9, 3, 2.4, { h: 1.6, cols: 3, skin: art.blueGlass }) },
-            { kind: 'windows', wins: spread(11.9, 3, 2.4, { h: 1.6, cols: 3, skin: art.blueGlass }) },
-            { kind: 'windows', wins: spread(11.9, 3, 2.4, { h: 1.6, cols: 3 }) },
-          ],
-          roofRail: 'bars',
-          roofRailColour: '#8f9396',
-          extra: (e) => {
-            board(e, 'fancy', 0.2, 2.86, 3.0, 0.2);
-            upright(e, 'gajur', 3.55, 0.8, 2.4, 0.3);
-            board(e, 'arogya', 4.6, 2.85, 2.7, 0.2);
-            board(e, 'jupiter', 7.9, 2.83, 3.8, 0.2);
-            for (const y of [4.2, 7.2]) e.box(0, y + 1.85, -0.05, 11.9, 0.55, 0.35, '#8f9396');
-            board(e, 'miroku', 1.2, 4.2, 9.4, 0.4);
-            board(e, 'saan', 4.0, 7.7, 3.8, 0.4);
+    lot(
+      undefined,
+      'Miroku Global corner',
+      [...s1East, ...s1West, s1West[0], -164.0, -7.6, -164.0],
+      {
+        ground: 3.4,
+        levels: [3.0, 3.0, 3.0],
+        wall: '#e9e6df',
+        sideWall: '#cfcac0',
+        faces: [
+          face(3.1, 15, {
+            pier: '#d9d5cd',
+            fascia: '#8f9396',
+            recess: 1.0,
+            bays: [
+              { w: 3.2, kind: 'open', room: 'goods', canopy: '#c8262c', canopyStripe: '#f3f0ea' },
+              { w: 1.2, kind: 'blank' },
+              { w: 2.9, kind: 'open', room: 'goods' },
+              { w: 1.4, kind: 'door' },
+              { w: 3.2, kind: 'open', room: 'clothes', canopy: '#c8262c' },
+            ],
+            floors: [
+              {
+                kind: 'windows',
+                wins: spread(11.9, 3, 2.4, { h: 1.6, cols: 3, skin: art.blueGlass }),
+              },
+              {
+                kind: 'windows',
+                wins: spread(11.9, 3, 2.4, { h: 1.6, cols: 3, skin: art.blueGlass }),
+              },
+              { kind: 'windows', wins: spread(11.9, 3, 2.4, { h: 1.6, cols: 3 }) },
+            ],
+            roofRail: 'bars',
+            roofRailColour: '#8f9396',
+            extra: (e) => {
+              board(e, 'fancy', 0.2, 2.86, 3.0, 0.2);
+              upright(e, 'gajur', 3.55, 0.8, 2.4, 0.3);
+              board(e, 'arogya', 4.6, 2.85, 2.7, 0.2);
+              board(e, 'jupiter', 7.9, 2.83, 3.8, 0.2);
+              for (const y of [4.2, 7.2]) e.box(0, y + 1.85, -0.05, 11.9, 0.55, 0.35, '#8f9396');
+              board(e, 'miroku', 1.2, 4.2, 9.4, 0.4);
+              board(e, 'saan', 4.0, 7.7, 3.8, 0.4);
+            },
+          }),
+          {
+            dir: EAST,
+            hint: [-7.6, -167.3],
+            row: 'dharan-left',
+            pier: '#d9d5cd',
+            fascia: '#8f9396',
+            recess: 1.0,
+            bays: [
+              { w: 3.4, kind: 'open', room: 'goods' },
+              { w: 3.2, kind: 'shutter', tint: '#c9c6bb' },
+            ],
+            floors: [
+              { kind: 'windows', wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }) },
+              { kind: 'windows', wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }) },
+              { kind: 'windows', wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }) },
+            ],
+            roofRail: 'bars',
+            roofRailColour: '#8f9396',
+            extra: (e) => {
+              board(e, 'global_banner', 0.2, 4.0, 6.2, 0.4);
+              board(e, 'saan', 1.4, 7.65, 3.8, 0.4);
+              board(e, 'm1', 0.2, 2.85, 3.0, 0.2);
+            },
           },
-        }),
-        {
-          dir: EAST,
-          hint: [-7.6, -167.3],
-          row: 'dharan-left',
-          pier: '#d9d5cd',
-          fascia: '#8f9396',
-          recess: 1.0,
-          bays: [
-            { w: 3.4, kind: 'open', room: 'goods' },
-            { w: 3.2, kind: 'shutter', tint: '#c9c6bb' },
-          ],
-          floors: [
-            { kind: 'windows', wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }) },
-            { kind: 'windows', wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }) },
-            { kind: 'windows', wins: spread(6.6, 2, 2.0, { h: 1.6, cols: 2 }) },
-          ],
-          roofRail: 'bars',
-          roofRailColour: '#8f9396',
-          extra: (e) => {
-            board(e, 'global_banner', 0.2, 4.0, 6.2, 0.4);
-            board(e, 'saan', 1.4, 7.65, 3.8, 0.4);
-            board(e, 'm1', 0.2, 2.85, 3.0, 0.2);
-          },
-        },
-      ],
-    }),
+        ],
+      },
+    ),
     // S2: IME building: grey with orange pilasters, ribbon windows, a stepped plinth.
     lot('4ea1470a', 'IME building', southRing(15, 27.6, 11.5), {
       ground: 3.7,
@@ -696,9 +840,24 @@ function aitabareSouth(): DistrictLot[] {
             { w: 3.2, kind: 'open', room: 'goods' },
           ],
           floors: [
-            { kind: 'windows', wins: [{ x: 0.4, w: 11.8, h: 1.25, sill: 1.0, cols: 10 }], piers: [0, 6.15, 12.32], pierColour: '#e07a2a' },
-            { kind: 'windows', wins: [{ x: 0.4, w: 11.8, h: 1.25, sill: 1.0, cols: 10 }], piers: [0, 6.15, 12.32], pierColour: '#e07a2a' },
-            { kind: 'windows', wins: [{ x: 0.4, w: 11.8, h: 1.25, sill: 1.0, cols: 10 }], piers: [0, 6.15, 12.32], pierColour: '#e07a2a' },
+            {
+              kind: 'windows',
+              wins: [{ x: 0.4, w: 11.8, h: 1.25, sill: 1.0, cols: 10 }],
+              piers: [0, 6.15, 12.32],
+              pierColour: '#e07a2a',
+            },
+            {
+              kind: 'windows',
+              wins: [{ x: 0.4, w: 11.8, h: 1.25, sill: 1.0, cols: 10 }],
+              piers: [0, 6.15, 12.32],
+              pierColour: '#e07a2a',
+            },
+            {
+              kind: 'windows',
+              wins: [{ x: 0.4, w: 11.8, h: 1.25, sill: 1.0, cols: 10 }],
+              piers: [0, 6.15, 12.32],
+              pierColour: '#e07a2a',
+            },
           ],
           roofRail: 'panel',
           roofRailColour: '#e07a2a',
@@ -732,7 +891,13 @@ function aitabareSouth(): DistrictLot[] {
             { w: 3.2, kind: 'shutter', tint: '#c9c6bb' },
           ],
           floors: [
-            { kind: 'balcony', slab: '#7d2330', rail: '#7d2330', railKind: 'panel', wins: spread(11.6, 3, 2.0, { h: 1.7, cols: 2 }) },
+            {
+              kind: 'balcony',
+              slab: '#7d2330',
+              rail: '#7d2330',
+              railKind: 'panel',
+              wins: spread(11.6, 3, 2.0, { h: 1.7, cols: 2 }),
+            },
             { kind: 'windows', wins: spread(11.6, 3, 2.0, { h: 1.45, cols: 2 }) },
           ],
           roofRail: 'bars',
@@ -763,7 +928,12 @@ function aitabareSouth(): DistrictLot[] {
             { w: 2.7, kind: 'shutter', tint: '#5f7da8' },
           ],
           floors: [
-            { kind: 'balcony', rail: '#3a3d40', railKind: 'bars', wins: spread(8.3, 2, 1.8, { h: 1.9, sill: 0.3 }) },
+            {
+              kind: 'balcony',
+              rail: '#3a3d40',
+              railKind: 'bars',
+              wins: spread(8.3, 2, 1.8, { h: 1.9, sill: 0.3 }),
+            },
             { kind: 'windows', wins: spread(8.3, 3, 1.4, { h: 1.4 }) },
             { kind: 'windows', wins: spread(8.3, 3, 1.4, { h: 1.4 }) },
           ],
@@ -815,7 +985,8 @@ function aitabareSouth(): DistrictLot[] {
           roofRailColour: '#c9ccd0',
           extra: (e, top) => {
             board(e, 'pearl', 0.4, 2.75, 4.3, 0.2);
-            const y0 = 3.5, y1 = top;
+            const y0 = 3.5,
+              y1 = top;
             const frame = (inset: number, t: number, colour: string, z: number) => {
               e.box(inset, y0 + inset, z, t, y1 - y0 - inset * 2, 0.2, colour);
               e.box(7.5 - inset - t, y0 + inset, z, t, y1 - y0 - inset * 2, 0.2, colour);
@@ -848,7 +1019,13 @@ function aitabareSouth(): DistrictLot[] {
             { w: 3.2, kind: 'open', room: 'goods' },
           ],
           floors: [
-            { kind: 'balcony', rail: '#e9a7b0', railKind: 'baluster', slab: '#e9a7b0', wins: spread(12.5, 4, 1.7, { h: 1.9, sill: 0.3 }) },
+            {
+              kind: 'balcony',
+              rail: '#e9a7b0',
+              railKind: 'baluster',
+              slab: '#e9a7b0',
+              wins: spread(12.5, 4, 1.7, { h: 1.9, sill: 0.3 }),
+            },
             { kind: 'windows', wins: spread(12.5, 4, 1.4, { h: 1.35 }), surround: '#e9a7b0' },
           ],
           roofRail: 'baluster',
@@ -904,7 +1081,13 @@ function sideRoadCorner(): DistrictLot[] {
             { w: 2.8, kind: 'shutter', tint: '#7d8a92' },
             { w: 3.1, kind: 'open', room: 'goods', canopy: '#2f6db5' },
           ],
-          floors: [{ kind: 'windows', wins: spread(8.9, 3, 1.3, { h: 1.3, cols: 2, frame: '#3a3d40' }), surround: '#c9b9a3' }],
+          floors: [
+            {
+              kind: 'windows',
+              wins: spread(8.9, 3, 1.3, { h: 1.3, cols: 2, frame: '#3a3d40' }),
+              surround: '#c9b9a3',
+            },
+          ],
           roofRail: 'bars',
           roofRailColour: '#3a3d40',
           extra: (e) => {
@@ -936,23 +1119,44 @@ function sideRoadCorner(): DistrictLot[] {
             { w: 2.4, kind: 'blank' },
           ],
           floors: [
-            { kind: 'balcony', slab: maroon, rail: lattice, railKind: 'lattice', wins: spread(10.2, 3, 1.5, { h: 1.9, sill: 0.25, cols: 2, frame: '#6b3a2a' }) },
-            { kind: 'balcony', slab: maroon, rail: lattice, railKind: 'lattice', wins: spread(10.2, 3, 1.5, { h: 1.9, sill: 0.25, cols: 2, frame: '#6b3a2a' }) },
+            {
+              kind: 'balcony',
+              slab: maroon,
+              rail: lattice,
+              railKind: 'lattice',
+              wins: spread(10.2, 3, 1.5, { h: 1.9, sill: 0.25, cols: 2, frame: '#6b3a2a' }),
+            },
+            {
+              kind: 'balcony',
+              slab: maroon,
+              rail: lattice,
+              railKind: 'lattice',
+              wins: spread(10.2, 3, 1.5, { h: 1.9, sill: 0.25, cols: 2, frame: '#6b3a2a' }),
+            },
           ],
           roofRail: 'none',
           extra: (e, top) => {
             for (const y of [3.2, 6.2]) {
-              for (const x of [0, 3.35, 6.75, 9.95]) e.box(x, y + 0.22, 0.25, 0.25, 2.78, 0.25, mint);
+              for (const x of [0, 3.35, 6.75, 9.95])
+                e.box(x, y + 0.22, 0.25, 0.25, 2.78, 0.25, mint);
               for (const x of [0.25, 3.6, 7.0]) e.arch(x, y + 2.25, 0.3, 3.1, 0.55, mint, 0.22);
               e.box(0, y + 2.8, 0.25, 10.2, 0.2, 0.3, maroon);
             }
             // Dark green tin roof, hipped, with a white diamond on its front.
             const D = 13.4;
             e.put(
-              new THREE.ConeGeometry(1, 2.2, 4, 1).rotateY(Math.PI / 4).scale((10.2 / Math.SQRT2) * 1.18, 1, (D / Math.SQRT2) * 1.12).translate(5.1, top + 1.1, -D / 2 + 0.3),
+              new THREE.ConeGeometry(1, 2.2, 4, 1)
+                .rotateY(Math.PI / 4)
+                .scale((10.2 / Math.SQRT2) * 1.18, 1, (D / Math.SQRT2) * 1.12)
+                .translate(5.1, top + 1.1, -D / 2 + 0.3),
               '#2f5f4a',
             );
-            e.put(new THREE.BoxGeometry(0.75, 0.75, 0.08).rotateZ(Math.PI / 4).translate(5.1, top + 0.75, 0.55), '#ecebe5');
+            e.put(
+              new THREE.BoxGeometry(0.75, 0.75, 0.08)
+                .rotateZ(Math.PI / 4)
+                .translate(5.1, top + 0.75, 0.55),
+              '#ecebe5',
+            );
             e.box(0, top - 0.05, -0.1, 10.2, 0.3, 0.65, '#2e4f8a');
           },
         },
@@ -968,8 +1172,18 @@ function sideRoadCorner(): DistrictLot[] {
             { w: 8.0, kind: 'blank' },
           ],
           floors: [
-            { kind: 'windows', slab: maroon, wins: spread(13.4, 4, 1.4, { h: 1.4, cols: 2, frame: '#6b3a2a' }), surround: lattice },
-            { kind: 'windows', slab: maroon, wins: spread(13.4, 4, 1.4, { h: 1.4, cols: 2, frame: '#6b3a2a' }), surround: lattice },
+            {
+              kind: 'windows',
+              slab: maroon,
+              wins: spread(13.4, 4, 1.4, { h: 1.4, cols: 2, frame: '#6b3a2a' }),
+              surround: lattice,
+            },
+            {
+              kind: 'windows',
+              slab: maroon,
+              wins: spread(13.4, 4, 1.4, { h: 1.4, cols: 2, frame: '#6b3a2a' }),
+              surround: lattice,
+            },
           ],
           roofRail: 'none',
           extra: (e) => {
@@ -1001,7 +1215,12 @@ function sideRoadCorner(): DistrictLot[] {
             { w: 3.3, kind: 'shutter', tint: '#c9c6bb' },
           ],
           floors: [
-            { kind: 'balcony', rail: '#3a3d40', railKind: 'bars', wins: spread(9.5, 3, 1.5, { h: 1.9, sill: 0.3 }) },
+            {
+              kind: 'balcony',
+              rail: '#3a3d40',
+              railKind: 'bars',
+              wins: spread(9.5, 3, 1.5, { h: 1.9, sill: 0.3 }),
+            },
             { kind: 'windows', wins: spread(9.5, 3, 1.4, { h: 1.35 }) },
           ],
           extra: (e) => board(e, 'm8', 3.3, 2.7, 3.0, 0.2),
@@ -1013,7 +1232,11 @@ function sideRoadCorner(): DistrictLot[] {
 
 /** Vegetable and fruit stalls under blue tin roofs along the east side of the side road. */
 function sideRoadStalls(B: Buckets, col: CollisionWorld | null) {
-  const e = new Elev(new Face(v(...aitabareAt(SIDE_ROAD.s0 - 0.2, 6)), v(...aitabareAt(SIDE_ROAD.s0 - 0.2, 46))), B, col);
+  const e = new Elev(
+    new Face(v(...aitabareAt(SIDE_ROAD.s0 - 0.2, 6)), v(...aitabareAt(SIDE_ROAD.s0 - 0.2, 46))),
+    B,
+    col,
+  );
   const rand = mulberry32(186);
   const produce = ['#e8892a', '#4f9a3a', '#c8342c', '#e6c63a', '#7a4a8c', '#9cc24a', '#d95f2b'];
   for (let x = 0; x < 39.5; x += 3.9) {
@@ -1024,22 +1247,35 @@ function sideRoadStalls(B: Buckets, col: CollisionWorld | null) {
       e.box(px, 0, -2.9, 0.08, 2.85, 0.08, '#5b4a3a');
     }
     e.box(x, 0, -3.0, w, 1.1, 0.12, '#9b4b32');
-    e.put(new THREE.BoxGeometry(w + 0.1, 0.05, 3.6).rotateX(-0.11).translate(x + w / 2, 2.72, -1.25), rand() < 0.8 ? '#2f6db5' : '#c9342c');
+    e.put(
+      new THREE.BoxGeometry(w + 0.1, 0.05, 3.6).rotateX(-0.11).translate(x + w / 2, 2.72, -1.25),
+      rand() < 0.8 ? '#2f6db5' : '#c9342c',
+    );
     // Sloping display boards stacked with produce, crates under them.
-    e.put(new THREE.BoxGeometry(w - 0.3, 0.08, 1.3).rotateX(0.32).translate(x + w / 2, 0.85, -0.85), '#7a5232');
+    e.put(
+      new THREE.BoxGeometry(w - 0.3, 0.08, 1.3).rotateX(0.32).translate(x + w / 2, 0.85, -0.85),
+      '#7a5232',
+    );
     for (let i = 0; i < 6; i++)
       e.put(
-        new THREE.IcosahedronGeometry(0.22, 0).scale(1.4, 0.55, 1).translate(x + 0.45 + i * 0.52, 0.98 - (i % 2) * 0.05, -0.75 - (i % 2) * 0.35),
+        new THREE.IcosahedronGeometry(0.22, 0)
+          .scale(1.4, 0.55, 1)
+          .translate(x + 0.45 + i * 0.52, 0.98 - (i % 2) * 0.05, -0.75 - (i % 2) * 0.35),
         produce[Math.floor(rand() * produce.length)]!,
       );
-    for (let i = 0; i < 3; i++) e.box(x + 0.3 + i * 1.15, 0, -1.6, 0.55, 0.32, 0.4, rand() < 0.5 ? '#f2c230' : '#2f8b4d');
+    for (let i = 0; i < 3; i++)
+      e.box(x + 0.3 + i * 1.15, 0, -1.6, 0.55, 0.32, 0.4, rand() < 0.5 ? '#f2c230' : '#2f8b4d');
     e.solid(x, -1.9, w, 1.8, 0, 1.2);
   }
 }
 
 /** Tin-roofed corner kiosk on the west corner, open to Aitabare and the side road. */
 function cornerKiosk(B: Buckets, col: CollisionWorld | null) {
-  const e = new Elev(new Face(v(...aitabareAt(95.8, FRONT)), v(...aitabareAt(101.6, FRONT))), B, col);
+  const e = new Elev(
+    new Face(v(...aitabareAt(95.8, FRONT)), v(...aitabareAt(101.6, FRONT))),
+    B,
+    col,
+  );
   const W = e.W;
   for (const [x, z] of [
     [0.05, -0.1],
@@ -1050,8 +1286,12 @@ function cornerKiosk(B: Buckets, col: CollisionWorld | null) {
     e.box(x, 0, z, 0.1, 2.75, 0.1, '#6d6a63');
     e.solid(x, z, 0.1, 0.1, 0, 2.7);
   }
-  e.put(new THREE.BoxGeometry(W + 0.9, 0.06, 6.3).rotateX(-0.08).translate(W / 2, 2.95, -2.6), '#a9aaa6');
-  for (let x = 0; x < W + 0.4; x += 0.3) e.box(x - 0.4, 2.98 + 0.25, -5.6, 0.04, 0.02, 6.2, '#8d8e8a');
+  e.put(
+    new THREE.BoxGeometry(W + 0.9, 0.06, 6.3).rotateX(-0.08).translate(W / 2, 2.95, -2.6),
+    '#a9aaa6',
+  );
+  for (let x = 0; x < W + 0.4; x += 0.3)
+    e.box(x - 0.4, 2.98 + 0.25, -5.6, 0.04, 0.02, 6.2, '#8d8e8a');
   e.box(0.1, 0.0, -5.3, W - 0.2, 0.22, 5.2, '#8c8a83');
   e.floor(0.1, -5.3, W - 0.2, 5.2, 0.22);
   e.box(0.3, 0.22, -1.2, W - 2.2, 0.9, 0.5, '#d9d4ca');
@@ -1064,11 +1304,20 @@ function cornerKiosk(B: Buckets, col: CollisionWorld | null) {
 }
 
 /** Concrete pole on the west corner with a solar street lamp and a cluster of boards. */
-function solarPole(props: { raw: (g: THREE.BufferGeometry, c: string) => void }, col: CollisionWorld | null) {
+function solarPole(
+  props: { raw: (g: THREE.BufferGeometry, c: string) => void },
+  col: CollisionWorld | null,
+) {
   const [x, z] = aitabareAt(95.6, HALF_ROAD + 0.9);
   props.raw(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 8).translate(x, 4.1, z), '#a9a69f');
-  props.raw(new THREE.BoxGeometry(1.5, 0.06, 1.0).rotateX(0.5).translate(x, 8.45, z + 0.2), '#1d2b4f');
-  props.raw(new THREE.BoxGeometry(1.58, 0.05, 1.08).rotateX(0.5).translate(x, 8.42, z + 0.2), '#c9ccd0');
+  props.raw(
+    new THREE.BoxGeometry(1.5, 0.06, 1.0).rotateX(0.5).translate(x, 8.45, z + 0.2),
+    '#1d2b4f',
+  );
+  props.raw(
+    new THREE.BoxGeometry(1.58, 0.05, 1.08).rotateX(0.5).translate(x, 8.42, z + 0.2),
+    '#c9ccd0',
+  );
   props.raw(new THREE.BoxGeometry(0.3, 0.55, 0.3).translate(x, 6.9, z), '#d9d9d4');
   props.raw(new THREE.BoxGeometry(0.95, 0.12, 0.25).translate(x - 0.5, 6.4, z), '#4a4b4d');
   props.raw(new THREE.BoxGeometry(0.6, 0.85, 0.5).translate(x, 5.2, z), '#4f5052');
@@ -1098,11 +1347,26 @@ function sideRoadPavers(): THREE.Mesh | null {
   const corners = [aitabareAt(s0, t0), aitabareAt(s1, t0), aitabareAt(s1, t1), aitabareAt(s0, t1)];
   const tile = 2.0;
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(corners.flatMap(([x, z]) => [x, 0.075, z]), 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, (s1 - s0) / tile, 0, (s1 - s0) / tile, (t1 - t0) / tile, 0, (t1 - t0) / tile], 2));
+  geo.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      corners.flatMap(([x, z]) => [x, 0.075, z]),
+      3,
+    ),
+  );
+  geo.setAttribute(
+    'uv',
+    new THREE.Float32BufferAttribute(
+      [0, 0, (s1 - s0) / tile, 0, (s1 - s0) / tile, (t1 - t0) / tile, 0, (t1 - t0) / tile],
+      2,
+    ),
+  );
   geo.setIndex([0, 2, 1, 0, 3, 2]);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }),
+  );
   mesh.name = 'Aitabare side road pavers';
   mesh.receiveShadow = true;
   return mesh;
@@ -1161,7 +1425,12 @@ function dharanCorner(): DistrictLot[] {
             { w: 2.2, kind: 'shutter', tint: '#c9c6bb' },
           ],
           floors: [
-            { kind: 'balcony', rail: '#f4f0e8', railKind: 'baluster', wins: spread(7, 2, 1.8, { h: 1.9, sill: 0.3 }) },
+            {
+              kind: 'balcony',
+              rail: '#f4f0e8',
+              railKind: 'baluster',
+              wins: spread(7, 2, 1.8, { h: 1.9, sill: 0.3 }),
+            },
             { kind: 'windows', wins: spread(7, 2, 1.6, { h: 1.45 }) },
             { kind: 'windows', wins: spread(7, 2, 1.6, { h: 1.45 }) },
           ],
@@ -1176,25 +1445,30 @@ function dharanCorner(): DistrictLot[] {
       ],
     }),
     // The rest of the mapped block behind Heritage: a plain rear wing.
-    lot(undefined, 'Heritage rear wing', [-19.0, -157.0, -28.0, -157.0, -27.9, -160.2, -19.0, -160.0], {
-      ground: 3.2,
-      levels: [3.0, 3.0],
-      wall: '#ddd1bd',
-      plainReturns: true,
-      faces: [
-        {
-          dir: [0, -1],
-          hint: [-23.5, -157.0],
-          pier: '#c9bca6',
-          recess: 0.3,
-          bays: [{ w: 9, kind: 'blank' }],
-          floors: [
-            { kind: 'windows', wins: spread(9, 3, 1.3, { h: 1.3 }) },
-            { kind: 'windows', wins: spread(9, 3, 1.3, { h: 1.3 }) },
-          ],
-        },
-      ],
-    }),
+    lot(
+      undefined,
+      'Heritage rear wing',
+      [-19.0, -157.0, -28.0, -157.0, -27.9, -160.2, -19.0, -160.0],
+      {
+        ground: 3.2,
+        levels: [3.0, 3.0],
+        wall: '#ddd1bd',
+        plainReturns: true,
+        faces: [
+          {
+            dir: [0, -1],
+            hint: [-23.5, -157.0],
+            pier: '#c9bca6',
+            recess: 0.3,
+            bays: [{ w: 9, kind: 'blank' }],
+            floors: [
+              { kind: 'windows', wins: spread(9, 3, 1.3, { h: 1.3 }) },
+              { kind: 'windows', wins: spread(9, 3, 1.3, { h: 1.3 }) },
+            ],
+          },
+        ],
+      },
+    ),
     // D2: Nepal SBI Bank over the Purwanchal ice-cream parlour, roof kiosk, blue stair.
     lot('aeee99e7', 'Nepal SBI Bank', [-7.4, -157.0, -7.6, -164.0, -19.0, -164.0, -19.0, -157.0], {
       ground: 3.5,
@@ -1229,12 +1503,27 @@ function dharanCorner(): DistrictLot[] {
             e.extStairFlight(5.0, 0, 0.1, 1.9, 1.0, 3.5, 12, '#2a5ea8');
             // Octagonal glass kiosk with a dark hipped roof on the terrace.
             const [cx, cz] = [3.5, -3.5];
-            e.put(new THREE.CylinderGeometry(1.5, 1.5, 0.15, 8).translate(cx, top + 0.075, cz), '#bdb6a8');
-            e.put(new THREE.CylinderGeometry(1.35, 1.35, 2.3, 8, 1, true).translate(cx, top + 1.3, cz), '#88b4c8', 'glazing');
+            e.put(
+              new THREE.CylinderGeometry(1.5, 1.5, 0.15, 8).translate(cx, top + 0.075, cz),
+              '#bdb6a8',
+            );
+            e.put(
+              new THREE.CylinderGeometry(1.35, 1.35, 2.3, 8, 1, true).translate(cx, top + 1.3, cz),
+              '#88b4c8',
+              'glazing',
+            );
             e.put(new THREE.ConeGeometry(1.85, 1.2, 8).translate(cx, top + 3.05, cz), '#2d2f33');
             for (let i = 0; i < 8; i++) {
               const a = (i / 8) * Math.PI * 2;
-              e.box(cx + Math.cos(a) * 1.35 - 0.05, top + 0.15, cz + Math.sin(a) * 1.35 - 0.05, 0.1, 2.3, 0.1, '#e8e6e0');
+              e.box(
+                cx + Math.cos(a) * 1.35 - 0.05,
+                top + 0.15,
+                cz + Math.sin(a) * 1.35 - 0.05,
+                0.1,
+                2.3,
+                0.1,
+                '#e8e6e0',
+              );
             }
           },
         },
@@ -1249,7 +1538,16 @@ const LANE_SOUTH = -106.8;
 const LANE_NORTH = -112.5;
 
 function laneLots(): DistrictLot[] {
-  const ring = (x0: number, x1: number, back: number) => [x0, LANE_NORTH, x1, LANE_NORTH, x1, back, x0, back];
+  const ring = (x0: number, x1: number, back: number) => [
+    x0,
+    LANE_NORTH,
+    x1,
+    LANE_NORTH,
+    x1,
+    back,
+    x0,
+    back,
+  ];
   const face = (x0: number, x1: number, f: Omit<FaceSpec, 'dir' | 'hint'>): FaceSpec => ({
     dir: [0, 1],
     hint: [(x0 + x1) / 2, LANE_NORTH],
@@ -1259,8 +1557,18 @@ function laneLots(): DistrictLot[] {
   const upper = (n: number, W: number, wall: string): Storey[] =>
     Array.from({ length: n }, (_, k) =>
       k % 2
-        ? { kind: 'windows', wins: spread(W, Math.max(2, Math.round(W / 3.4)), 1.5, { h: 1.4 }), surround: '#e6e1d6' }
-        : { kind: 'balcony', rail: '#3a3d40', railKind: 'bars', slab: wall === '#d9d6cf' ? '#c7c2b7' : '#d3ccbe', wins: spread(W, Math.max(2, Math.round(W / 3.4)), 1.6, { h: 1.95, sill: 0.3 }) },
+        ? {
+            kind: 'windows',
+            wins: spread(W, Math.max(2, Math.round(W / 3.4)), 1.5, { h: 1.4 }),
+            surround: '#e6e1d6',
+          }
+        : {
+            kind: 'balcony',
+            rail: '#3a3d40',
+            railKind: 'bars',
+            slab: wall === '#d9d6cf' ? '#c7c2b7' : '#d3ccbe',
+            wins: spread(W, Math.max(2, Math.round(W / 3.4)), 1.6, { h: 1.95, sill: 0.3 }),
+          },
     );
   return [
     lot('8ca1afed', 'Gorkha lane block 1', ring(-27.9, -14.4, -118.6), {
@@ -1323,7 +1631,12 @@ function laneLots(): DistrictLot[] {
           ],
           floors: [
             { kind: 'windows', wins: spread(6.8, 2, 1.6, { h: 1.45 }), surround: '#e0c98f' },
-            { kind: 'balcony', rail: '#c9a54a', railKind: 'baluster', wins: spread(6.8, 2, 1.6, { h: 1.9, sill: 0.3 }) },
+            {
+              kind: 'balcony',
+              rail: '#c9a54a',
+              railKind: 'baluster',
+              wins: spread(6.8, 2, 1.6, { h: 1.9, sill: 0.3 }),
+            },
           ],
           extra: (e) => board(e, 'abhushan', 0.3, 2.75, 4.0, 0.2, '#6b1418'),
         }),
@@ -1374,35 +1687,57 @@ function laneLots(): DistrictLot[] {
       ],
     }),
     // The rear spot of 44c1d532 once its frontage was trimmed: a plain grey three-storey.
-    lot(undefined, 'Rear block behind Gorkha', [-24.2, -82.0, -39.3, -81.8, -39.4, -90.6, -24.2, -90.9], {
-      ground: 3.2,
-      levels: [3.0, 3.0],
-      wall: '#aeaca6',
-      faces: [
-        {
-          dir: [0, 1],
-          hint: [-31.8, -81.9],
-          pier: '#9f9d97',
-          recess: 0.6,
-          bays: [
-            { w: 3.0, kind: 'shutter', tint: '#9aa1a6' },
-            { w: 1.4, kind: 'door' },
-            { w: 10.7, kind: 'blank' },
-          ],
-          floors: [
-            { kind: 'windows', wins: spread(15.1, 4, 1.4, { h: 1.35 }) },
-            { kind: 'windows', wins: spread(15.1, 4, 1.4, { h: 1.35 }) },
-          ],
-        },
-      ],
-    }),
+    lot(
+      undefined,
+      'Rear block behind Gorkha',
+      [-24.2, -82.0, -39.3, -81.8, -39.4, -90.6, -24.2, -90.9],
+      {
+        ground: 3.2,
+        levels: [3.0, 3.0],
+        wall: '#aeaca6',
+        faces: [
+          {
+            dir: [0, 1],
+            hint: [-31.8, -81.9],
+            pier: '#9f9d97',
+            recess: 0.6,
+            bays: [
+              { w: 3.0, kind: 'shutter', tint: '#9aa1a6' },
+              { w: 1.4, kind: 'door' },
+              { w: 10.7, kind: 'blank' },
+            ],
+            floors: [
+              { kind: 'windows', wins: spread(15.1, 4, 1.4, { h: 1.35 }) },
+              { kind: 'windows', wins: spread(15.1, 4, 1.4, { h: 1.35 }) },
+            ],
+          },
+        ],
+      },
+    ),
   ];
 }
 
 /** Sixteen small mobile shops built against the north wall of Gorkha Department Store. */
 function gorkhaLaneShops(B: Buckets, col: CollisionWorld | null) {
   const e = new Elev(new Face(v(-5.0, -106.7), v(-59.8, -106.1)), B, col);
-  const keys: BoardKey[] = ['m1', 'm2', 'm3', 'm4', 'm6', 'm5', 'm7', 'm8', 'tailor', 'm9', 'm10', 'm3', 'm1', 'photo', 'm2', 'm6'];
+  const keys: BoardKey[] = [
+    'm1',
+    'm2',
+    'm3',
+    'm4',
+    'm6',
+    'm5',
+    'm7',
+    'm8',
+    'tailor',
+    'm9',
+    'm10',
+    'm3',
+    'm1',
+    'photo',
+    'm2',
+    'm6',
+  ];
   const unit = 2.9,
     x0 = 1.0,
     canopy = 3.45;
@@ -1411,9 +1746,19 @@ function gorkhaLaneShops(B: Buckets, col: CollisionWorld | null) {
     const x = x0 + i * unit;
     e.box(x, 0, 0, 0.24, canopy, 0.4, '#dcd7cd');
     const shut = i === 4 || i === 11;
-    if (shut) e.shutter(x + 0.26, 0.12, 0.12, unit - 0.28, canopy - 0.5, i === 4 ? '#5f7da8' : '#c9c6bb');
+    if (shut)
+      e.shutter(x + 0.26, 0.12, 0.12, unit - 0.28, canopy - 0.5, i === 4 ? '#5f7da8' : '#c9c6bb');
     else {
-      e.skin(x + 0.26, 0.12, 0.04, unit - 0.28, canopy - 0.45, rooms[i % rooms.length]!, '#ffffff', 'innerPaint');
+      e.skin(
+        x + 0.26,
+        0.12,
+        0.04,
+        unit - 0.28,
+        canopy - 0.45,
+        rooms[i % rooms.length]!,
+        '#ffffff',
+        'innerPaint',
+      );
       e.box(x + 0.3, 0.12, 0.35, unit - 0.36, 0.45, 0.5, '#3b3d40');
       e.box(x + 0.32, 0.57, 0.37, unit - 0.4, 0.5, 0.46, '#a9c8cf', 'glazing');
       e.box(x + 0.3, 1.07, 0.35, unit - 0.36, 0.04, 0.5, '#d9d9d4');
@@ -1463,15 +1808,37 @@ const ROWS: RowSpec[] = [
     maxWidth: 6,
     finish: 'dusty',
   },
-  { name: 'dharan-left', curb: [[-4.5, -144], [-3.5, -161], [-3.0, -173]], maxWidth: 4.5, finish: 'dusty' },
-  { name: 'dharan-corner', curb: [[-2.6, -177], [-0.5, -201]], maxWidth: 3, finish: 'dusty' },
+  {
+    name: 'dharan-left',
+    curb: [
+      [-4.5, -144],
+      [-3.5, -161],
+      [-3.0, -173],
+    ],
+    maxWidth: 4.5,
+    finish: 'dusty',
+  },
+  {
+    name: 'dharan-corner',
+    curb: [
+      [-2.6, -177],
+      [-0.5, -201],
+    ],
+    maxWidth: 3,
+    finish: 'dusty',
+  },
 ];
 
 function carriageways() {
   const aitabare: RoadSection[] = [];
-  for (let s = -3.5; s <= 124; s += 4) aitabare.push([aitabareAt(s, -HALF_ROAD), aitabareAt(s, HALF_ROAD)]);
+  for (let s = -3.5; s <= 124; s += 4)
+    aitabare.push([aitabareAt(s, -HALF_ROAD), aitabareAt(s, HALF_ROAD)]);
   const lane: RoadSection[] = [];
-  for (let x = -5.2; x >= -62.6; x -= 4.1) lane.push([[x, LANE_NORTH + 0.1], [x, LANE_SOUTH + 0.05]]);
+  for (let x = -5.2; x >= -62.6; x -= 4.1)
+    lane.push([
+      [x, LANE_NORTH + 0.1],
+      [x, LANE_SOUTH + 0.05],
+    ]);
   const mesh = buildSurveyCarriageways({ aitabare, gorkhaLane: lane });
   if (mesh) mesh.name = 'Aitabare carriageways';
   return mesh;
@@ -1486,7 +1853,15 @@ export class Props {
   constructor(private readonly col: CollisionWorld | null) {}
 
   /** Place a vertex-coloured model; pure-white parts take the tint. */
-  add(geo: THREE.BufferGeometry, x: number, z: number, yaw: number, tint?: string, scale = 1, y = 0) {
+  add(
+    geo: THREE.BufferGeometry,
+    x: number,
+    z: number,
+    yaw: number,
+    tint?: string,
+    scale = 1,
+    y = 0,
+  ) {
     const g = geo.clone();
     if (tint) {
       const c = g.getAttribute('color') as THREE.BufferAttribute,
@@ -1510,7 +1885,8 @@ export class Props {
   raw(geo: THREE.BufferGeometry, colour: string) {
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (g !== geo) geo.dispose();
-    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    for (const name of Object.keys(g.attributes))
+      if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     const c = new THREE.Color(colour),
       n = g.getAttribute('position').count,
       rgb = new Float32Array(n * 3);
@@ -1677,14 +2053,31 @@ function streetProps(col: CollisionWorld | null) {
   // Yellow crates outside Hotel Khukuri, a fruit cart, Dolphin's umbrella.
   for (let i = 0; i < 7; i++) {
     const [x, z] = aitabareAt(53 + (i % 4) * 0.55, -FRONT + 0.6 + Math.floor(i / 4) * 0.5);
-    props.raw(new THREE.BoxGeometry(0.5, 0.32, 0.38).rotateY(roadYaw).translate(x, 0.16 + (i > 4 ? 0.32 : 0), z), '#f2c230');
+    props.raw(
+      new THREE.BoxGeometry(0.5, 0.32, 0.38)
+        .rotateY(roadYaw)
+        .translate(x, 0.16 + (i > 4 ? 0.32 : 0), z),
+      '#f2c230',
+    );
   }
   props.solidBox(...aitabareAt(54, -FRONT + 0.85), 1.2, 0.5, roadYaw, 0.7);
   {
     const [x, z] = aitabareAt(23, -FRONT + 1.4);
-    props.raw(new THREE.BoxGeometry(1.6, 0.12, 0.9).rotateY(roadYaw).translate(x, 0.85, z), '#7a5232');
-    props.raw(new THREE.BoxGeometry(1.5, 0.22, 0.8).rotateY(roadYaw).translate(x, 1.0, z), '#e5a92a');
-    props.raw(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 10).rotateX(Math.PI / 2).rotateY(roadYaw).translate(x, 0.3, z), '#222');
+    props.raw(
+      new THREE.BoxGeometry(1.6, 0.12, 0.9).rotateY(roadYaw).translate(x, 0.85, z),
+      '#7a5232',
+    );
+    props.raw(
+      new THREE.BoxGeometry(1.5, 0.22, 0.8).rotateY(roadYaw).translate(x, 1.0, z),
+      '#e5a92a',
+    );
+    props.raw(
+      new THREE.CylinderGeometry(0.3, 0.3, 0.06, 10)
+        .rotateX(Math.PI / 2)
+        .rotateY(roadYaw)
+        .translate(x, 0.3, z),
+      '#222',
+    );
     props.solidBox(x, z, 0.8, 0.45, roadYaw);
   }
   {
@@ -1696,7 +2089,17 @@ function streetProps(col: CollisionWorld | null) {
   }
 
   // People on the footways, at the cafe and in the lane.
-  const clothes = ['#2f4f8f', '#b23a3a', '#e8e2d4', '#3a3a3a', '#6b8e4e', '#d9a441', '#7d3c8c', '#1f6f78', '#c9653a'];
+  const clothes = [
+    '#2f4f8f',
+    '#b23a3a',
+    '#e8e2d4',
+    '#3a3a3a',
+    '#6b8e4e',
+    '#d9a441',
+    '#7d3c8c',
+    '#1f6f78',
+    '#c9653a',
+  ];
   const person = (x: number, z: number, yaw: number) => {
     props.add(body, x, z, yaw, clothes[Math.floor(rand() * clothes.length)]);
     props.add(head, x, z, yaw);
@@ -1783,16 +2186,25 @@ export function buildAitabare(
     const first = row.curb[0]!,
       last = row.curb.at(-1)!;
     const axis = v(last[0] - first[0], last[1] - first[1]).normalize();
-    const sorted = [...list].sort((a, b) => Math.min(a.a.dot(axis), a.b.dot(axis)) - Math.min(b.a.dot(axis), b.b.dot(axis)));
+    const sorted = [...list].sort(
+      (a, b) => Math.min(a.a.dot(axis), a.b.dot(axis)) - Math.min(b.a.dot(axis), b.b.dot(axis)),
+    );
     return [rowPaving(row, sorted, collider)];
   });
   if (paving.length) {
-    const merged = mergeGeometries(paving.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+    const merged = mergeGeometries(
+      paving.map((g) => (g.index ? g.toNonIndexed() : g)),
+      false,
+    );
     if (merged) {
       merged.computeVertexNormals();
       const mesh = new THREE.Mesh(
         merged,
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }),
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 1,
+          side: THREE.DoubleSide,
+        }),
       );
       mesh.name = 'Aitabare footways';
       mesh.receiveShadow = true;
@@ -1805,6 +2217,9 @@ export function buildAitabare(
   if (props) group.add(props);
   const pavers = sideRoadPavers();
   if (pavers) group.add(pavers);
-  footprints.push(boxRing(SIDE_ROAD.s0 - 3.5, SIDE_ROAD.s0, 5, 46), boxRing(95.8, 101.6, FRONT, 10.6));
+  footprints.push(
+    boxRing(SIDE_ROAD.s0 - 3.5, SIDE_ROAD.s0, 5, 46),
+    boxRing(95.8, 101.6, FRONT, 10.6),
+  );
   return { group, replaced, reshaped, footprints, entrances };
 }

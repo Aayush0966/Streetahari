@@ -64,7 +64,12 @@ function shikhara(e: Elev, x: number, y: number, z: number, base: number, h: num
     [1, 1],
   ] as const) {
     const mini = new THREE.LatheGeometry(
-      [new THREE.Vector2(0.45, 0), new THREE.Vector2(0.4, 0.5), new THREE.Vector2(0.12, 1.4), new THREE.Vector2(0, 1.5)],
+      [
+        new THREE.Vector2(0.45, 0),
+        new THREE.Vector2(0.4, 0.5),
+        new THREE.Vector2(0.12, 1.4),
+        new THREE.Vector2(0, 1.5),
+      ],
       4,
     ).rotateY(Math.PI / 4);
     e.put(mini.translate(x + dx * base * 0.42, y, z + dz * base * 0.42), WHITE);
@@ -129,7 +134,10 @@ function gables(e: Elev, y: number, from: number, to: number, keys: readonly str
       s.lineTo(w + grow, 0.35);
       s.absellipse(w / 2, 0.35, w / 2 + grow, rise + grow, 0, Math.PI, false);
       s.lineTo(-grow, 0);
-      e.put(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(x, y, dz - 0.05), colour);
+      e.put(
+        new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(x, y, dz - 0.05),
+        colour,
+      );
     }
     e.skin(x + w / 2 - 0.42, y + 0.25, 0.235, 0.84, 0.84, skin(keys[i % keys.length]!));
   }
@@ -188,7 +196,16 @@ function temple(b: BuildingRecord, B: Buckets, col: CollisionWorld | null) {
       for (let s = 0.6; s < W - 2.6; s += 3.1) {
         e.skin(s, 0.45, 0.03, 2.6, 2.3, art.goods, '#ffffff', 'innerPaint');
         for (let k = 0; k < 6; k++)
-          e.box(s + 0.2 + k * 0.42, 1.2, 0.12, 0.09, 1.6, 0.09, k % 2 ? '#F29B1F' : '#E9C21E', 'inner');
+          e.box(
+            s + 0.2 + k * 0.42,
+            1.2,
+            0.12,
+            0.09,
+            1.6,
+            0.09,
+            k % 2 ? '#F29B1F' : '#E9C21E',
+            'inner',
+          );
       }
       e.sign(0.6, 2.75, 0.12, 2.6, 0.5, skin('rk_puja'));
     }
@@ -200,11 +217,23 @@ function temple(b: BuildingRecord, B: Buckets, col: CollisionWorld | null) {
   const depth = lot.depthAt(lot.face([-1, 0]), W * 0.25);
   front.box(1.2, roof + 0.25, -depth + 1.2, 5.0, 0.7, Math.min(5.0, depth - 2), WHITE); // spire plinth
   shikhara(front, 3.7, roof + 0.95, -Math.min(depth / 2, 3.6), 4.2, 6.8);
-  pagoda(front, W - 3.4, roof + 0.25, -Math.min(lot.depthAt(lot.face([-1, 0]), W - 3.4) / 2, 3.2), 4.6);
+  pagoda(
+    front,
+    W - 3.4,
+    roof + 0.25,
+    -Math.min(lot.depthAt(lot.face([-1, 0]), W - 3.4) / 2, 3.2),
+    4.6,
+  );
 }
 
 /** The puja market in front: blue tarp roof, magenta valance, stalls, flags, red name board. */
-function market(b: BuildingRecord, B: Buckets, col: CollisionWorld | null, rand: () => number, lamps: THREE.Vector3[]) {
+function market(
+  b: BuildingRecord,
+  B: Buckets,
+  col: CollisionWorld | null,
+  rand: () => number,
+  lamps: THREE.Vector3[],
+) {
   const lot = new Lot(ringOf(b));
   const f = lot.face([-1, 0]);
   const e = new Elev(f, B, col);
@@ -239,12 +268,41 @@ function market(b: BuildingRecord, B: Buckets, col: CollisionWorld | null, rand:
     if (x + 2.2 > gate0 && x < gate1) continue;
     e.box(x, 0, -1.6, 2.1, 0.8, 0.9, '#6E4B2E', 'inner');
     e.solid(x, -1.6, 2.1, 0.9, 0, 0.9);
-    for (let k = 0; k < 4; k++) e.box(x + 0.1 + k * 0.5, 0.8, -1.55, 0.45, 0.12, 0.8, cloth[(k + Math.floor(x)) % cloth.length]!, 'inner');
+    for (let k = 0; k < 4; k++)
+      e.box(
+        x + 0.1 + k * 0.5,
+        0.8,
+        -1.55,
+        0.45,
+        0.12,
+        0.8,
+        cloth[(k + Math.floor(x)) % cloth.length]!,
+        'inner',
+      );
     // Chunri and framed pictures on the back rack, marigold garlands from the eaves.
     e.skin(x, 0.9, -2.8, 2.1, 1.9, art.goods, '#ffffff', 'innerPaint');
     for (let k = 0; k < 4; k++)
-      e.box(x + 0.2 + k * 0.5, 1.4, -0.25, 0.08, 1.4 + rand() * 0.3, 0.08, k % 2 ? '#F29B1F' : '#E9C21E', 'inner');
-    for (let k = 0; k < 3; k++) e.box(x + 0.25 + k * 0.62, 1.1, -0.6, 0.5, 1.6, 0.04, cloth[(k * 2 + Math.floor(x)) % cloth.length]!, 'inner');
+      e.box(
+        x + 0.2 + k * 0.5,
+        1.4,
+        -0.25,
+        0.08,
+        1.4 + rand() * 0.3,
+        0.08,
+        k % 2 ? '#F29B1F' : '#E9C21E',
+        'inner',
+      );
+    for (let k = 0; k < 3; k++)
+      e.box(
+        x + 0.25 + k * 0.62,
+        1.1,
+        -0.6,
+        0.5,
+        1.6,
+        0.04,
+        cloth[(k * 2 + Math.floor(x)) % cloth.length]!,
+        'inner',
+      );
   }
   // Bamboo poles with saffron flags standing up through the tarp.
   for (let i = 0; i < 7; i++) {
@@ -277,7 +335,8 @@ function boundary(B: Buckets, col: CollisionWorld | null, from: P, to: P) {
   e.solid(0, -0.3, W - gate, 0.35, 0, 2.8);
   // Blue sheet gate, shut.
   e.box(W - gate + 0.05, 0.05, -0.2, gate - 0.1, 2.4, 0.06, '#3E6EA8');
-  for (let x = W - gate + 0.2; x < W - 0.1; x += 0.3) e.box(x, 0.05, -0.15, 0.06, 2.4, 0.03, '#335D90');
+  for (let x = W - gate + 0.2; x < W - 0.1; x += 0.3)
+    e.box(x, 0.05, -0.15, 0.06, 2.4, 0.03, '#335D90');
   e.solid(W - gate, -0.25, gate, 0.15, 0, 2.5);
 }
 
