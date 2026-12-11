@@ -151,14 +151,14 @@ View and other copyrighted captures are reference only: never put their pixels i
 
 ## Scripts
 
-| Command                               | Does                                   |
-| ------------------------------------- | -------------------------------------- |
-| `npm run dev`                         | Client + server with hot reload        |
-| `npm run build`                       | Production build of both workspaces    |
-| `npm run typecheck` / `lint` / `test` | Checks (also run in CI)                |
-| `npm run format`                      | Prettier                               |
-| `npm run db:up` / `db:down`           | Start / stop Postgres (Docker) |
-| `npm run db:migrate`                  | Apply pending SQL migrations           |
+| Command                               | Does                                |
+| ------------------------------------- | ----------------------------------- |
+| `npm run dev`                         | Client + server with hot reload     |
+| `npm run build`                       | Production build of both workspaces |
+| `npm run typecheck` / `lint` / `test` | Checks (also run in CI)             |
+| `npm run format`                      | Prettier                            |
+| `npm run db:up` / `db:down`           | Start / stop Postgres (Docker)      |
+| `npm run db:migrate`                  | Apply pending SQL migrations        |
 
 ## Coordinates
 
