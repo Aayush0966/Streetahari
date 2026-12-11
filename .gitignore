@@ -20,7 +20,8 @@ __pycache__/
 pipeline/data/
 pipeline/out/
 survey/data/
-client/public/tiles/
+client/public/tiles/*
+!client/public/tiles/phase0.json
 
 # Large binary assets (add Git LFS or object storage before committing these)
 assets/splats/*
