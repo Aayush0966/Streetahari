@@ -258,7 +258,10 @@ export class World {
     url.searchParams.set('cam', [p.x, p.y, p.z, target.x, target.y, target.z].map(r).join(','));
     if (this.timeOverride !== null) {
       const m = Math.floor(this.timeOverride);
-      url.searchParams.set('time', `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      url.searchParams.set(
+        'time',
+        `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`,
+      );
     }
     return url.toString();
   }
@@ -399,7 +402,10 @@ export class World {
     this.envGround = new THREE.MeshBasicMaterial({ color: '#8f8574' }); // dusty ground bounce
     this.skyScene.add(
       sky.clone(),
-      new THREE.Mesh(new THREE.CircleGeometry(4000, 32).rotateX(-Math.PI / 2).translate(0, -40, 0), this.envGround),
+      new THREE.Mesh(
+        new THREE.CircleGeometry(4000, 32).rotateX(-Math.PI / 2).translate(0, -40, 0),
+        this.envGround,
+      ),
     );
     this.refreshEnvironment();
     this.scene.environmentIntensity = 0.9; // shaded walls stay bright in the captures
@@ -433,7 +439,9 @@ export class World {
 
     // Built-up area: dusty earth under the town, fading through scrub into the fields
     // along the town edge (cityBounds.ts) instead of stopping on a square.
-    const townGeo = new THREE.PlaneGeometry(AREA_HALF * 2, AREA_HALF * 2, 96, 96).rotateX(-Math.PI / 2);
+    const townGeo = new THREE.PlaneGeometry(AREA_HALF * 2, AREA_HALF * 2, 96, 96).rotateX(
+      -Math.PI / 2,
+    );
     const tp = townGeo.getAttribute('position');
     const rgba = new Float32Array(tp.count * 4);
     const tint = new THREE.Color();
@@ -485,16 +493,28 @@ export class World {
         (data) => ({ data }),
         (error: unknown) => ({ error }),
       );
-      const facadeRequest = Promise.all([cityRequest, loadFacadeDoc()]).then(async ([result, doc]) => {
-        const atlas = 'data' in result && doc && !this.abort.signal.aborted
-          ? await createFacadeAtlas(doc, result.data.buildings, anisotropy).catch((err: unknown) => {
-              console.warn('facade atlas not loaded; procedural facades only', err);
-              return null;
-            })
-          : null;
-        return { result, doc, atlas };
-      });
-      const [{ result, doc, atlas }, plazaDetail, rowDetail, rowsTexture, aitabareTexture, bazaarTexture] = await Promise.all([
+      const facadeRequest = Promise.all([cityRequest, loadFacadeDoc()]).then(
+        async ([result, doc]) => {
+          const atlas =
+            'data' in result && doc && !this.abort.signal.aborted
+              ? await createFacadeAtlas(doc, result.data.buildings, anisotropy).catch(
+                  (err: unknown) => {
+                    console.warn('facade atlas not loaded; procedural facades only', err);
+                    return null;
+                  },
+                )
+              : null;
+          return { result, doc, atlas };
+        },
+      );
+      const [
+        { result, doc, atlas },
+        plazaDetail,
+        rowDetail,
+        rowsTexture,
+        aitabareTexture,
+        bazaarTexture,
+      ] = await Promise.all([
         facadeRequest,
         loadPlazaDetails(anisotropy).catch((err: unknown) => {
           console.warn('QFX detail sheet failed to load', err);
@@ -588,7 +608,12 @@ export class World {
         this.entrances.push(...rows.entrances);
         for (const id of rows.replaced) surveyed.add(id);
         ordinaryBuildings = ordinaryBuildings.filter((b) => !rows.replaced.has(b.id));
-        const districtShops = buildDistrictFrontages(ordinaryBuildings, rowsTexture, rowSigns, collider);
+        const districtShops = buildDistrictFrontages(
+          ordinaryBuildings,
+          rowsTexture,
+          rowSigns,
+          collider,
+        );
         if (districtShops.meshes.length) this.scene.add(...districtShops.meshes);
         for (const id of districtShops.replaced) surveyed.add(id);
         ordinaryBuildings = ordinaryBuildings.filter((b) => !districtShops.replaced.has(b.id));
@@ -632,7 +657,8 @@ export class World {
           this.extraLamps.push(...mandir.lamps);
         }
       }
-      for (const lm of data.landmarks) if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
+      for (const lm of data.landmarks)
+        if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
       this.junction = buildJunction(collider);
@@ -653,7 +679,8 @@ export class World {
       if (surveyRoads instanceof THREE.Mesh) {
         applyGroundDetail(surveyRoads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
       }
-      for (const m of pendingAsphalt) applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+      for (const m of pendingAsphalt)
+        applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
       const town = this.scene.getObjectByName('town-ground') as THREE.Mesh | undefined;
       if (town) applyGroundDetail(town.material as THREE.MeshLambertMaterial, 'earth', groundAO);
       this.groundAO = groundAO;
@@ -665,10 +692,17 @@ export class World {
         buildRoofProps(ordinaryBuildings),
         countrysideTrees(data.roads),
         // Yard trees, kept off the photo-surveyed street fronts round the chowk.
-        townTrees([...data.buildings, ...lotFootprints], data.roads, (x, z) =>
-          Math.hypot(x, z) < SURVEY_RADIUS * 0.55 ||
-          ponds.some(([outer, ...holes]) => outer && pointInPolygon(outer, x, z) &&
-            !holes.some((hole) => pointInPolygon(hole, x, z))),
+        townTrees(
+          [...data.buildings, ...lotFootprints],
+          data.roads,
+          (x, z) =>
+            Math.hypot(x, z) < SURVEY_RADIUS * 0.55 ||
+            ponds.some(
+              ([outer, ...holes]) =>
+                outer &&
+                pointInPolygon(outer, x, z) &&
+                !holes.some((hole) => pointInPolygon(hole, x, z)),
+            ),
         ),
       );
       this.disposeObject(this.placeholder);
@@ -677,8 +711,14 @@ export class World {
       const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
       // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
       this.scene.add(
-        buildStreetLife(townRoads, data.buildings, centre, 2024, SURVEY_RADIUS, this.rowsController?.turnLane)
-          .group,
+        buildStreetLife(
+          townRoads,
+          data.buildings,
+          centre,
+          2024,
+          SURVEY_RADIUS,
+          this.rowsController?.turnLane,
+        ).group,
         // Flex banners, hanging boards and AC units over the shopfronts (captures).
         buildFacadeClutter(data.buildings, townRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
       );

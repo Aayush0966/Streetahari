@@ -171,7 +171,16 @@ export class Painter {
   /** A row of equal labelled chips, e.g. the country tags under DOLPHIN EDUCATION. */
   chips(
     items: readonly string[],
-    o: { y: number; h: number; x0?: number; x1?: number; bg: string; fg: string; font?: Font; gap?: number },
+    o: {
+      y: number;
+      h: number;
+      x0?: number;
+      x1?: number;
+      bg: string;
+      fg: string;
+      font?: Font;
+      gap?: number;
+    },
   ) {
     const x0 = o.x0 ?? 0.06,
       x1 = o.x1 ?? 0.94,
@@ -180,7 +189,12 @@ export class Painter {
     items.forEach((t, i) => {
       const x = x0 + i * (cw + gap);
       this.rect(x, o.y - o.h / 2, cw, o.h, o.bg);
-      this.sub(x, o.y - o.h / 2, cw, o.h).text(t, { size: 0.7, color: o.fg, font: o.font, maxW: 0.88 });
+      this.sub(x, o.y - o.h / 2, cw, o.h).text(t, {
+        size: 0.7,
+        color: o.fg,
+        font: o.font,
+        maxW: 0.88,
+      });
     });
   }
 }
@@ -192,7 +206,11 @@ export interface BoardDef {
   draw: (p: Painter) => void;
 }
 
-export const board = (w: number, h: number, draw: (p: Painter) => void): BoardDef => ({ w, h, draw });
+export const board = (w: number, h: number, draw: (p: Painter) => void): BoardDef => ({
+  w,
+  h,
+  draw,
+});
 const B = board;
 
 /** One-line board, optionally with a smaller second line. */
@@ -283,13 +301,30 @@ export const BOARDS = {
     sub: 'वैदेशिक रोजगार सेवा',
     subColor: '#c8282d',
   }),
-  n2_hr: plain(3.6, 0.62, '#1f5aa8', '#ffffff', 'एच.आर. सर्भिसेज', { font: 'deva', border: '#f2cf2b' }),
+  n2_hr: plain(3.6, 0.62, '#1f5aa8', '#ffffff', 'एच.आर. सर्भिसेज', {
+    font: 'deva',
+    border: '#f2cf2b',
+  }),
   khatri: B(4.3, 0.9, (p) => {
     p.fill('#2d2f86');
     p.frame('#f2d23c', 0.06);
     p.circle(0.09, 0.5, 0.3, '#f2d23c');
-    p.text('खत्री मेडिकल हल', { x: 0.55, y: 0.42, size: 0.5, color: '#ffffff', font: 'deva', maxW: 0.8 });
-    p.text('इटहरी-६, आइतबारे रोड', { x: 0.55, y: 0.82, size: 0.2, color: '#f2d23c', font: 'deva', maxW: 0.8 });
+    p.text('खत्री मेडिकल हल', {
+      x: 0.55,
+      y: 0.42,
+      size: 0.5,
+      color: '#ffffff',
+      font: 'deva',
+      maxW: 0.8,
+    });
+    p.text('इटहरी-६, आइतबारे रोड', {
+      x: 0.55,
+      y: 0.82,
+      size: 0.2,
+      color: '#f2d23c',
+      font: 'deva',
+      maxW: 0.8,
+    });
   }),
   aushadhi: B(4.4, 0.85, (p) => {
     p.fill('#2d2f86');
@@ -297,7 +332,10 @@ export const BOARDS = {
     p.text('औषधि पसल', { x: 0.56, y: 0.44, size: 0.58, color: '#ffffff', font: 'deva', maxW: 0.8 });
     p.rect(0.18, 0.84, 0.76, 0.06, '#f2d23c');
   }),
-  aushadhi_v: plain(1.9, 0.62, '#2d2f86', '#ffffff', 'औषधि पसल', { font: 'deva', border: '#f2d23c' }),
+  aushadhi_v: plain(1.9, 0.62, '#2d2f86', '#ffffff', 'औषधि पसल', {
+    font: 'deva',
+    border: '#f2d23c',
+  }),
   himalayan_hr: plain(4.6, 0.8, '#f4f4f2', '#1f4f99', 'हिमालयन गोर्खा एच.आर. सोलुसन प्रा.लि.', {
     font: 'deva',
     border: '#1f4f99',
@@ -311,7 +349,13 @@ export const BOARDS = {
     // Guitars, drums and speakers printed under the name.
     for (let i = 0; i < 6; i++) {
       const x = 0.1 + i * 0.16;
-      p.rect(x, 0.5, 0.1, 0.3, ['#7a3e1c', '#1e1f21', '#b42a2a', '#1e1f21', '#c18a3a', '#2c2d30'][i]!);
+      p.rect(
+        x,
+        0.5,
+        0.1,
+        0.3,
+        ['#7a3e1c', '#1e1f21', '#b42a2a', '#1e1f21', '#c18a3a', '#2c2d30'][i]!,
+      );
       p.circle(x + 0.05, 0.62, 0.08, '#d9d5cc');
     }
     p.rect(0.04, 0.88, 0.92, 0.05, '#1e5cb0');
@@ -323,11 +367,27 @@ export const BOARDS = {
     p.rect(0.12, 0.42, 0.05, 0.08, '#c8a44a');
     p.text('खुकुरी होटल एण्ड लज', { x: 0.56, size: 0.56, font: 'deva', maxW: 0.78 });
   }),
-  khukuri_en: plain(3.2, 0.45, '#2a2b2d', '#f0f0ea', 'HOTEL KHUKURI & LODGE', { border: '#8c8f91' }),
+  khukuri_en: plain(3.2, 0.45, '#2a2b2d', '#f0f0ea', 'HOTEL KHUKURI & LODGE', {
+    border: '#8c8f91',
+  }),
   evan: B(1.8, 0.5, (p) => {
     p.fill('#1b1c1e');
-    p.text('EVAN', { y: 0.42, size: 0.62, color: '#f2f2ee', font: 'serif', weight: 400, maxW: 0.7 });
-    p.text('foot wear', { y: 0.84, size: 0.2, color: '#d9d9d4', font: 'serif', italic: true, weight: 400 });
+    p.text('EVAN', {
+      y: 0.42,
+      size: 0.62,
+      color: '#f2f2ee',
+      font: 'serif',
+      weight: 400,
+      maxW: 0.7,
+    });
+    p.text('foot wear', {
+      y: 0.84,
+      size: 0.2,
+      color: '#d9d9d4',
+      font: 'serif',
+      italic: true,
+      weight: 400,
+    });
   }),
   hotel_roof: plain(2.6, 0.7, '#1f4fa0', '#ffffff', 'HOTEL', { border: '#e9eef6' }),
   solar_hr: B(4.8, 0.95, (p) => {
@@ -340,7 +400,14 @@ export const BOARDS = {
   }),
   fashion_hill: B(4.2, 0.5, (p) => {
     p.fill('#202124');
-    p.text('Fashion Hill', { y: 0.46, size: 0.62, color: '#f1f1ee', font: 'serif', italic: true, maxW: 0.7 });
+    p.text('Fashion Hill', {
+      y: 0.46,
+      size: 0.62,
+      color: '#f1f1ee',
+      font: 'serif',
+      italic: true,
+      maxW: 0.7,
+    });
     p.rect(0.08, 0.86, 0.84, 0.05, '#c99a4a');
   }),
   fifa_mobile: B(4.0, 0.6, (p) => {
@@ -348,8 +415,14 @@ export const BOARDS = {
     p.frame('#f2cf2b', 0.07);
     p.text('Fifa Mobile Repairing Center', { size: 0.48, color: '#f2cf2b', maxW: 0.9 });
   }),
-  mayur: plain(4.0, 0.62, '#1f5aa8', '#ffffff', 'मयुर गेष्ट हाउस एण्ड लज', { font: 'deva', border: '#e9eef6' }),
-  khaja: plain(2.6, 0.5, '#c8282d', '#ffffff', 'नेपाली खाजा घर', { font: 'deva', border: '#f3f0ea' }),
+  mayur: plain(4.0, 0.62, '#1f5aa8', '#ffffff', 'मयुर गेष्ट हाउस एण्ड लज', {
+    font: 'deva',
+    border: '#e9eef6',
+  }),
+  khaja: plain(2.6, 0.5, '#c8282d', '#ffffff', 'नेपाली खाजा घर', {
+    font: 'deva',
+    border: '#f3f0ea',
+  }),
   bakery: B(5.6, 1.05, (p) => {
     p.fill('#141517');
     p.circle(0.09, 0.5, 0.36, '#c8282d');
@@ -364,10 +437,22 @@ export const BOARDS = {
     p.circle(0.12, 0.42, 0.24, '#1d6fb8');
     p.rect(0.07, 0.42, 0.1, 0.12, '#3a9a43');
     p.text('PURBELI', { x: 0.12, y: 0.82, size: 0.15, color: '#1f4f99' });
-    p.text('PURBELI TRADE-LINK PVT. LTD.', { x: 0.6, y: 0.24, size: 0.24, color: '#1f4f99', maxW: 0.74 });
+    p.text('PURBELI TRADE-LINK PVT. LTD.', {
+      x: 0.6,
+      y: 0.24,
+      size: 0.24,
+      color: '#1f4f99',
+      maxW: 0.74,
+    });
     p.text('SUPPLIERS OF', { x: 0.6, y: 0.48, size: 0.14, color: '#222', maxW: 0.7 });
     p.text('BIRTHDAY & BAKERY GOODS', { x: 0.6, y: 0.63, size: 0.15, color: '#c8282d', maxW: 0.7 });
-    p.text('DISPOSABLE ITEMS · CAFE ACCESSORIES', { x: 0.6, y: 0.8, size: 0.13, color: '#222', maxW: 0.74 });
+    p.text('DISPOSABLE ITEMS · CAFE ACCESSORIES', {
+      x: 0.6,
+      y: 0.8,
+      size: 0.13,
+      color: '#222',
+      maxW: 0.74,
+    });
   }),
   cafe_top: B(7.4, 1.5, (p) => {
     p.fill('#121314');
@@ -399,7 +484,13 @@ export const BOARDS = {
   dolphin: B(9.8, 1.35, (p) => {
     p.fill('#a3203a');
     p.rect(0, 0.9, 1, 0.1, '#86172e');
-    p.text('DOLPHIN  EDUCATION', { y: 0.4, size: 0.5, color: '#f6d02e', maxW: 0.9, stroke: '#6b1123' });
+    p.text('DOLPHIN  EDUCATION', {
+      y: 0.4,
+      size: 0.5,
+      color: '#f6d02e',
+      maxW: 0.9,
+      stroke: '#6b1123',
+    });
     p.chips(['USA', 'UK', 'AUSTRALIA', 'CANADA', 'NEW ZEALAND'], {
       y: 0.78,
       h: 0.16,
@@ -416,7 +507,14 @@ export const BOARDS = {
     p.text('रोमन', { x: 0.15, y: 0.46, size: 0.52, color: '#f6d02e', font: 'deva', maxW: 0.26 });
     for (let i = 0; i < 5; i++) p.circle(0.37 + i * 0.075, 0.42, 0.16, '#e9eef0');
     p.rect(0.72, 0.2, 0.24, 0.56, '#d9dfe2');
-    p.text('प्रिन्टिङ प्रेस', { x: 0.52, y: 0.82, size: 0.18, color: '#f6d02e', font: 'deva', maxW: 0.4 });
+    p.text('प्रिन्टिङ प्रेस', {
+      x: 0.52,
+      y: 0.82,
+      size: 0.18,
+      color: '#f6d02e',
+      font: 'deva',
+      maxW: 0.4,
+    });
   }),
   oasis: B(5.2, 1.1, (p) => {
     p.fill('#1e3f86');
@@ -435,9 +533,28 @@ export const BOARDS = {
     p.circle(0.05, 0.5, 0.36, '#1f4f99');
     p.circle(0.05, 0.5, 0.22, '#f4f3ef');
     p.text('MIROKU GLOBAL', { x: 0.24, y: 0.33, size: 0.38, color: '#1f4f99', maxW: 0.28 });
-    p.text('EDUCATIONAL CONSULTANCY', { x: 0.24, y: 0.62, size: 0.17, color: '#c8282d', maxW: 0.28 });
-    p.text('Itahari-6, Dharan Line, Sunsari', { x: 0.24, y: 0.84, size: 0.13, color: '#444', maxW: 0.28 });
-    p.text('Study & Work in', { x: 0.52, y: 0.24, size: 0.18, color: '#333', italic: true, maxW: 0.2 });
+    p.text('EDUCATIONAL CONSULTANCY', {
+      x: 0.24,
+      y: 0.62,
+      size: 0.17,
+      color: '#c8282d',
+      maxW: 0.28,
+    });
+    p.text('Itahari-6, Dharan Line, Sunsari', {
+      x: 0.24,
+      y: 0.84,
+      size: 0.13,
+      color: '#444',
+      maxW: 0.28,
+    });
+    p.text('Study & Work in', {
+      x: 0.52,
+      y: 0.24,
+      size: 0.18,
+      color: '#333',
+      italic: true,
+      maxW: 0.2,
+    });
     p.text('JAPAN', { x: 0.6, y: 0.55, size: 0.46, color: '#c8282d', maxW: 0.2 });
     p.circle(0.715, 0.55, 0.1, '#c8282d');
     p.text('KOREA', { x: 0.82, y: 0.55, size: 0.46, color: '#1f4f99', maxW: 0.2 });
@@ -462,8 +579,14 @@ export const BOARDS = {
     sub: 'मेनपावर',
     subColor: '#c8282d',
   }),
-  gajur: plain(2.5, 0.68, '#c8282d', '#ffffff', 'गजुरमुखी ज्वेलर्स', { font: 'deva', border: '#f3f0ea' }),
-  arogya: plain(2.7, 0.55, '#2d7a48', '#ffffff', 'आरोग्य फार्मेसी', { font: 'deva', border: '#e9eee9' }),
+  gajur: plain(2.5, 0.68, '#c8282d', '#ffffff', 'गजुरमुखी ज्वेलर्स', {
+    font: 'deva',
+    border: '#f3f0ea',
+  }),
+  arogya: plain(2.7, 0.55, '#2d7a48', '#ffffff', 'आरोग्य फार्मेसी', {
+    font: 'deva',
+    border: '#e9eee9',
+  }),
   fancy: plain(3.2, 0.5, '#f4f3ef', '#c8282d', 'फेन्सी स्टोर', { font: 'deva', border: '#c8282d' }),
   ime: B(5.6, 0.82, (p) => {
     p.fill('#f6f6f3');
@@ -472,17 +595,41 @@ export const BOARDS = {
     p.text('IME', { x: 0.13, y: 0.52, size: 0.56, color: '#ffffff', maxW: 0.18 });
     p.text('Money Transfer', { x: 0.48, y: 0.5, size: 0.36, color: '#1d4f9c', maxW: 0.38 });
     p.rect(0.7, 0.22, 0.26, 0.56, '#1d4f9c');
-    p.text('मोबाइल रिचार्ज', { x: 0.83, y: 0.5, size: 0.26, color: '#ffffff', font: 'deva', maxW: 0.24 });
+    p.text('मोबाइल रिचार्ज', {
+      x: 0.83,
+      y: 0.5,
+      size: 0.26,
+      color: '#ffffff',
+      font: 'deva',
+      maxW: 0.24,
+    });
   }),
   ime_red: plain(3.1, 0.45, '#d8262f', '#ffffff', 'IME पेमेन्ट सेवा', { font: 'deva' }),
   siddhakali: B(3.4, 0.72, (p) => {
     p.fill('#f4f4f1');
     p.frame('#2d8a48', 0.06);
     p.circle(0.09, 0.45, 0.24, '#2a2b2d');
-    p.text('सिद्धकाली मोबाइल सोलुसन', { x: 0.57, y: 0.42, size: 0.36, color: '#2d8a48', font: 'deva', maxW: 0.8 });
-    p.text('मोबाइल बिक्री तथा मर्मत', { x: 0.57, y: 0.8, size: 0.18, color: '#c8282d', font: 'deva', maxW: 0.7 });
+    p.text('सिद्धकाली मोबाइल सोलुसन', {
+      x: 0.57,
+      y: 0.42,
+      size: 0.36,
+      color: '#2d8a48',
+      font: 'deva',
+      maxW: 0.8,
+    });
+    p.text('मोबाइल बिक्री तथा मर्मत', {
+      x: 0.57,
+      y: 0.8,
+      size: 0.18,
+      color: '#c8282d',
+      font: 'deva',
+      maxW: 0.7,
+    });
   }),
-  fancy_s2: plain(3.0, 0.62, '#f4f3ef', '#a3203a', '१५ मार्ट फेन्सी पसल', { font: 'deva', border: '#a3203a' }),
+  fancy_s2: plain(3.0, 0.62, '#f4f3ef', '#a3203a', '१५ मार्ट फेन्सी पसल', {
+    font: 'deva',
+    border: '#a3203a',
+  }),
   repair_vert: plain(2.2, 0.5, '#f4f3ef', '#c8282d', 'मोबाइल तथा मर्मत', { font: 'deva' }),
   goodlife: plain(1.9, 0.7, '#f4f3ef', '#1f4f99', 'गुड लाइफ', {
     font: 'deva',
@@ -504,14 +651,31 @@ export const BOARDS = {
   }),
   manpower_v: plain(1.9, 0.55, '#f4f3ef', '#c8282d', 'मेनपावर', { font: 'deva', border: '#1f4f99' }),
   kirana: plain(2.8, 0.55, '#f2cf2b', '#c8282d', 'किराना पसल', { font: 'deva' }),
-  hardware: plain(3.0, 0.55, '#f4f3ef', '#1f4f99', 'हार्डवेयर पसल', { font: 'deva', border: '#1f4f99' }),
+  hardware: plain(3.0, 0.55, '#f4f3ef', '#1f4f99', 'हार्डवेयर पसल', {
+    font: 'deva',
+    border: '#1f4f99',
+  }),
   alfabeta: B(4.1, 0.82, (p) => {
     p.fill('#f6f5f2');
     p.frame('#c9ccce', 0.04);
     p.circle(0.12, 0.42, 0.24, '#e0592a');
     p.circle(0.12, 0.42, 0.13, '#f6f5f2');
-    p.text('Alfa Beta', { x: 0.58, y: 0.42, size: 0.56, color: '#d63a28', font: 'serif', italic: true, maxW: 0.7 });
-    p.text('IELTS · PTE · STUDY ABROAD', { x: 0.58, y: 0.84, size: 0.15, color: '#333', maxW: 0.7 });
+    p.text('Alfa Beta', {
+      x: 0.58,
+      y: 0.42,
+      size: 0.56,
+      color: '#d63a28',
+      font: 'serif',
+      italic: true,
+      maxW: 0.7,
+    });
+    p.text('IELTS · PTE · STUDY ABROAD', {
+      x: 0.58,
+      y: 0.84,
+      size: 0.15,
+      color: '#333',
+      maxW: 0.7,
+    });
   }),
   pearl: B(4.3, 0.75, (p) => {
     p.fill('#2a1616');
@@ -528,7 +692,14 @@ export const BOARDS = {
       p.c.restore();
     }
     p.text('PEARL', { x: 0.58, y: 0.38, size: 0.48, color: '#f6f1ea', font: 'serif', maxW: 0.6 });
-    p.text('Makeup & Nail Studio', { x: 0.58, y: 0.8, size: 0.22, color: '#f6f1ea', font: 'serif', maxW: 0.66 });
+    p.text('Makeup & Nail Studio', {
+      x: 0.58,
+      y: 0.8,
+      size: 0.22,
+      color: '#f6f1ea',
+      font: 'serif',
+      maxW: 0.66,
+    });
   }),
   fancy_tailors: plain(3.8, 0.75, '#f4f3ef', '#c8282d', 'फेन्सी टेलर्स', {
     font: 'deva',
@@ -536,8 +707,14 @@ export const BOARDS = {
     sub: 'लेडीज तथा जेन्ट्स',
     subColor: '#1f4f99',
   }),
-  general_store: plain(2.4, 0.7, '#1f4f99', '#ffffff', 'जनरल स्टोर', { font: 'deva', border: '#c8282d' }),
-  cosmetic: plain(3.6, 0.7, '#f4f3ef', '#a3203a', 'कस्मेटिक पसल', { font: 'deva', border: '#a3203a' }),
+  general_store: plain(2.4, 0.7, '#1f4f99', '#ffffff', 'जनरल स्टोर', {
+    font: 'deva',
+    border: '#c8282d',
+  }),
+  cosmetic: plain(3.6, 0.7, '#f4f3ef', '#a3203a', 'कस्मेटिक पसल', {
+    font: 'deva',
+    border: '#a3203a',
+  }),
   // ---------------------------------------------------------------- Dharan road corner row
   heritage: B(4.3, 0.72, (p) => {
     p.fill('#1b1c1e');
@@ -551,7 +728,13 @@ export const BOARDS = {
     p.circle(0.84, 0.5, 0.3, '#2f9b55');
     p.text('G', { x: 0.84, y: 0.52, size: 0.4, color: '#ffffff' });
     p.text('GLOBAL', { x: 0.42, y: 0.38, size: 0.34, color: '#2f9b55', maxW: 0.6 });
-    p.text('JAPAN · CANADA · EUROPE · UK · S.KOREA', { x: 0.42, y: 0.7, size: 0.12, color: '#c8282d', maxW: 0.66 });
+    p.text('JAPAN · CANADA · EUROPE · UK · S.KOREA', {
+      x: 0.42,
+      y: 0.7,
+      size: 0.12,
+      color: '#c8282d',
+      maxW: 0.66,
+    });
   }),
   global_banner: B(6.6, 1.2, (p) => {
     p.fill('#f6f6f3');
@@ -575,7 +758,14 @@ export const BOARDS = {
     p.fill('#1d2f6f');
     p.circle(0.07, 0.5, 0.3, '#2ab0e8');
     p.circle(0.07, 0.5, 0.1, '#1d2f6f');
-    p.text('नेपाल एसबिआई बैंक लिमिटेड', { x: 0.39, y: 0.5, size: 0.3, color: '#ffffff', font: 'deva', maxW: 0.42 });
+    p.text('नेपाल एसबिआई बैंक लिमिटेड', {
+      x: 0.39,
+      y: 0.5,
+      size: 0.3,
+      color: '#ffffff',
+      font: 'deva',
+      maxW: 0.42,
+    });
     p.text('NEPAL SBI BANK LTD.', { x: 0.79, y: 0.5, size: 0.3, color: '#ffffff', maxW: 0.36 });
   }),
   atm: plain(1.1, 0.5, '#1d4f9c', '#ffffff', 'ATM'),

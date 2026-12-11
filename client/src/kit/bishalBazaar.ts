@@ -1,7 +1,14 @@
 import * as THREE from 'three';
 import type { CollisionWorld } from '../world/collision';
 import type { BuildingRecord } from '../world/phase0';
-import { board, loadBoardAtlas, packBoards, plain, slotSkin, type BoardDef } from './aitabareBoards';
+import {
+  board,
+  loadBoardAtlas,
+  packBoards,
+  plain,
+  slotSkin,
+  type BoardDef,
+} from './aitabareBoards';
 import { Props, yawAlong } from './aitabarePath';
 import { art, Buckets, Elev, Face, Lot, v, type P, type Skin } from './chowkKit';
 import { mulberry32 } from './random';
@@ -36,11 +43,35 @@ const CG = 'f9b8c54e';
 /** National Galli centreline (OSM lane south off the highway, scene metres). */
 const GALLI: readonly P[] = [v(-91, -9), v(-91, 0), v(-92, 6), v(-95, 50), v(-96, 57)];
 
-const KURTA = ['#d23a6e', '#f2a7c3', '#7a1f3d', '#1f8a8a', '#e8c547', '#3d5fb0', '#e46a2e', '#efe4d2', '#9b59b6', '#c0392b', '#2e8b57', '#f5f0e6'];
+const KURTA = [
+  '#d23a6e',
+  '#f2a7c3',
+  '#7a1f3d',
+  '#1f8a8a',
+  '#e8c547',
+  '#3d5fb0',
+  '#e46a2e',
+  '#efe4d2',
+  '#9b59b6',
+  '#c0392b',
+  '#2e8b57',
+  '#f5f0e6',
+];
 
 // ---------------------------------------------------------------- boards
 
-const GALLI_BOARDS = ['g_fashion', 'g_kurta', 'g_saree', 'g_kids', 'g_boutique', 'g_ready', 'g_cosmetic', 'g_shoes', 'g_tailor', 'g_ladies'] as const;
+const GALLI_BOARDS = [
+  'g_fashion',
+  'g_kurta',
+  'g_saree',
+  'g_kids',
+  'g_boutique',
+  'g_ready',
+  'g_cosmetic',
+  'g_shoes',
+  'g_tailor',
+  'g_ladies',
+] as const;
 
 export const BAZAAR_BOARDS: Record<string, BoardDef> = {
   // The long green board over the arcade: the name twice, white on green.
@@ -48,39 +79,89 @@ export const BAZAAR_BOARDS: Record<string, BoardDef> = {
     p.fill('#1d7a3e');
     p.frame('#e9efe6', 0.05);
     p.rect(0, 0.84, 1, 0.08, '#14592c');
-    for (const x of [0.25, 0.75]) p.text('बिशाल बजार', { x, y: 0.47, size: 0.62, color: '#ffffff', font: 'deva', maxW: 0.42, stroke: '#0f4a23' });
+    for (const x of [0.25, 0.75])
+      p.text('बिशाल बजार', {
+        x,
+        y: 0.47,
+        size: 0.62,
+        color: '#ffffff',
+        font: 'deva',
+        maxW: 0.42,
+        stroke: '#0f4a23',
+      });
     p.circle(0.5, 0.47, 0.12, '#f3d250');
   }),
-  bb_lane: plain(3.4, 0.55, '#b3262a', '#ffffff', 'बिशाल बजार भित्र', { font: 'deva', border: '#f3d250' }),
+  bb_lane: plain(3.4, 0.55, '#b3262a', '#ffffff', 'बिशाल बजार भित्र', {
+    font: 'deva',
+    border: '#f3d250',
+  }),
   cg_fascia: board(11.6, 0.84, (p) => {
     p.fill('#1c3f8f');
     p.rect(0.03, 0.1, 0.085, 0.8, '#d7262e');
     p.text('CG', { x: 0.0725, size: 0.62, color: '#ffffff', maxW: 0.075 });
     p.text('DIGITAL', { x: 0.34, size: 0.58, color: '#ffffff', maxW: 0.36 });
     p.rect(0.56, 0.2, 0.004, 0.6, '#9fb6e6');
-    p.text('ELECTRONICS · MOBILES · APPLIANCES', { x: 0.78, size: 0.3, color: '#dfe8fa', maxW: 0.4, weight: 600 });
+    p.text('ELECTRONICS · MOBILES · APPLIANCES', {
+      x: 0.78,
+      size: 0.3,
+      color: '#dfe8fa',
+      maxW: 0.4,
+      weight: 600,
+    });
   }),
-  g_fashion: plain(2.8, 0.6, '#c8282d', '#ffffff', 'फेसन हाउस', { font: 'deva', sub: 'LADIES & GENTS WEAR' }),
-  g_kurta: plain(2.8, 0.6, '#6d1730', '#f4d06a', 'कुर्ता सुरुवाल सेन्टर', { font: 'deva', border: '#f4d06a' }),
-  g_saree: plain(2.8, 0.6, '#e2457a', '#ffffff', 'साडी तथा लेहेंगा', { font: 'deva', sub: 'SAREE · LEHENGA · KURTI' }),
-  g_kids: plain(2.8, 0.6, '#f2cf2b', '#1d4f9c', 'KIDS WEAR', { sub: 'बच्चाहरूको कपडा', subColor: '#c8282d' }),
-  g_boutique: plain(2.8, 0.6, '#1d1f22', '#e3bb4f', 'BOUTIQUE & TAILORS', { border: '#e3bb4f', font: 'serif' }),
+  g_fashion: plain(2.8, 0.6, '#c8282d', '#ffffff', 'फेसन हाउस', {
+    font: 'deva',
+    sub: 'LADIES & GENTS WEAR',
+  }),
+  g_kurta: plain(2.8, 0.6, '#6d1730', '#f4d06a', 'कुर्ता सुरुवाल सेन्टर', {
+    font: 'deva',
+    border: '#f4d06a',
+  }),
+  g_saree: plain(2.8, 0.6, '#e2457a', '#ffffff', 'साडी तथा लेहेंगा', {
+    font: 'deva',
+    sub: 'SAREE · LEHENGA · KURTI',
+  }),
+  g_kids: plain(2.8, 0.6, '#f2cf2b', '#1d4f9c', 'KIDS WEAR', {
+    sub: 'बच्चाहरूको कपडा',
+    subColor: '#c8282d',
+  }),
+  g_boutique: plain(2.8, 0.6, '#1d1f22', '#e3bb4f', 'BOUTIQUE & TAILORS', {
+    border: '#e3bb4f',
+    font: 'serif',
+  }),
   g_ready: plain(2.8, 0.6, '#1d4f9c', '#ffffff', 'रेडिमेड कपडा पसल', { font: 'deva' }),
   g_cosmetic: plain(2.8, 0.6, '#2f9b55', '#ffffff', 'कस्मेटिक तथा गिफ्ट', { font: 'deva' }),
   g_shoes: plain(2.8, 0.6, '#e86f24', '#ffffff', 'जुत्ता चप्पल पसल', { font: 'deva' }),
-  g_tailor: plain(2.8, 0.6, '#f3f2ee', '#8e1b1f', 'टेलर्स एण्ड ड्रेसेस', { font: 'deva', border: '#8e1b1f' }),
-  g_ladies: plain(2.8, 0.6, '#9b2d8a', '#ffffff', 'LADIES COLLECTION', { sub: 'कुर्ती · लेगिन्स · दुपट्टा' }),
+  g_tailor: plain(2.8, 0.6, '#f3f2ee', '#8e1b1f', 'टेलर्स एण्ड ड्रेसेस', {
+    font: 'deva',
+    border: '#8e1b1f',
+  }),
+  g_ladies: plain(2.8, 0.6, '#9b2d8a', '#ffffff', 'LADIES COLLECTION', {
+    sub: 'कुर्ती · लेगिन्स · दुपट्टा',
+  }),
   g_salon: plain(2.8, 0.6, '#f4f3ef', '#b0237a', 'UNISEX BEAUTY PARLOUR', { border: '#b0237a' }),
-  g_mobile: plain(2.8, 0.6, '#f2cf2b', '#1d1f22', 'MOBILE & ACCESSORIES', { sub: 'मोबाइल रिपेयर', subColor: '#c8282d' }),
+  g_mobile: plain(2.8, 0.6, '#f2cf2b', '#1d1f22', 'MOBILE & ACCESSORIES', {
+    sub: 'मोबाइल रिपेयर',
+    subColor: '#c8282d',
+  }),
   // ---------------------------------------------------------------- Radha Krishna Mandir
   // The temple's own red name board (owner's capture, 2026): white lettering, address below.
   rk_name: board(4.6, 1.05, (p) => {
     p.fill('#c4161c');
     p.frame('#f6d24a', 0.05);
-    p.text('श्री राधा कृष्ण शिव मन्दिर', { y: 0.4, size: 0.46, color: '#ffffff', font: 'deva', maxW: 0.9 });
+    p.text('श्री राधा कृष्ण शिव मन्दिर', {
+      y: 0.4,
+      size: 0.46,
+      color: '#ffffff',
+      font: 'deva',
+      maxW: 0.9,
+    });
     p.text('इटहरी-८, सुनसरी', { y: 0.79, size: 0.22, color: '#fbe7a0', font: 'deva' });
   }),
-  rk_puja: plain(3.2, 0.62, '#f4d02c', '#b3171d', 'पूजा सामग्री भण्डार', { font: 'deva', border: '#7a2f8f' }),
+  rk_puja: plain(3.2, 0.62, '#f4d02c', '#b3171d', 'पूजा सामग्री भण्डार', {
+    font: 'deva',
+    border: '#7a2f8f',
+  }),
   // Round medallions in the gables: sacred symbols painted in the temple's colours.
   rk_om: board(1, 1, (p) => {
     p.fill('#f2c230');
@@ -123,7 +204,14 @@ export function loadBazaarBoards(anisotropy: number) {
 
 const flat = (pts: P[]) => pts.flatMap((p) => [p.x, p.y]);
 
-function mass(B: Buckets, col: CollisionWorld | null, pts: P[], y0: number, y1: number, colour: string) {
+function mass(
+  B: Buckets,
+  col: CollisionWorld | null,
+  pts: P[],
+  y0: number,
+  y1: number,
+  colour: string,
+) {
   if (pts.length < 3) return;
   B.extrude(pts, y0, y1, colour);
   col?.addRing(flat(pts), y0, y1);
@@ -142,12 +230,29 @@ function garmentRail(e: Elev, x: number, y: number, z: number, w: number, rand: 
   for (let i = 0; i < n; i++) {
     const h = 0.8 + rand() * 0.45;
     const gx = x + 0.06 + (i * (w - 0.5)) / Math.max(1, n - 1);
-    e.box(gx, y - h, z - 0.03 + (rand() - 0.5) * 0.05, 0.4, h, 0.05, KURTA[Math.floor(rand() * KURTA.length)]!, 'inner');
+    e.box(
+      gx,
+      y - h,
+      z - 0.03 + (rand() - 0.5) * 0.05,
+      0.4,
+      h,
+      0.05,
+      KURTA[Math.floor(rand() * KURTA.length)]!,
+      'inner',
+    );
   }
 }
 
 /** Mannequins in kurtas on the shop step. */
-function mannequins(props: Props, e: Elev, x: number, w: number, z: number, yaw: number, rand: () => number) {
+function mannequins(
+  props: Props,
+  e: Elev,
+  x: number,
+  w: number,
+  z: number,
+  yaw: number,
+  rand: () => number,
+) {
   const body = personBodyGeometry(),
     head = personHeadGeometry();
   const n = Math.max(1, Math.floor(w / 0.9));
@@ -199,7 +304,8 @@ function bishalBazaar(
   // Square white pillars every ~3.4 m, none in the lane mouth.
   const step = (W - 0.42) / Math.max(1, Math.round((W - 0.42) / 3.4));
   const pillars: number[] = [];
-  for (let x = 0; x <= W - 0.41; x += step) if (x + 0.42 < lane0 - 0.1 || x > lane1 + 0.1) pillars.push(x);
+  for (let x = 0; x <= W - 0.41; x += step)
+    if (x + 0.42 < lane0 - 0.1 || x > lane1 + 0.1) pillars.push(x);
   pillars.push(lane0 - 0.42, lane1);
   for (const x of pillars) {
     e.box(x, 0.15, -0.5, 0.42, 3.1, 0.42, '#e3e0d8');
@@ -217,7 +323,14 @@ function bishalBazaar(
     const w = x1 - x0;
     if (w < 0.8) continue;
     if (rand() < 0.2) {
-      e.shutter(x0 + 0.05, 0.15, -ARC + 0.02, w - 0.1, 2.9, ['#8f969b', '#6f7f8f', '#9a8f7a'][i % 3]!);
+      e.shutter(
+        x0 + 0.05,
+        0.15,
+        -ARC + 0.02,
+        w - 0.1,
+        2.9,
+        ['#8f969b', '#6f7f8f', '#9a8f7a'][i % 3]!,
+      );
       continue;
     }
     e.skin(x0 + 0.05, 0.15, -ARC + 0.02, w - 0.1, 2.95, art.clothes, '#ffffff', 'innerPaint');
@@ -226,7 +339,16 @@ function bishalBazaar(
     // Folded stock on a low table at the stall front.
     e.box(x0 + 0.3, 0.15, -1.35, w - 0.6, 0.72, 0.6, '#7a5a3c', 'inner');
     for (let k = 0; k < 4; k++)
-      e.box(x0 + 0.38 + k * ((w - 0.9) / 4), 0.87, -1.3, (w - 0.9) / 4 - 0.05, 0.14, 0.5, KURTA[(i * 4 + k) % KURTA.length]!, 'inner');
+      e.box(
+        x0 + 0.38 + k * ((w - 0.9) / 4),
+        0.87,
+        -1.3,
+        (w - 0.9) / 4 - 0.05,
+        0.14,
+        0.5,
+        KURTA[(i * 4 + k) % KURTA.length]!,
+        'inner',
+      );
     e.solid(x0 + 0.3, -1.35, w - 0.6, 0.6, 0, 0.9);
     if (rand() < 0.5) mannequins(props, e, x0 + 0.2, w - 0.4, -1.75, facing, rand);
   }
@@ -249,7 +371,16 @@ function bishalBazaar(
         wall.shutter(s, 0, 0.02, 2.9, 2.7, '#8f969b');
         continue;
       }
-      wall.skin(s, 0.12, 0.02, 2.9, 2.75, rand() < 0.8 ? art.clothes : art.goods, '#ffffff', 'innerPaint');
+      wall.skin(
+        s,
+        0.12,
+        0.02,
+        2.9,
+        2.75,
+        rand() < 0.8 ? art.clothes : art.goods,
+        '#ffffff',
+        'innerPaint',
+      );
       garmentRail(wall, s + 0.05, 2.85, 0.45, 2.8, rand);
       wall.box(s, 2.95, 0, 3.0, 0.08, 0.9, '#7d8a8f');
     }
@@ -264,7 +395,13 @@ function bishalBazaar(
     if (x > lane0 - 0.4 && x < lane1 + 0.4) continue;
     if (rand() < 0.25) continue;
     const p = e.world(x, 1.6 + rand() * 0.3);
-    props.add(bike, p.x, p.y, nose + (rand() - 0.5) * 0.3, tints[Math.floor(rand() * tints.length)]);
+    props.add(
+      bike,
+      p.x,
+      p.y,
+      nose + (rand() - 0.5) * 0.3,
+      tints[Math.floor(rand() * tints.length)],
+    );
   }
   col?.addRing(e.rect(0.5, 0.9, lane0 - 0.9, 1.4), 0, 1.1);
   col?.addRing(e.rect(lane1 + 0.4, 0.9, W - lane1 - 0.9, 1.4), 0, 1.1);
@@ -301,7 +438,8 @@ function cgBuilding(b: BuildingRecord, B: Buckets, col: CollisionWorld | null) {
     if (i === 2) e.shutter(x + 0.1, 0, 0.03, bw - 0.2, 3.1, '#c9ccce');
     else {
       e.skin(x + 0.1, 0.25, 0.03, bw - 0.2, 2.85, art.goods, '#ffffff', 'innerPaint');
-      for (let k = 0; k <= 3; k++) e.box(x + 0.08 + (k * (bw - 0.2)) / 3, 0.25, 0.05, 0.06, 2.85, 0.06, '#9aa0a4');
+      for (let k = 0; k <= 3; k++)
+        e.box(x + 0.08 + (k * (bw - 0.2)) / 3, 0.25, 0.05, 0.06, 2.85, 0.06, '#9aa0a4');
       e.box(x + 0.1, 0.2, 0.04, bw - 0.2, 0.08, 0.1, '#9aa0a4');
     }
   }
@@ -320,7 +458,18 @@ function cgBuilding(b: BuildingRecord, B: Buckets, col: CollisionWorld | null) {
     if (i < fins.length - 1) {
       const x0 = fins[i]! + fw,
         x1 = fins[i + 1]!;
-      e.glass(x0 + 0.04, G + 0.25, 0.14, x1 - x0 - 0.08, H - 0.9 - G - 0.3, 3, floors * 2, art.blueGlass, '#8d969c', '#7fa4dc');
+      e.glass(
+        x0 + 0.04,
+        G + 0.25,
+        0.14,
+        x1 - x0 - 0.08,
+        H - 0.9 - G - 0.3,
+        3,
+        floors * 2,
+        art.blueGlass,
+        '#8d969c',
+        '#7fa4dc',
+      );
     }
   }
   for (let k = 1; k < floors; k++) e.box(0, G + k * fh - 0.15, 0.12, W, 0.3, 0.36, '#b9bfc4');
@@ -332,7 +481,9 @@ function cgBuilding(b: BuildingRecord, B: Buckets, col: CollisionWorld | null) {
   // West wall above the bazaar roof: plain windows near the street end.
   const west = lot.face([-1, 0]);
   const ew = new Elev(west, B, col);
-  const nearEnd = west.at(0, 0).distanceTo(front.at(W / 2, 0)) < west.at(west.width, 0).distanceTo(front.at(W / 2, 0));
+  const nearEnd =
+    west.at(0, 0).distanceTo(front.at(W / 2, 0)) <
+    west.at(west.width, 0).distanceTo(front.at(W / 2, 0));
   for (let k = 0; k < floors; k++)
     for (let j = 0; j < 5; j++) {
       const x = nearEnd ? 2 + j * 4 : ew.W - 3.5 - j * 4;
@@ -360,7 +511,16 @@ function laneAt(p: P) {
   return best;
 }
 
-const WALLS = ['#a7aaa6', '#d9d3c2', '#e3db9e', '#8fa7bb', '#cfd8cc', '#b9bdb8', '#e7e2d6', '#c9b79a'];
+const WALLS = [
+  '#a7aaa6',
+  '#d9d3c2',
+  '#e3db9e',
+  '#8fa7bb',
+  '#cfd8cc',
+  '#b9bdb8',
+  '#e7e2d6',
+  '#c9b79a',
+];
 
 function galliBlock(
   b: BuildingRecord,
@@ -395,15 +555,30 @@ function galliBlock(
       e.shutter(sx, 0, 0.02, sw, 2.6, ['#8f969b', '#4f7fa8', '#9a8f7a'][i % 3]!);
     } else {
       const salon = roll > 0.9;
-      e.skin(sx, 0.05, 0.02, sw, 2.55, salon ? art.salon : roll > 0.8 ? art.goods : art.clothes, '#ffffff', 'innerPaint');
+      e.skin(
+        sx,
+        0.05,
+        0.02,
+        sw,
+        2.55,
+        salon ? art.salon : roll > 0.8 ? art.goods : art.clothes,
+        '#ffffff',
+        'innerPaint',
+      );
       if (!salon && roll < 0.8) {
         garmentRail(e, sx, 2.5, 0.55, sw, rand);
         if (rand() < 0.6) mannequins(props, e, sx, sw, 0.85, facing, rand);
       }
     }
-    const key = roll > 0.9 ? 'g_salon' : roll > 0.8 ? 'g_mobile' : GALLI_BOARDS[Math.floor(rand() * GALLI_BOARDS.length)]!;
+    const key =
+      roll > 0.9
+        ? 'g_salon'
+        : roll > 0.8
+          ? 'g_mobile'
+          : GALLI_BOARDS[Math.floor(rand() * GALLI_BOARDS.length)]!;
     e.sign(sx, 2.62, 0.08, sw, 0.6, skin(key));
-    if (rand() < 0.5) e.awning(x + 0.1, 2.58, 0.1, bw - 0.2, 0.9, rand() < 0.5 ? '#9e3b33' : '#5d7f9e');
+    if (rand() < 0.5)
+      e.awning(x + 0.1, 2.58, 0.1, bw - 0.2, 0.9, rand() < 0.5 ? '#9e3b33' : '#5d7f9e');
   }
   e.box(0, G - 0.12, -0.02, W, 0.18, 0.5, '#b4b0a6'); // slab edge over the shops
 
@@ -416,13 +591,19 @@ function galliBlock(
     e.box(0, y - 0.12, 0, W, 0.18, 0.95, '#c8c3b8');
     e.solid(0, 0, W, 0.95, y - 0.12, y + 1.2);
     if (red) e.box(0, y + 0.05, 0.82, W, 0.95, 0.12, '#a8323a');
-    else e.railing(0.05, y + 0.06, 0.88, W - 0.1, 0.95, '#3e4245', rand() < 0.5 ? 'bars' : 'baluster');
-    if (glassStrip) e.glass(W * 0.35, y + 0.3, 0.05, W * 0.3, fh - 0.45, 2, 1, art.blueGlass, '#8d969c');
+    else
+      e.railing(0.05, y + 0.06, 0.88, W - 0.1, 0.95, '#3e4245', rand() < 0.5 ? 'bars' : 'baluster');
+    if (glassStrip)
+      e.glass(W * 0.35, y + 0.3, 0.05, W * 0.3, fh - 0.45, 2, 1, art.blueGlass, '#8d969c');
     for (let i = 0; i < Math.max(1, Math.round(W / 3.4)); i++) {
       const x = 0.5 + i * 3.4;
       if (glassStrip && x + 1.6 > W * 0.33 && x < W * 0.67) continue;
       if (x + 1.6 > W - 0.3) break;
-      e.window(x, y + 0.75, 0, 1.6, 1.5, { surround: '#d8d2c4', grille: rand() < 0.4 ? '#3a3f44' : undefined, tint: '#cfdce4' });
+      e.window(x, y + 0.75, 0, 1.6, 1.5, {
+        surround: '#d8d2c4',
+        grille: rand() < 0.4 ? '#3a3f44' : undefined,
+        tint: '#cfdce4',
+      });
     }
     if (rand() < 0.3) e.box(W * 0.7, y + 1.0, 1.0, 0.9, 0.6, 0.5, '#e8e8e2'); // AC unit
   }
@@ -481,7 +662,8 @@ function galli(
   const [west, east] = sides as [THREE.Vector3[], THREE.Vector3[]];
   for (const a of west) {
     const near = east.filter((p) => Math.abs(along(p) - along(a)) < 14);
-    for (const bnd of near.slice(0, 3)) props.wire(a, bnd.clone().setY(bnd.y + rand() * 1.2), 0.5 + rand() * 0.8);
+    for (const bnd of near.slice(0, 3))
+      props.wire(a, bnd.clone().setY(bnd.y + rand() * 1.2), 0.5 + rand() * 0.8);
   }
 
   // Concrete poles at the lane edge, bikes parked in clusters, people shopping.
@@ -497,7 +679,10 @@ function galli(
         len = a.distanceTo(b);
       if (acc + len >= s || i === GALLI.length - 2) {
         const dir = b.clone().sub(a).normalize();
-        const p = a.clone().addScaledVector(dir, Math.min(len, s - acc)).add(v(-dir.y, dir.x).multiplyScalar(offset));
+        const p = a
+          .clone()
+          .addScaledVector(dir, Math.min(len, s - acc))
+          .add(v(-dir.y, dir.x).multiplyScalar(offset));
         return { p, dir };
       }
       acc += len;

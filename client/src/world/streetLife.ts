@@ -435,7 +435,8 @@ export function buildStreetLife(
           const along = (k - n / 2) * 0.85;
           const bx = s.x + nx * side * o + s.dx * along;
           const bz = s.z + nz * side * o + s.dz * along;
-          if (blocked.blocked(bx, bz, 0.9) || (bx > 45 && bx < 64 && bz > 262 && bz < 284)) continue;
+          if (blocked.blocked(bx, bz, 0.9) || (bx > 45 && bx < 64 && bz > 262 && bz < 284))
+            continue;
           const angle = yaw + (side * Math.PI) / 2 + (rand() - 0.5) * 0.3;
           const color = pick(rand, BIKES);
           if (!pointInPolygon(turnLane, bx, bz)) b.bike.add(bx, 0, bz, angle, 1, color);

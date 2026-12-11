@@ -9,7 +9,11 @@ import type { Daylight } from './daylight';
  */
 export const HORIZON = new THREE.Color('#DCD3BF'); // dusty, warm Terai haze
 
-export function buildSky(sunDir: THREE.Vector3, radius = 5000, windTime = { value: 0 }): THREE.Mesh {
+export function buildSky(
+  sunDir: THREE.Vector3,
+  radius = 5000,
+  windTime = { value: 0 },
+): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,

@@ -76,7 +76,11 @@ export class NightLights {
     });
     if (!heads.length) return;
 
-    const bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.12, 0.24), this.bulb, heads.length);
+    const bulbs = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.5, 0.12, 0.24),
+      this.bulb,
+      heads.length,
+    );
     const pools = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2),
       this.pool,

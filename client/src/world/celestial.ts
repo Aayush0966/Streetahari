@@ -48,10 +48,12 @@ export interface SkyBody {
 
 function horizontal(H: number, dec: number): SkyBody {
   const phi = RAD * ITAHARI.lat;
-  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+  const alt = Math.asin(
+    Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H),
+  );
   // Azimuth from south, westward; +180° turns it into a compass bearing.
   const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi));
-  return { altitude: alt / RAD, bearing: ((az / RAD + 180) % 360 + 360) % 360 };
+  return { altitude: alt / RAD, bearing: (((az / RAD + 180) % 360) + 360) % 360 };
 }
 
 export function sunPosition(date: Date): SkyBody {
@@ -107,10 +109,12 @@ export function itahariClock(date: Date) {
 
 /** Minutes past local midnight in Itahari (UTC+05:45, no daylight saving). */
 export function itahariMinutes(date: Date) {
-  return ((Math.floor(date.valueOf() / 60000) + 345) % 1440 + 1440) % 1440;
+  return (((Math.floor(date.valueOf() / 60000) + 345) % 1440) + 1440) % 1440;
 }
 
 /** The same Itahari calendar day as `date`, at `minutes` past local midnight. */
 export function atItahariMinutes(date: Date, minutes: number) {
-  return new Date(date.valueOf() + (minutes - itahariMinutes(date)) * 60000 - (date.valueOf() % 60000));
+  return new Date(
+    date.valueOf() + (minutes - itahariMinutes(date)) * 60000 - (date.valueOf() % 60000),
+  );
 }

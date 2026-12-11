@@ -9,7 +9,14 @@ const BOOST_SPEED = 28;
 const JUMP_SPEED = 4.4;
 const GRAVITY = 12;
 const MOVE_KEYS = new Set([
-  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowLeft',
+  'ArrowDown',
+  'ArrowRight',
 ]);
 
 /**

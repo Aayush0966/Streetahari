@@ -173,11 +173,17 @@ export function buildAreas(areas: AreaRecord[], windTime = { value: 0 }): THREE.
     const material = water.material as THREE.MeshLambertMaterial;
     material.onBeforeCompile = (shader) => {
       shader.uniforms.windTime = windTime;
-      shader.vertexShader = 'varying vec3 vLake;\n' + shader.vertexShader.replace(
-        '#include <begin_vertex>', '#include <begin_vertex>\nvLake = (modelMatrix * vec4(position, 1.)).xyz;',
-      );
-      shader.fragmentShader = 'varying vec3 vLake; uniform float windTime;\n' +
-        shader.fragmentShader.replace('#include <opaque_fragment>', `
+      shader.vertexShader =
+        'varying vec3 vLake;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvLake = (modelMatrix * vec4(position, 1.)).xyz;',
+        );
+      shader.fragmentShader =
+        'varying vec3 vLake; uniform float windTime;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
           vec2 p = vLake.xz;
           vec2 eddy = sin(p.yx * vec2(0.83, 1.72) + 0.43 * windTime + sin(p * 2.8));
           p += 0.38 * eddy + 0.1 * sin(p.yx * 4.7 - windTime);
@@ -193,7 +199,8 @@ export function buildAreas(areas: AreaRecord[], windTime = { value: 0 }): THREE.
             outgoingLight += fogColor * smoothstep(1.32, 1.52, swell) * ripple * (0.09 + 0.08 * eddy.x);
           #endif
           #include <opaque_fragment>
-        `);
+        `,
+        );
     };
     out.push(water);
   }

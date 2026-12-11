@@ -7,9 +7,24 @@ import { packBoards } from './aitabareBoards';
 
 /** Mapped footprints of the bazaar, the CG block and two Galli lots (phase0 tile, Dec 2026). */
 const rec = (id: string, ring: number[], h: number): BuildingRecord =>
-  ({ id, seed: 1, floors: 3, h, hs: 'gob25d', polys: [[ring]], a: 'shop' }) as unknown as BuildingRecord;
+  ({
+    id,
+    seed: 1,
+    floors: 3,
+    h,
+    hs: 'gob25d',
+    polys: [[ring]],
+    a: 'shop',
+  }) as unknown as BuildingRecord;
 const BUILDINGS = [
-  rec('29d38f52-bazaar', [-119.4, -116.8, -125.3, -117.3, -126.4, -103.8, -128.1, -104.0, -132.7, -50.9, -112.0, -49.2, -106.5, -112.3, -119.7, -113.5], 6),
+  rec(
+    '29d38f52-bazaar',
+    [
+      -119.4, -116.8, -125.3, -117.3, -126.4, -103.8, -128.1, -104.0, -132.7, -50.9, -112.0, -49.2,
+      -106.5, -112.3, -119.7, -113.5,
+    ],
+    6,
+  ),
   rec('f9b8c54e-cg', [-87.1, -124.8, -99.4, -125.8, -106.0, -47.0, -93.7, -45.9], 11.5),
   rec('6b2cd297-galli-west', [-95.7, 22.0, -95.3, 11.5, -104.3, 11.1, -104.7, 21.6], 10.5),
   rec('3cf6f1d7-galli-east', [-80.2, 28.7, -92.2, 28.5, -92.3, 36.2, -80.3, 36.4], 14),

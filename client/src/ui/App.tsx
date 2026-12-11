@@ -9,7 +9,14 @@ import { WorldCanvas } from './WorldCanvas';
 const canWalk = typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
 const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled;
 
-const ZONES = ['zone.clothes', 'zone.goods', 'zone.salon', 'zone.lobby', 'zone.qfx', 'zone.bazaar'] as const;
+const ZONES = [
+  'zone.clothes',
+  'zone.goods',
+  'zone.salon',
+  'zone.lobby',
+  'zone.qfx',
+  'zone.bazaar',
+] as const;
 const isZone = (z: string): z is (typeof ZONES)[number] => (ZONES as readonly string[]).includes(z);
 
 export function App() {
@@ -74,7 +81,9 @@ export function App() {
   };
 
   const toggleFullscreen = () => {
-    const done = fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    const done = fullscreen
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
     done.catch(() => setToast(t('fullscreen.failed')));
   };
 
@@ -97,7 +106,10 @@ export function App() {
         </div>
         <div className="hud-actions">
           {ready && status.landmarks.length > 0 && (
-            <PlacesPanel landmarks={status.landmarks} onPick={(id) => worldRef.current?.flyTo(id)} />
+            <PlacesPanel
+              landmarks={status.landmarks}
+              onPick={(id) => worldRef.current?.flyTo(id)}
+            />
           )}
           {canWalk && ready && (
             <button
