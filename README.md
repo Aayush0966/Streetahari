@@ -46,10 +46,11 @@ Everything around it is data, not decoration:
   and sunshades, shops below with homes above, old tin roofs, unfinished floors with
   rebar, washing, water tanks and dishes. The rest of each house is typical of the town,
   not surveyed.
-- **True colours** — over 500 buildings in the centre have the wall and roof colours they
-  had in August 2023, read by a script from an openly licensed drone photo; a few will be a neighbour's. Big blue and red roofs
-  elsewhere come from satellite pictures. Other houses follow the mix the photo shows, and
-  anyone who knows a building can correct it.
+- **True colours** — about 160 of the 900 houses, mostly north and west of the chowk, have
+  the wall and roof colours they had in August 2023. A script read them from an openly
+  licensed drone photo, so a few may be a neighbour's. Big blue and red roofs elsewhere come
+  from satellite pictures. The other houses follow the mix the photo shows, and anyone who
+  knows a building can correct it.
 - **Named landmarks** — the places people know, hand-curated with English and
   Nepali names, each backed by an evidence note. Public places only; private
   homes are never labelled.
@@ -168,7 +169,7 @@ homes are never labelled.
 Map data © OpenStreetMap contributors (ODbL). Building data from Overture Maps and
 Google Open Buildings 2.5D Temporal (CC BY 4.0 / ODbL). Tree heights: High Resolution
 Canopy Height by Meta and World Resources Institute (CC BY 4.0). Land picture and roof
-colours: contains modified Copernicus Sentinel data 2023. House colours in the centre
+colours: contains modified Copernicus Sentinel data 2023. Some house colours
 (`client/public/tiles/colours.json`) are adapted from
 [Itahari and Itahari Chowk Drone Shot](https://commons.wikimedia.org/wiki/File:Itahari_and_Itahari_Chowk_Drone_Shot.png)
 by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by

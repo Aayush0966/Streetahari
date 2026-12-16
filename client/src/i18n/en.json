@@ -101,7 +101,7 @@
   "help.map": "Map",
   "help.clean": "Hide or show the controls",
   "help.this": "This list",
-  "attribution": "Map data © OpenStreetMap contributors. Buildings: Overture Maps. Heights and yearly growth: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height (CC BY 4.0). Fields and roofs: modified Copernicus Sentinel data. House colours in the centre: photo by Thulung Photo, Wikimedia Commons (CC BY-SA 4.0).",
+  "attribution": "Map data © OpenStreetMap contributors. Buildings: Overture Maps. Heights and yearly growth: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height (CC BY 4.0). Fields and roofs: modified Copernicus Sentinel data. Some house colours: photo by Thulung Photo, Wikimedia Commons (CC BY-SA 4.0).",
   "share.button": "Share this view",
   "share.copied": "Link copied",
   "share.failed": "Could not share this view",
