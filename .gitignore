@@ -34,7 +34,7 @@ Thumbs.db
 .idea/
 *.swp
 
-# Local reference photos (attribution in docs/reference-board.md)
+# Local reference photos (never committed)
 reference/
 
 # Owner facade photos (large, personal)

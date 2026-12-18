@@ -30,15 +30,9 @@ const csp: Plugin = {
 
 export default defineConfig({
   plugins: [react(), csp],
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': 'http://localhost:3000',
-      '/ws': { target: 'ws://localhost:3000', ws: true },
-    },
-  },
+  server: { port: 5173 },
   worker: { format: 'es' },
-  // three.js alone is ~600 kB minified; the real budget is plan §15 (< 4–6 MB initial).
+  // three.js alone is ~600 kB minified; keep the initial download under about 4–6 MB.
   // No source maps in release builds: the shipped code stays minified only.
   build: { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 1500 },
 });

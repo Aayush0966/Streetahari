@@ -3,10 +3,9 @@ dist
 package-lock.json
 pipeline
 survey
-assets
 *.sql
 client/public/textures
-pnpm-lock.yaml
+client/public/tiles
 # Survey-kit files are formatted by their author; keep them byte-for-byte.
 client/src/kit/centralPlaza.ts
 client/src/kit/chowkJunction.ts
@@ -24,4 +23,3 @@ client/src/sim/
 client/src/world/collision.ts
 client/src/world/collision.test.ts
 client/src/world/roads.ts
-survey/

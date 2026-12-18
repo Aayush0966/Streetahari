@@ -3,7 +3,7 @@ import { NIGHT } from '../world/daylight';
 import type { FacadeAtlas } from './facadeAtlas';
 
 /**
- * Procedural facades for the merged building mesh (plan §8, kit v1).
+ * Procedural facades for the merged building mesh.
  *
  * Every wall vertex carries:
  *   aFacade = (building height m, floor height m, archetype code, seed 0–1)
