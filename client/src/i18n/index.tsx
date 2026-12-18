@@ -23,7 +23,7 @@ function initialLang(): Lang {
   } catch {
     // storage unavailable (private mode etc.)
   }
-  // Default language is an open question (plan §24.5); Nepali-first for now.
+  // Nepali by default.
   return 'ne';
 }
 

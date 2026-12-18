@@ -8,7 +8,7 @@ interface Props {
   onPick: (id: string) => void;
 }
 
-/** "Places" list: fast travel to the landmarks (plan §5, P1). */
+/** "Places" list: fast travel to the landmarks. */
 export function PlacesPanel({ landmarks, onPick }: Props) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
