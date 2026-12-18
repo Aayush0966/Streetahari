@@ -4,7 +4,7 @@ Writes (all git-ignored, under pipeline/data/):
   osm_raw.json             the raw Overpass response (cached; use --force to refetch)
   osm_buildings.geojson    building polygons, WGS84, with height-related tags
   osm_roads.geojson        highway lines, WGS84
-and prints a summary so the OSM coverage can be judged (plan §25).
+and prints a summary so the OSM coverage can be judged.
 
 Run with: uv run python 01_fetch_osm.py [--force]
 """

@@ -1,6 +1,6 @@
 """Step 05: apply overrides → data/buildings_final.geojson and data/landmarks.json.
 
-1. Classifies every building into a facade archetype (plan §8), from its height, size and
+1. Classifies every building into a facade archetype, from its height, size and
    distance to the main roads (see `classify_archetype`).
 2. Applies the hand-curated landmark file (overrides/landmarks.yaml): tags landmark
    buildings, applies their paint / height / roof / archetype overrides and resolves each

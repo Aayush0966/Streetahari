@@ -34,7 +34,7 @@ from itahari_pipeline.config import load_config
 from itahari_pipeline.geo import local_crs
 
 SMALL_FOOTPRINT_M2 = 25.0
-# Placeholder floor mix for buildings with no height data (plan §8: lanes are 2–4 floors).
+# Placeholder floor mix for buildings with no height data (lanes are 2–4 floors).
 PLACEHOLDER_FLOORS = ((2, 30), (3, 40), (4, 30))  # (floors, weight %)
 MIN_MEASURED_HEIGHT_M = 2.0  # below this the 2.5D model saw no building there
 MIN_PIXELS = 4  # 0.5 m pixels inside the footprint needed to trust the median

@@ -46,24 +46,23 @@ The whole Phase 0 area renders in ~73 draw calls. It flies.
 
 ## Controls
 
-| Mode | How |
-| --- | --- |
-| **Fly over** (default) | Drag to orbit, right-drag / two fingers to pan, scroll or pinch to zoom |
-| **Places** | Click a landmark tag to fly straight there |
-| **Walk** (desktop) | Click to look, `W A S D` to walk, `Shift` to run, `Esc` to free the mouse |
+| Mode                   | How                                                                       |
+| ---------------------- | ------------------------------------------------------------------------- |
+| **Fly over** (default) | Drag to orbit, right-drag / two fingers to pan, scroll or pinch to zoom   |
+| **Places**             | Click a landmark tag to fly straight there                                |
+| **Walk** (desktop)     | Click to look, `W A S D` to walk, `Shift` to run, `Esc` to free the mouse |
 
 URL options: `?time=HH:MM` holds the sky at an Itahari time, `?place=<landmark id>`
 opens at a landmark, `?cam=` reopens a shared view (the Share button writes it).
 
 ## How it's built
 
-| Path | What |
-| --- | --- |
-| `client/` | Vite + React UI + Three.js world (`src/{world,kit,sim,ui,i18n}`) |
-| `server/` | Fastify API, Postgres + PostGIS, SQL migrations |
+| Path        | What                                                                    |
+| ----------- | ----------------------------------------------------------------------- |
+| `client/`   | Vite + React UI + Three.js world (`src/{world,kit,sim,ui,i18n}`)        |
 | `pipeline/` | Python (uv) offline pipeline: OSM + Overture + Google 2.5D → city tiles |
-| `survey/` | Street-photo tagging scripts (pipeline Python env) |
-| `docs/` | The full plan: [`docs/ITAHARI-3D-CITY.md`](docs/ITAHARI-3D-CITY.md) |
+| `survey/`   | Measured street-frontage data for the chowk, used by the client         |
+| `script/`   | `compare_pose.py`: renders a view to compare side by side with a photo  |
 
 City data is **generated, not committed**. The pipeline fetches, merges, measures
 and classifies, then exports one compact tile the client streams in:
@@ -83,40 +82,40 @@ Facades are painted from measurements, not traced from captures.
 
 ## Run it locally
 
-Prerequisites: Node 22.12+ (see `.nvmrc`), [uv](https://docs.astral.sh/uv/) for the
-pipeline, Docker for Postgres + PostGIS.
+Prerequisites: Node 22.12+ (see `.nvmrc`), and [uv](https://docs.astral.sh/uv/) only if
+you want to rebuild the city data.
 
 ```bash
+git clone https://github.com/Aayush0966/Streetahari.git
+cd Streetahari
 npm install
-cp .env.example .env
-npm run db:up        # Postgres + PostGIS
-npm run db:migrate
-npm run dev          # client on :5173, API proxied from :3000
+npm run dev          # http://localhost:5173
 ```
 
-| Command | Does |
-| --- | --- |
-| `npm run dev` | Client + server with hot reload |
-| `npm run build` | Production build of both workspaces |
+| Command                               | Does                    |
+| ------------------------------------- | ----------------------- |
+| `npm run dev`                         | Client with hot reload  |
+| `npm run build`                       | Production build        |
 | `npm run typecheck` / `lint` / `test` | Checks (also run in CI) |
-| `npm run format` | Prettier |
-| `npm run db:up` / `db:down` | Start / stop Postgres (Docker) |
-| `npm run db:migrate` | Apply pending SQL migrations |
+| `npm run format`                      | Prettier                |
 
 ## Coordinates
 
 Everything is metres, local east-north-up, origin inside the Itahari Chowk
 roundabout (checked against the highway junction in OSM, within ~10 m). The origin
-lives in `pipeline/config.yaml`, `client/src/world/geo.ts` and `.env.example` —
-keep them in sync.
+lives in `pipeline/config.yaml` and `client/src/world/geo.ts`; keep them in sync.
 
 ## Attribution
 
 Map data © OpenStreetMap contributors (ODbL). Building data from Overture Maps and
 Google Open Buildings (CC BY 4.0 / ODbL). Weather from Open-Meteo.
 
+## License
+
+Code: [MIT](LICENSE) © Aayush Budhathoki. Map and building data keep their own licences above.
+
 <div align="center">
 
-*Built in Itahari, about Itahari.*
+_Built in Itahari, about Itahari._
 
 </div>
