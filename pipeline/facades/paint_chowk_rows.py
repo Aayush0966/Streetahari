@@ -97,8 +97,12 @@ pen.rectangle((0, 256, 255, 511), fill="#efe6d4")
 for rail in (330, 430):
     pen.rectangle((6, rail - 6, 249, rail - 3), fill="#8a8a88")
     for x in range(10, 246, 9):
-        c = rng.choice(["#b2373a", "#2f4f8c", "#d79b2b", "#6f2d6a", "#2e7a5a", "#d8d3c6", "#c45a7c"])
-        pen.polygon([(x, rail), (x + 9, rail), (x + 11, rail + 70), (x - 2, rail + 70)], fill=str(c))
+        c = rng.choice(
+            ["#b2373a", "#2f4f8c", "#d79b2b", "#6f2d6a", "#2e7a5a", "#d8d3c6", "#c45a7c"]
+        )
+        pen.polygon(
+            [(x, rail), (x + 9, rail), (x + 11, rail + 70), (x - 2, rail + 70)], fill=str(c)
+        )
 for x in range(10, 246, 18):
     for k in range(3):
         c = rng.choice(["#a63c3c", "#3b5b94", "#c2a04a", "#7d4b8c", "#3f8a70"])
