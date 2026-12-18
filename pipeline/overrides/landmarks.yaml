@@ -14,9 +14,9 @@
 #
 # status says how far to trust it:
 #   from_data    named in OSM / Overture places, look not checked
-#   from_photo   look backed by a reference photo (docs/reference-board.md)
+#   from_photo   look backed by a reference photo
 #   needs_check  something looks wrong in the data; ask a local before changing it
-# Rules: public places only. Private homes are never labelled (plan §21).
+# Rules: public places only. Private homes are never labelled.
 
 - id: chowk
   name_en: Itahari Chowk
