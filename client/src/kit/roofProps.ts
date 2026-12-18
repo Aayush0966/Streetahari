@@ -4,7 +4,7 @@ import { paintFor } from './palette';
 import { mulberry32 } from './random';
 
 /**
- * Terai rooftop details (plan §8, "local details"): stair towers ("mumty"), black
+ * Terai rooftop details: stair towers ("mumty"), black
  * plastic water tanks, solar water heaters and rebar stubs left for the next floor.
  * Everything is instanced, so all the props in the city cost a handful of draw calls.
  */

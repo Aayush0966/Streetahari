@@ -1,9 +1,9 @@
 import { mulberry32, pickWeighted } from './random';
 
 /**
- * Wall paint mix for unsurveyed buildings, weighted from the reference board
- * (docs/reference-board.md): mostly white and cream, a lot of bare brick and
- * concrete, then the turmeric / pink / blue / mint / violet accents (plan §8).
+ * Wall paint mix for unsurveyed buildings, weighted from reference photos of
+ * Itahari: mostly white and cream, a lot of bare brick and concrete, then the
+ * turmeric / pink / blue / mint / violet accents.
  * Survey data and user fixes will replace these per building later.
  */
 export const WALL_PAINTS = [
