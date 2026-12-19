@@ -14,7 +14,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from fonts import load_font
+from PIL import Image, ImageDraw, ImageFilter
 
 FONTS = Path("/usr/share/fonts/truetype")
 LATIN_BOLD = FONTS / "liberation" / "LiberationSans-Bold.ttf"
@@ -129,12 +130,12 @@ class Facade:
         bw, bh = bx[2] - bx[0], bx[3] - bx[1]
         size = max(6, int(bh * 0.95))
         while size > 6:
-            f = ImageFont.truetype(str(font), size)
+            f = load_font(font, size)
             left, t, r, b = self.d.textbbox((0, 0), s, font=f)
             if r - left <= bw * 0.96 and b - t <= bh * 0.9:
                 break
             size -= 1
-        f = ImageFont.truetype(str(font), size)
+        f = load_font(font, size)
         left, t, r, b = self.d.textbbox((0, 0), s, font=f)
         x = bx[0] + (bw - (r - left)) / 2 - left if align == "center" else bx[0] - left + bw * 0.02
         y = bx[1] + (bh - (b - t)) / 2 - t

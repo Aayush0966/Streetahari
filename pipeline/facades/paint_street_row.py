@@ -7,7 +7,8 @@ reference captures. This sheet uses no reference image pixels.
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from fonts import load_font
+from PIL import Image, ImageDraw
 
 sheet = Image.new("RGB", (1024, 1024), "#584d46")
 pen = ImageDraw.Draw(sheet)
@@ -17,7 +18,7 @@ rng = np.random.default_rng(1071839599)
 def label(box, name, fill, ink, font="LiberationSans-Bold.ttf"):
     x, y, w, h = box
     pen.rectangle((x, y, x + w - 1, y + h - 1), fill=fill)
-    face = ImageFont.truetype(font, 66)
+    face = load_font(font, 66)
     left, top, right, bottom = face.getbbox(name)
     lettering = Image.new("L", (right - left, bottom - top))
     ImageDraw.Draw(lettering).text((-left, -top), name, font=face, fill=255)

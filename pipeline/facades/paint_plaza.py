@@ -8,7 +8,8 @@ east_left_03 in itahari_chowk_screenshots shows the podium and shop fascia.
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from fonts import load_font
+from PIL import Image, ImageDraw, ImageFilter
 
 SIZE = 1024
 rng = np.random.default_rng(455058983)
@@ -27,7 +28,7 @@ def panel(x, y, rgb):
 
 def lettering(box, words, face, fill):
     x, y, w, h = box
-    font = ImageFont.truetype(face, 96)
+    font = load_font(face, 96)
     left, top, right, bottom = font.getbbox(words)
     mask = Image.new("L", (right - left, bottom - top))
     ImageDraw.Draw(mask).text((-left, -top), words, font=font, fill=255)
