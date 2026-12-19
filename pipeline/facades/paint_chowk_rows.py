@@ -11,7 +11,8 @@ boards get abstract lettering. Layout is mirrored in client/src/kit/chowkRows.ts
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from fonts import load_font
+from PIL import Image, ImageDraw
 
 sheet = Image.new("RGB", (1024, 1024), "#5a5048")
 pen = ImageDraw.Draw(sheet)
@@ -25,7 +26,7 @@ FONTS = {
 
 def lettering(box, text, ink, font="sans", fill_w=0.9, fill_h=0.62, dy=0):
     x, y, w, h = box
-    face = ImageFont.truetype(FONTS[font], 72)
+    face = load_font(FONTS[font], 72)
     left, top, right, bottom = face.getbbox(text)
     mask = Image.new("L", (right - left + 4, bottom - top + 4))
     ImageDraw.Draw(mask).text((2 - left, 2 - top), text, font=face, fill=255)
