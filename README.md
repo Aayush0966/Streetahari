@@ -10,6 +10,11 @@ with Three.js. No install, no download. Open the link and you're standing at the
 
 **[▶ streetahari.vercel.app](https://streetahari.vercel.app)**
 
+[![CI](https://github.com/Aayush0966/Streetahari/actions/workflows/ci.yml/badge.svg)](https://github.com/Aayush0966/Streetahari/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+![Streetahari — Itahari Chowk and the streets around it, rendered in 3D](docs/screenshot.jpg)
+
 </div>
 
 ---
@@ -62,7 +67,6 @@ opens at a landmark, `?cam=` reopens a shared view (the Share button writes it).
 | `client/`   | Vite + React UI + Three.js world (`src/{world,kit,sim,ui,i18n}`)        |
 | `pipeline/` | Python (uv) offline pipeline: OSM + Overture + Google 2.5D → city tiles |
 | `survey/`   | Measured street-frontage data for the chowk, used by the client         |
-| `script/`   | `compare_pose.py`: renders a view to compare side by side with a photo  |
 
 City data is **generated, not committed**. The pipeline fetches, merges, measures
 and classifies, then exports one compact tile the client streams in:
@@ -104,6 +108,13 @@ npm run dev          # http://localhost:5173
 Everything is metres, local east-north-up, origin inside the Itahari Chowk
 roundabout (checked against the highway junction in OSM, within ~10 m). The origin
 lives in `pipeline/config.yaml` and `client/src/world/geo.ts`; keep them in sync.
+
+## Contributing
+
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+One rule that matters here: reference imagery stays reference. Street View
+pixels and capture tooling never enter the repo or the build, and private
+homes are never labelled.
 
 ## Attribution
 
