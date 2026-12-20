@@ -3,12 +3,21 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      npm:
+        patterns: ['*']
   - package-ecosystem: uv
     directory: /pipeline
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      pipeline:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
