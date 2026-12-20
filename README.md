@@ -19,6 +19,15 @@ with Three.js. No install, no download. Open the link and you're standing at the
 
 ---
 
+> [!WARNING]
+> **Work in progress:** Streetahari is not complete yet. There are still many
+> known issues, rough edges and missing pieces, and they will be fixed over
+> time. Expect things to change, break and improve as the project grows.
+>
+> **Contributions are welcome.** Anyone can contribute — fix an issue, improve
+> the city, or open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md)
+> to get started.
+
 ## What you're looking at
 
 Itahari Chowk is where the Mahendra Highway meets the Koshi Highway, and it's the
@@ -111,7 +120,7 @@ lives in `pipeline/config.yaml` and `client/src/world/geo.ts`; keep them in sync
 
 ## Contributing
 
-Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Anyone can contribute. Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 One rule that matters here: reference imagery stays reference. Street View
 pixels and capture tooling never enter the repo or the build, and private
 homes are never labelled.
