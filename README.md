@@ -8,7 +8,7 @@ A living, explorable 3D copy of **Itahari, Nepal** — real streets, real buildi
 footprints, real heights — rebuilt in a local Terai style and rendered in real time
 with Three.js. No install, no download. Open the link and you're standing at the chowk.
 
-**[▶ streetahari.vercel.app](https://streetahari.vercel.app)**
+**[▶ streetahari.vercel.app](https://streetahari.lowkeybuilds.dev)**
 
 [![CI](https://github.com/Aayush0966/Streetahari/actions/workflows/ci.yml/badge.svg)](https://github.com/Aayush0966/Streetahari/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
