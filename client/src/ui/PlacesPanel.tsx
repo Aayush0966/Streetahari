@@ -1,47 +1,128 @@
-import { useId, useState } from 'react';
-import { useI18n } from '../i18n';
-import { landmarkName } from '../world/labels';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n, type Key } from '../i18n';
+import { landmarkName, shortName } from '../world/names';
 import type { LandmarkRecord } from '../world/phase0';
+import type { ViewState } from '../world/World';
+import { Icon } from './icons';
 
 interface Props {
   landmarks: LandmarkRecord[];
+  view: ViewState | null;
+  open: boolean;
+  onOpen: (open: boolean) => void;
   onPick: (id: string) => void;
 }
 
-/** "Places" list: fast travel to the landmarks. */
-export function PlacesPanel({ landmarks, onPick }: Props) {
-  const { t, lang } = useI18n();
-  const [open, setOpen] = useState(false);
-  const listId = useId();
+const GROUPS: { label: Key; kinds: string[] }[] = [
+  { label: 'places.group.streets', kinds: ['junction', 'street'] },
+  { label: 'places.group.sights', kinds: ['temple', 'water'] },
+  { label: 'places.group.shops', kinds: ['commercial'] },
+  { label: 'places.group.public', kinds: ['civic', 'school'] },
+];
+
+/**
+ * Where you are, on a plate like the ones on Nepal's vehicles, and the way to anywhere
+ * else: press it to search the landmarks.
+ */
+export function PlacesPanel({ landmarks, view, open, onOpen, onPick }: Props) {
+  const { t, n, lang } = useI18n();
+  const [query, setQuery] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const plate = useRef<HTMLButtonElement>(null);
+  const here = landmarks.find((lm) => lm.id === view?.near);
+
+  useEffect(() => {
+    if (open) input.current?.focus();
+  }, [open]);
+
+  const close = () => {
+    onOpen(false);
+    setQuery('');
+    plate.current?.focus({ preventScroll: true });
+  };
+
+  const groups = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    // Either language finds a place, whichever one the page is in.
+    const hits = landmarks.filter(
+      (lm) => !q || lm.en.toLowerCase().includes(q) || lm.ne?.includes(q),
+    );
+    return GROUPS.map((g) => ({
+      ...g,
+      places: hits.filter((lm) => g.kinds.includes(lm.kind)),
+    })).filter((g) => g.places.length);
+  }, [landmarks, query]);
+
+  const go = (id: string) => {
+    onPick(id);
+    close();
+  };
+
+  const away = (lm: LandmarkRecord) => {
+    if (!view) return '';
+    const m = Math.hypot(lm.x - view.x, lm.z - view.z);
+    return `${n(Math.round(m / 10) * 10)} ${lang === 'ne' ? 'मि' : 'm'}`;
+  };
 
   return (
-    <div className="places">
+    <div className="places" data-keep-out>
       <button
+        ref={plate}
         type="button"
+        className="plate"
         aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen(!open)}
+        aria-label={`${here ? landmarkName(here, lang) : t('app.city')}. ${t('places.button')}`}
+        onClick={() => (open ? close() : onOpen(true))}
       >
-        {t('places.button')}
+        <span className="plate-name" key={here?.id ?? ''}>
+          {here ? shortName(here, lang) : t('app.city')}
+        </span>
+        <Icon name="search" />
       </button>
       {open && (
-        <ul id={listId} className="places-list">
-          {landmarks.map((lm) => (
-            <li key={lm.id}>
-              <button
-                type="button"
-                lang={lang === 'ne' && lm.ne ? 'ne' : 'en'}
-                onClick={() => {
-                  onPick(lm.id);
-                  setOpen(false);
-                }}
-              >
-                <span className={`places-dot lm-${lm.kind}`} aria-hidden="true" />
-                {landmarkName(lm, lang)}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div
+          className="panel places-panel"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') close();
+          }}
+        >
+          <input
+            ref={input}
+            type="search"
+            className="places-search"
+            placeholder={t('places.search')}
+            aria-label={t('places.search')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              const first = groups[0]?.places[0];
+              if (e.key !== 'Enter' || !query || !first) return;
+              e.preventDefault(); // or the same key press reopens the panel from its button
+              go(first.id);
+            }}
+          />
+          <div className="places-scroll">
+            {groups.map((g) => (
+              <section key={g.label}>
+                <h2>{t(g.label)}</h2>
+                <ul>
+                  {g.places.map((lm) => (
+                    <li key={lm.id}>
+                      <button type="button" className="place" onClick={() => go(lm.id)}>
+                        <span className={`place-dot lm-${lm.kind}`} aria-hidden="true" />
+                        <span className="place-name" lang={lang === 'ne' && lm.ne ? 'ne' : 'en'}>
+                          {landmarkName(lm, lang)}
+                        </span>
+                        <span className="place-away">{away(lm)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {!groups.length && <p className="places-none">{t('places.none', { query })}</p>}
+          </div>
+        </div>
       )}
     </div>
   );

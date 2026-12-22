@@ -1,9 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
 import { buildJunction } from '../kit/chowkJunction';
 import { loadAitabareBoards } from '../kit/aitabareBoards';
@@ -20,7 +16,7 @@ import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facad
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildRoofProps } from '../kit/roofProps';
 import { buildSky, HORIZON, setSkyTime } from './sky';
-import { atItahariMinutes, itahariClock, itahariMinutes } from './celestial';
+import { atItahariMinutes, itahariClock, itahariMinutes, sunPosition } from './celestial';
 import { daylightAt, NIGHT, type Daylight } from './daylight';
 import { Mountains } from './mountains';
 import { buildSwifts } from './swifts';
@@ -36,26 +32,62 @@ import {
 } from './cityBounds';
 import { buildBuildingBlocks } from './buildings';
 import { CollisionWorld, pointInPolygon } from './collision';
-import { LandmarkLabels, type LabelLang } from './labels';
-import { MissingCityDataError, loadPhase0, type LandmarkRecord } from './phase0';
+import { CameraBlend } from './cameraBlend';
+import { FlyKeys } from './FlyKeys';
+import { LandmarkLabels } from './labels';
+import type { LabelLang } from './names';
+import { MissingCityDataError, loadPhase0, type LandmarkRecord, type Phase0Data } from './phase0';
 import { applyGroundDetail, buildGroundAO } from './groundShading';
+import { GroundPin } from './pin';
+import { PostFx } from './postfx';
+import { FrameWatch, startTier, TIERS, type Quality } from './quality';
 import { buildRoadsMesh } from './roads';
 import { buildFacadeClutter, buildStreetLife } from './streetLife';
+import { TOUR_STAY, TOUR_STOPS, type TourState } from './tour';
+import { Traffic } from './trafficView';
+import { Viewpoints } from './viewpoints';
 import { WalkControls } from './WalkControls';
+import { Walkers } from './walkers';
 
-export type CameraMode = 'orbit' | 'walk';
+export type CameraMode = 'orbit' | 'walk' | 'ride';
 
 export type WorldStatus =
-  | { state: 'loading' }
+  /** `progress` runs 0..1 over the stages of loading. */
+  | { state: 'loading'; progress: number }
   | {
       state: 'ready';
       buildings: number;
       roads: number;
       measuredHeights: number;
       landmarks: LandmarkRecord[];
+      map: CityMap;
+      /** The page was opened at a particular view (`?cam=`, `?place=`). */
+      placed: boolean;
     }
   | { state: 'missing' }
   | { state: 'error'; message: string };
+
+/** What the map draws: the modelled city's own streets, blocks and water. */
+export type CityMap = Pick<Phase0Data, 'buildings' | 'roads' | 'areas' | 'landmarks'>;
+
+/** Where the visitor is and which way they look, for the map, compass and place name. */
+export interface ViewState {
+  x: number;
+  z: number;
+  /** Degrees clockwise from north. */
+  heading: number;
+  /** Camera distance from the point in view (aerial view), or 0 on the ground. */
+  range: number;
+  /** Nearest landmark, when close enough to say "you are here". */
+  near: string | null;
+}
+
+/** A spot picked on the ground from the air. */
+export interface PickedSpot {
+  x: number;
+  z: number;
+  near: string | null;
+}
 
 export interface WorldCallbacks {
   onStatus?: (status: WorldStatus) => void;
@@ -65,6 +97,12 @@ export interface WorldCallbacks {
   onZone?: (zone: string | null) => void;
   /** Itahari clock shown in the HUD: "HH:MM", minutes past midnight, following real time? */
   onClock?: (clock: { label: string; minutes: number; live: boolean; night: number }) => void;
+  /** The world changed mode itself (landing, taking off, hopping on). */
+  onMode?: (mode: CameraMode) => void;
+  onPick?: (spot: PickedSpot | null) => void;
+  onTour?: (tour: TourState | null) => void;
+  /** First touch, click or key: the opening move is over. */
+  onTakeover?: () => void;
 }
 
 interface Flight {
@@ -73,9 +111,9 @@ interface Flight {
   toPos: THREE.Vector3;
   toTarget: THREE.Vector3;
   t: number;
+  seconds: number;
 }
 
-const FLIGHT_SECONDS = 1.6;
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -102,7 +140,25 @@ const SHADOW_SPANS = [120, 260, 560];
 const SURVEY_RADIUS = 305;
 // Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
 const WALK_START = new THREE.Vector3(4, 0, 70);
-const WALK_BUILDING_DISTANCE = 430;
+const HOP_RANGE = 130; // metres someone on foot can point and go
+const TAP_MS = 320;
+const TAP_PX = 8;
+// The aerial view the visit opens with, and the higher one it swoops in from.
+const HOME = { position: new THREE.Vector3(190, 150, 270), target: new THREE.Vector3(6, 0, 6) };
+const HOME_FROM = new THREE.Vector3(420, 330, 560);
+const STREET_VIEW = 4; // shared views from below this height are on foot
+/** "You are here" reaches this far from a landmark. */
+const NEAR = { ground: 55, air: 90 };
+const compass = (dx: number, dz: number) => ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+const breathe = () =>
+  new Promise<void>((resolve) => {
+    // Let the page paint between the heavy steps; hidden tabs have no animation frames.
+    const id = window.setTimeout(resolve, 60);
+    requestAnimationFrame(() => {
+      window.clearTimeout(id);
+      window.setTimeout(resolve);
+    });
+  });
 
 /** `?cam=px,py,pz,tx,ty,tz` from a shared link, checked and kept inside the world. */
 function parseCam(spec: string | null) {
@@ -131,6 +187,25 @@ export class World {
   private readonly timer = new THREE.Timer();
   private fpsFrames = 0;
   private fpsSeconds = 0;
+  private readonly blend: CameraBlend;
+  private readonly keys: FlyKeys;
+  private readonly pin = new GroundPin();
+  private viewpoints: Viewpoints | null = null;
+  private traffic: Traffic | null = null;
+  private walkers: Walkers | null = null;
+  private quality: Quality = 'auto';
+  private readonly desktop: boolean;
+  private watch: FrameWatch;
+  private ready = false;
+  /** Slow opening spin until the visitor takes over. */
+  private idle = false;
+  private tour: (TourState & { ids: TourState['id'][]; stay: number }) | null = null;
+  private readonly look = { yaw: 0, pitch: 0, rest: 0 };
+  private readonly rideDir = new THREE.Vector2(1, 0);
+  private tap: { id: number; x: number; y: number; t: number } | null = null;
+  private lastTap: { x: number; y: number; t: number } | null = null;
+  private lockLater = 0;
+  private timeGlide: { from: number; by: number; t: number; live: boolean } | null = null;
   private readonly abort = new AbortController();
   private mode: CameraMode = 'orbit';
   private placeholder = new THREE.Group();
@@ -148,9 +223,8 @@ export class World {
   private readonly rowTarget = new THREE.Vector3(86, 9, 2);
   private facadeAtlas: FacadeAtlas | null = null;
   private groundAO: THREE.Texture | null = null;
-  /** Desktop only: ambient occlusion (GTAO) through an effect composer. */
-  private composer: EffectComposer | null = null;
-  private gtao: GTAOPass | null = null;
+  /** Effects (postfx.ts), on the quality tiers that have them. */
+  private fx: PostFx | null = null;
   private envMap: THREE.Texture | null = null;
   private sun!: THREE.DirectionalLight;
   private hemi!: THREE.HemisphereLight;
@@ -174,7 +248,7 @@ export class World {
   private timeOverride: number | null = null;
   private timelapse = false;
   private clockSeconds = Infinity;
-  private clockLabel = '';
+  private clockKey = '';
   private shadowSpan = 0;
   private readonly focus = new THREE.Vector3();
   private rowsTexture: THREE.Texture | null = null;
@@ -193,8 +267,14 @@ export class World {
     private readonly container: HTMLElement,
     private readonly callbacks: WorldCallbacks = {},
   ) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.desktop =
+      window.matchMedia('(pointer: fine)').matches &&
+      !window.matchMedia('(prefers-reduced-data: reduce)').matches;
+    this.watch = this.newWatch();
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
@@ -204,25 +284,37 @@ export class World {
     container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
-    this.camera.position.set(190, 170, 270);
+    this.camera.position.copy(HOME_FROM);
 
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
     this.orbit.enableDamping = true;
     this.orbit.maxPolarAngle = Math.PI * 0.47;
     this.orbit.minDistance = 15;
     this.orbit.maxDistance = 1800;
-    this.orbit.target.set(0, 0, 0);
+    this.orbit.dampingFactor = 0.07;
+    this.orbit.screenSpacePanning = false; // pan along the ground, like a map
+    this.orbit.zoomToCursor = true;
+    this.orbit.target.copy(HOME.target);
+    this.orbit.update();
+    this.blend = new CameraBlend(this.camera);
+    this.keys = new FlyKeys(this.camera, this.orbit, () => this.takeOver());
 
     this.walk = new WalkControls(this.camera, this.renderer.domElement);
     this.walk.onLockChange((locked) => this.callbacks.onPointerLock?.(locked));
     this.walk.onZoneChange((zone) => this.callbacks.onZone?.(zone));
 
     this.labels = new LandmarkLabels(container, (id) => this.flyTo(id));
-    this.orbit.addEventListener('start', () => (this.flight = null)); // user takes over
+    this.orbit.addEventListener('start', () => this.takeOver());
+    this.scene.add(this.pin.group);
+    const dom = this.renderer.domElement;
+    dom.addEventListener('pointerdown', this.onPointerDown);
+    dom.addEventListener('pointermove', this.onPointerMove);
+    dom.addEventListener('pointerup', this.onPointerUp);
+    dom.addEventListener('pointercancel', this.onPointerUp);
 
     void this.loadCity();
     this.buildEnvironment();
-    this.setupPostProcessing();
+    this.applyTier();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -237,18 +329,31 @@ export class World {
     this.labels.setLanguage(lang);
   }
 
-  /** Hold the sky at an Itahari time of day (minutes past midnight), or `null` for live. */
-  setTimeOfDay(minutes: number | null) {
-    this.timeOverride = minutes === null ? null : ((minutes % 1440) + 1440) % 1440;
-    if (minutes === null) this.timelapse = false;
+  /**
+   * Hold the sky at an Itahari time of day (minutes past midnight), or `null` for live.
+   * `glide` runs the sun there over a couple of seconds instead of cutting to it.
+   */
+  setTimeOfDay(minutes: number | null, glide = false) {
+    this.timelapse = false;
+    this.timeGlide = null;
     this.clockSeconds = Infinity; // apply on the next frame
+    const now = itahariMinutes(new Date());
+    const to = minutes === null ? now : ((minutes % 1440) + 1440) % 1440;
+    if (!glide || prefersReducedMotion()) {
+      this.timeOverride = minutes === null ? null : to;
+      return;
+    }
+    const from = this.timeOverride ?? now;
+    const by = ((to - from + 2160) % 1440) - 720; // the short way round the clock
+    this.timeOverride = from;
+    this.timeGlide = { from, by, t: 0, live: minutes === null };
   }
 
   /** A link that reopens this view (and the held time of day, if any). */
   shareUrl() {
     const r = (n: number) => Math.round(n * 10) / 10;
     const target = this.orbit.target.clone();
-    if (this.mode === 'walk') {
+    if (this.mode !== 'orbit') {
       const ahead = new THREE.Vector3();
       this.camera.getWorldDirection(ahead);
       target.copy(this.camera.position).addScaledVector(ahead, 20);
@@ -268,124 +373,465 @@ export class World {
 
   /** The current frame as a PNG (the canvas is copied straight after drawing it). */
   snapshot(): Promise<Blob | null> {
-    if (this.composer) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
+    this.draw();
     return new Promise((resolve) => this.renderer.domElement.toBlob(resolve, 'image/png'));
   }
 
   /** Run the day forward quickly from the current hour, or stop. */
   setTimelapse(on: boolean) {
+    this.timeGlide = null;
     this.timelapse = on;
     if (on && this.timeOverride === null) this.timeOverride = itahariMinutes(new Date());
     this.clockSeconds = Infinity;
   }
 
-  /**
-   * Go to a landmark. Orbit view: fly the camera there and circle it. Walk view: stand
-   * 25 m south of it, facing it.
-   */
+  // ------------------------------------------------------------------------ getting around
+
+  /** Go to a landmark: circle it from the air, or stand in the street looking at it. */
   flyTo(id: string) {
     const lm = this.landmarks.get(id);
     if (!lm) return;
-    const plaza = id === 'central_plaza' ? this.plazaView : null;
-    const target = plaza?.target ?? new THREE.Vector3(lm.x, 0, lm.z);
-    if (this.mode === 'walk') {
-      if (plaza) this.walk.enable(plaza.street.x, plaza.street.z, target, target.y);
-      else this.walk.enable(lm.x, lm.z + 25, target);
+    this.endTour();
+    this.clearPick();
+    if (this.mode === 'orbit') this.flyToLandmark(lm);
+    else this.visit(lm);
+  }
+
+  private flyToLandmark(lm: LandmarkRecord) {
+    this.takeOver();
+    const plaza = lm.id === 'central_plaza' ? this.plazaView : null;
+    if (plaza) {
+      this.startFlight(plaza.orbit, plaza.target);
       return;
     }
     // Keep the current viewing direction, at a distance that fits the landmark.
+    const target = new THREE.Vector3(lm.x, Math.min(8, lm.top * 0.3), lm.z);
     const dir = this.camera.position.clone().sub(this.orbit.target).setY(0);
     if (dir.lengthSq() < 1) dir.set(1, 0, 1);
     dir.normalize();
-    const dist = Math.max(70, lm.top * 4);
-    const toPos =
-      plaza?.orbit ??
+    const dist = Math.max(62, lm.top * 3.2);
+    this.startFlight(
       target
         .clone()
         .addScaledVector(dir, dist)
-        .setY(Math.max(45, dist * 0.7));
+        .setY(Math.max(42, dist * 0.66)),
+      target,
+    );
+  }
+
+  /** Stand on the street with a clear view of a landmark. */
+  private visit(lm: LandmarkRecord) {
+    const plaza = lm.id === 'central_plaza' ? this.plazaView : null;
+    if (plaza) {
+      this.enterWalk(plaza.street.x, plaza.street.z, plaza.target, plaza.target.y);
+      return;
+    }
+    const spot = this.viewpoints?.facing(lm) ?? { x: lm.x, z: lm.z + 25 };
+    this.enterWalk(spot.x, spot.z, lm, Math.max(1.7, lm.top * 0.35));
+  }
+
+  private startFlight(toPos: THREE.Vector3, toTarget: THREE.Vector3, seconds?: number) {
     if (prefersReducedMotion()) {
-      this.orbit.target.copy(target);
+      this.orbit.target.copy(toTarget);
       this.camera.position.copy(toPos);
       return;
     }
+    const far = this.orbit.target.distanceTo(toTarget) + this.camera.position.distanceTo(toPos);
     this.flight = {
       fromPos: this.camera.position.clone(),
       fromTarget: this.orbit.target.clone(),
-      toPos,
-      toTarget: target,
+      toPos: toPos.clone(),
+      toTarget: toTarget.clone(),
       t: 0,
+      seconds: seconds ?? THREE.MathUtils.clamp(0.9 + far / 420, 1.1, 2.8),
     };
+  }
+
+  /** Back to the opening view over the chowk. */
+  goHome() {
+    this.endTour();
+    this.clearPick();
+    if (this.mode !== 'orbit') this.setMode('orbit');
+    this.blend.stop();
+    this.startFlight(HOME.position, HOME.target);
+  }
+
+  /** Come down to the street at (x, z). A spot inside a building becomes the street outside. */
+  landAt(x: number, z: number) {
+    this.endTour();
+    this.clearPick();
+    const forward = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+    // Look down the street, whichever way is closer to how the visitor was looking.
+    const way = this.viewpoints?.along(x, z, forward) ?? forward;
+    let towards = { x: x + way.x * 20, z: z + way.z * 20 };
+    let height = 1.7;
+    if (this.collider.insideSolid(x, z)) {
+      const street = this.viewpoints?.nearest(x, z);
+      if (street) {
+        towards = { x, z };
+        height = 4;
+        ({ x, z } = street);
+      }
+    }
+    this.enterWalk(x, z, towards, height);
+  }
+
+  /** Go to a spot on the map in whichever way the visitor is travelling. */
+  travel(x: number, z: number) {
+    if (this.mode !== 'orbit') {
+      this.landAt(x, z);
+      return;
+    }
+    this.endTour();
+    this.clearPick();
+    this.takeOver();
+    const target = new THREE.Vector3(x, 0, z);
+    const arm = this.camera.position.clone().sub(this.orbit.target);
+    arm.setLength(THREE.MathUtils.clamp(arm.length(), 90, 260));
+    if (arm.y < 40) arm.y = 40;
+    this.startFlight(target.clone().add(arm), target);
+  }
+
+  private enterWalk(x: number, z: number, towards: { x: number; z: number }, lookHeight?: number) {
+    const from = this.camera.position.clone();
+    this.leaveView();
+    this.switchMode('walk');
+    this.walk.enable(x, z, new THREE.Vector3(towards.x, 0, towards.z), lookHeight);
+    const far = from.distanceTo(this.camera.position);
+    this.moveIn(THREE.MathUtils.clamp(0.9 + far / 260, 1, 2.6));
+  }
+
+  /** Remember the view on screen; place the camera anywhere, then `moveIn` glides there. */
+  private leaveView() {
+    this.takeOver();
+    this.blend.capture();
+  }
+
+  private moveIn(seconds: number) {
+    if (!prefersReducedMotion()) this.blend.start(seconds);
+  }
+
+  /** Switch the controls and tell the UI, without moving the camera. */
+  private switchMode(mode: CameraMode) {
+    if (mode === this.mode) return;
+    if (this.mode === 'ride') this.traffic?.leave();
+    this.mode = mode;
+    this.flight = null;
+    this.orbit.enabled = mode === 'orbit';
+    this.keys.enabled = mode === 'orbit';
+    if (mode !== 'walk') this.walk.disable();
+    this.clearPick();
+    this.watch.reset();
+    this.callbacks.onMode?.(mode);
   }
 
   setMode(mode: CameraMode) {
     if (mode === this.mode) return;
-    this.mode = mode;
-    this.flight = null;
-    if (this.gtao) this.gtao.enabled = mode === 'orbit' && this.landmarks.size > 0;
-    const fog = this.scene.fog as THREE.Fog;
-    fog.near = mode === 'walk' ? 120 : 250;
-    fog.far = mode === 'walk' ? 290 : 2400;
-    const forward = new THREE.Vector3();
-    this.camera.getWorldDirection(forward);
-
+    if (mode !== 'orbit') this.endTour();
     if (mode === 'walk') {
-      // Stand where the orbit view was looking, facing the same way.
-      this.orbit.enabled = false;
-      const { x, z } = this.orbit.target;
+      // Stand where the view was: under the point in view from the air, beside the tempo.
+      const { x, z } = this.mode === 'ride' ? this.camera.position : this.orbit.target;
+      const near = this.nearest(x, z, 22);
       const plaza = this.plazaView;
-      if (plaza && this.orbit.target.distanceTo(plaza.target) < 1) {
-        this.walk.enable(plaza.street.x, plaza.street.z, plaza.target, plaza.target.y);
-      } else if (plaza && this.orbit.target.distanceTo(this.rowTarget) < 1) {
-        this.walk.enable(plaza.street.x, plaza.street.z, this.rowTarget, this.rowTarget.y);
-      } else if (Math.hypot(x, z) < 20) {
-        this.walk.enable(WALK_START.x, WALK_START.z, new THREE.Vector3(0, 0, 0));
-      } else {
-        this.walk.enable(x, z, new THREE.Vector3(x + forward.x, 0, z + forward.z));
-      }
+      if (this.mode === 'orbit' && plaza && this.orbit.target.distanceTo(this.rowTarget) < 1)
+        this.enterWalk(plaza.street.x, plaza.street.z, this.rowTarget, this.rowTarget.y);
+      else if (this.mode === 'orbit' && (near === 'chowk' || !this.ready))
+        this.enterWalk(WALK_START.x, WALK_START.z, { x: 0, z: 0 });
+      else if (this.mode === 'orbit' && near) this.visit(this.landmarks.get(near)!);
+      else this.landAt(x, z);
+    } else if (mode === 'ride') {
+      if (!this.traffic?.board(this.timer.getElapsed())) return;
+      this.leaveView();
+      this.switchMode('ride');
+      this.moveIn(2.2);
+      Object.assign(this.look, { yaw: 0, pitch: 0, rest: 0 });
+      const ride = this.traffic.ride()!;
+      this.rideDir.set(ride.dx, ride.dz);
     } else {
       // Rise up behind where we were standing.
-      this.walk.disable();
-      const here = this.camera.position.clone().setY(0);
+      const forward = this.camera.getWorldDirection(new THREE.Vector3());
       forward.setY(0).normalize();
-      this.orbit.target.copy(here);
-      this.camera.position.copy(here).addScaledVector(forward, -120).setY(90);
-      this.orbit.enabled = true;
+      this.leaveView();
+      const here = this.camera.position.clone().setY(0);
+      this.switchMode('orbit');
+      this.orbit.target.copy(here).addScaledVector(forward, 25);
+      this.camera.position.copy(here).addScaledVector(forward, -95).setY(82);
       this.orbit.update();
+      this.moveIn(1.9);
     }
   }
 
-  /**
-   * Ambient occlusion: dark contact shadows in recesses, under balconies and slabs,
-   * where walls meet the ground and between parked vehicles. Desktop only (pointer: fine
-   * and not reduced data): phones keep the plain render for frame rate.
-   */
-  private setupPostProcessing() {
-    const desktop =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(pointer: fine)').matches &&
-      !window.matchMedia('(prefers-reduced-data: reduce)').matches;
-    if (!desktop) return;
-    const composer = new EffectComposer(this.renderer);
-    composer.addPass(new RenderPass(this.scene, this.camera));
+  /** The visitor touched something: stop any automatic camera move. */
+  private takeOver() {
+    this.flight = null;
+    if (this.idle) {
+      this.idle = false;
+      this.callbacks.onTakeover?.();
+    }
+    if (this.tour?.playing) {
+      this.tour.playing = false;
+      this.reportTour();
+    }
+  }
+
+  /** On-screen buttons: turn the view (radians) and move closer (< 1) or further. */
+  nudge(turn: number, scale: number) {
+    if (this.mode !== 'orbit') return;
+    this.takeOver();
+    this.keys.ease(turn, scale);
+  }
+
+  /** Itahari minutes at which the sun stands low in the east and west today, and at noon. */
+  sunTimes() {
+    const today = new Date();
+    const low = (from: number, by: number) => {
+      let m = from;
+      while (m > 0 && m < 1440 && sunPosition(atItahariMinutes(today, m)).altitude > 4) m += by;
+      return m;
+    };
+    return { sunrise: low(720, -3), noon: 720, sunset: low(720, 3), night: 20 * 60 };
+  }
+
+  /** Turn until north is up the screen. */
+  faceNorth() {
+    const h = THREE.MathUtils.degToRad(this.view().heading);
+    this.nudge(h > Math.PI ? h - Math.PI * 2 : h, 1);
+  }
+
+  /** The on-screen stick and buttons of the street view. */
+  stick(forward: number, right: number, run: boolean) {
+    this.walk.setStick(forward, right, run);
+  }
+
+  jump() {
+    this.walk.jump();
+  }
+
+  private nearest(x: number, z: number, within: number) {
+    let best: string | null = null;
+    let d = within;
+    for (const lm of this.landmarks.values()) {
+      // A junction is wide open: you are "at" it well before its middle.
+      const e = Math.hypot(lm.x - x, lm.z - z) - (lm.kind === 'junction' ? 25 : 0);
+      if (e < d) {
+        d = e;
+        best = lm.id;
+      }
+    }
+    return best;
+  }
+
+  view(): ViewState {
+    const dir = this.camera.getWorldDirection(new THREE.Vector3());
+    const air = this.mode === 'orbit';
+    const { x, z } = air ? this.orbit.target : this.camera.position;
+    return {
+      x,
+      z,
+      heading: compass(dir.x, dir.z),
+      range: air ? this.camera.position.distanceTo(this.orbit.target) : 0,
+      near: this.nearest(x, z, air ? NEAR.air : NEAR.ground),
+    };
+  }
+
+  /** Moving vehicles, for the map. */
+  *vehicles() {
+    if (this.traffic) yield* this.traffic.positions();
+  }
+
+  // ------------------------------------------------------------------------ pointing at things
+
+  /** The first ground or wall under a screen point: marched through the collision world. */
+  private pickGround(clientX: number, clientY: number, range = 1500) {
+    const box = this.renderer.domElement.getBoundingClientRect();
+    const dir = new THREE.Vector3(
+      ((clientX - box.left) / box.width) * 2 - 1,
+      1 - ((clientY - box.top) / box.height) * 2,
+      0.5,
+    )
+      .unproject(this.camera)
+      .sub(this.camera.position)
+      .normalize();
+    const p = this.camera.position.clone();
+    const step = 0.7;
+    if (dir.y > -0.01 && p.y > 60) return null;
+    for (let t = 0; t < range; t += step) {
+      p.addScaledVector(dir, step);
+      if (p.y <= 0.05) return { x: p.x, z: p.z, wall: false };
+      if (p.y < 45 && this.collider.insideSolid(p.x, p.z, p.y))
+        return { x: p.x, z: p.z, wall: true };
+    }
+    return null;
+  }
+
+  private onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0 || !e.isPrimary) {
+      this.tap = null; // a second finger means pinch, not tap
+      return;
+    }
+    this.tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+    window.clearTimeout(this.lockLater);
+    if (this.idle) this.takeOver();
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    if (this.mode !== 'ride' || !(e.buttons & 1) || !this.tap) return;
+    // Look around from the tempo; it swings back to the road after a moment.
+    this.look.yaw += e.movementX * 0.005;
+    this.look.pitch = THREE.MathUtils.clamp(this.look.pitch + e.movementY * 0.003, -0.5, 0.35);
+    this.look.rest = 2.5;
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    const down = this.tap;
+    this.tap = null;
+    const now = e.timeStamp; // when it happened, however long the frame before it took
+    if (!down || down.id !== e.pointerId || !this.ready || e.type === 'pointercancel') return;
+    if (now - down.t > 450 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > TAP_PX) return;
+    const last = this.lastTap;
+    const double =
+      !!last && now - last.t < TAP_MS && Math.hypot(last.x - down.x, last.y - down.y) < 28;
+    this.lastTap = double ? null : { x: down.x, y: down.y, t: now };
+    if (this.mode === 'orbit') {
+      const hit = this.pickGround(down.x, down.y);
+      if (!hit) this.clearPick();
+      else if (double) this.landAt(hit.x, hit.z);
+      else this.pick(hit.x, hit.z);
+    } else if (this.mode === 'walk') {
+      if (double) this.hopTo(down.x, down.y);
+      // A second click may follow: then it is "go there", not "hold the mouse".
+      else if (e.pointerType === 'mouse')
+        this.lockLater = window.setTimeout(() => this.walk.lock(), TAP_MS);
+    }
+  };
+
+  /** Mark a spot on the ground and offer to go there. */
+  private pick(x: number, z: number) {
+    this.pin.show(x, z);
+    this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45) });
+  }
+
+  clearPick() {
+    if (!this.pin.group.visible) return;
+    this.pin.hide();
+    this.callbacks.onPick?.(null);
+  }
+
+  /** On foot: go to the spot pointed at. */
+  private hopTo(clientX: number, clientY: number) {
+    const box = this.renderer.domElement.getBoundingClientRect();
+    const hit = this.walk.isLocked
+      ? this.pickGround(box.left + box.width / 2, box.top + box.height / 2, HOP_RANGE)
+      : this.pickGround(clientX, clientY, HOP_RANGE);
+    if (!hit) return;
+    const from = this.camera.position;
+    const away = Math.hypot(hit.x - from.x, hit.z - from.z);
+    // Stop short of a wall instead of in it.
+    const k = hit.wall ? Math.max(0, away - 1.6) / (away || 1) : 1;
+    const x = from.x + (hit.x - from.x) * k;
+    const z = from.z + (hit.z - from.z) * k;
+    this.leaveView();
+    this.walk.hop(x, z);
+    this.moveIn(THREE.MathUtils.clamp(0.35 + away / 45, 0.5, 2.2));
+  }
+
+  // ------------------------------------------------------------------------ guided tour
+
+  startTour() {
+    const ids = TOUR_STOPS.filter((id) => this.landmarks.has(id));
+    if (!ids.length) return;
+    if (this.mode !== 'orbit') this.setMode('orbit');
+    this.clearPick();
+    this.takeOver();
+    this.tour = { ids, id: ids[0]!, index: 0, total: ids.length, playing: true, stay: 0 };
+    this.goToStop(0);
+  }
+
+  /** Move `by` stops forward or back; past the last one the tour ends. */
+  tourStep(by: number) {
+    if (!this.tour) return;
+    const next = this.tour.index + by;
+    if (next >= this.tour.total) {
+      this.endTour();
+      this.startFlight(HOME.position, HOME.target);
+      return;
+    }
+    this.goToStop(Math.max(0, next));
+  }
+
+  tourPlay(playing: boolean) {
+    if (!this.tour) return;
+    this.tour.playing = playing;
+    this.reportTour();
+  }
+
+  private goToStop(index: number) {
+    const tour = this.tour!;
+    tour.playing = false; // so that taking the camera does not count as an interruption
+    tour.index = index;
+    tour.id = tour.ids[index]!;
+    tour.stay = 0;
+    this.blend.stop();
+    this.flyToLandmark(this.landmarks.get(tour.id)!);
+    if (this.flight) this.flight.seconds = Math.max(2.4, this.flight.seconds);
+    tour.playing = true;
+    this.labels.setActive(tour.id);
+    this.reportTour();
+  }
+
+  endTour() {
+    if (!this.tour) return;
+    this.tour = null;
+    this.labels.setActive(null);
+    this.callbacks.onTour?.(null);
+  }
+
+  private reportTour() {
+    const t = this.tour;
+    if (t)
+      this.callbacks.onTour?.({ id: t.id, index: t.index, total: t.total, playing: t.playing });
+  }
+
+  // ------------------------------------------------------------------------ picture quality
+
+  setQuality(quality: Quality) {
+    if (quality === this.quality) return;
+    this.quality = quality;
+    this.watch = this.newWatch();
+    this.applyTier();
+  }
+
+  private newWatch() {
+    const start = startTier(this.quality, this.desktop);
+    return new FrameWatch(start, this.desktop ? 0 : start);
+  }
+
+  private applyTier() {
+    const tier = TIERS[this.watch.tier]!;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.ratio));
+    this.fx?.dispose();
     const { clientWidth: w, clientHeight: h } = this.container;
-    const gtao = new GTAOPass(this.scene, this.camera, Math.max(1, w), Math.max(1, h));
-    gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.4, thickness: 1.5, scale: 1.1 });
-    gtao.updatePdMaterial({
-      lumaPhi: 10,
-      depthPhi: 2,
-      normalPhi: 3,
-      radius: 6,
-      rings: 2,
-      samples: 16,
-    });
-    gtao.blendIntensity = 0.85;
-    gtao.enabled = false;
-    composer.addPass(gtao);
-    composer.addPass(new OutputPass()); // tone mapping + sRGB at the end of the chain
-    this.composer = composer;
-    this.gtao = gtao;
+    this.fx = tier.samples
+      ? new PostFx(this.renderer, this.scene, this.camera, tier, Math.max(1, w), Math.max(1, h))
+      : null;
+    const { shadow } = this.sun;
+    if (shadow.mapSize.x !== tier.shadowMap) {
+      shadow.mapSize.set(tier.shadowMap, tier.shadowMap);
+      shadow.map?.dispose();
+      shadow.map = null;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.resize();
+  }
+
+  /** Clean picture: hide the name tags along with the rest of the interface. */
+  setLabels(on: boolean) {
+    this.labels.setVisible(on);
+  }
+
+  private draw() {
+    if (this.fx) this.fx.render();
+    else this.renderer.render(this.scene, this.camera);
   }
 
   private buildEnvironment() {
@@ -485,7 +931,12 @@ export class World {
   }
 
   private async loadCity() {
-    this.callbacks.onStatus?.({ state: 'loading' });
+    const progress = async (p: number) => {
+      this.callbacks.onStatus?.({ state: 'loading', progress: p });
+      await breathe();
+      return this.abort.signal.aborted;
+    };
+    this.callbacks.onStatus?.({ state: 'loading', progress: 0.08 });
     try {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
@@ -548,6 +999,7 @@ export class World {
         if ('error' in result) throw result.error;
         return;
       }
+      if (await progress(0.4)) return;
       // Only the town inside the owner's limits is modelled; see cityBounds.ts.
       const { data, townRoads } = trimToCity(result.data);
       // Facade textures are optional: without them every building stays procedural.
@@ -618,6 +1070,7 @@ export class World {
         for (const id of districtShops.replaced) surveyed.add(id);
         ordinaryBuildings = ordinaryBuildings.filter((b) => !districtShops.replaced.has(b.id));
       }
+      if (await progress(0.58)) return;
       if (aitabareTexture) {
         // Aitabare Path, the Dharan-line corner row and the Gorkha mobile-shop lane.
         const district = buildAitabare(ordinaryBuildings, aitabareTexture, collider);
@@ -638,6 +1091,7 @@ export class World {
           ordinaryBuildings = ordinaryBuildings.filter((b) => !police.replaced.has(b.id));
         }
       }
+      if (await progress(0.7)) return;
       const labelTops: Record<string, number> = {};
       if (bazaarTexture) {
         // Bishal Bazaar, the CG building and National Galli (owner's captures, Dec 2026).
@@ -661,6 +1115,7 @@ export class World {
         if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
+      if (await progress(0.8)) return;
       this.junction = buildJunction(collider);
       this.scene.add(this.junction.group);
       // Baked ground AO + dust, potholes, puddles on the flat layers.
@@ -705,20 +1160,28 @@ export class World {
             ),
         ),
       );
+      if (await progress(0.92)) return;
       this.disposeObject(this.placeholder);
       // Street clutter and life round the chowk (instanced; see streetLife.ts).
       const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
       const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
       // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
+      const life = buildStreetLife(
+        townRoads,
+        data.buildings,
+        centre,
+        2024,
+        SURVEY_RADIUS,
+        this.rowsController?.turnLane,
+        Traffic.lanes(data.roads),
+      );
+      this.traffic = Traffic.create(data.roads);
+      if (this.traffic) {
+        this.walkers = new Walkers(life.strolls);
+        this.scene.add(this.traffic.group, this.walkers.group);
+      }
       this.scene.add(
-        buildStreetLife(
-          townRoads,
-          data.buildings,
-          centre,
-          2024,
-          SURVEY_RADIUS,
-          this.rowsController?.turnLane,
-        ).group,
+        life.group,
         // Flex banners, hanging boards and AC units over the shopfronts (captures).
         buildFacadeClutter(data.buildings, townRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
       );
@@ -745,9 +1208,9 @@ export class World {
       this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
       this.prepareNight();
       this.renderer.shadowMap.needsUpdate = true;
-      if (this.gtao) this.gtao.enabled = this.mode === 'orbit';
       this.labels.set(data.landmarks, this.lang);
       this.walk.setCollider(collider);
+      this.viewpoints = new Viewpoints(townRoads, collider);
       const params = new URLSearchParams(location.search);
       const place = params.get('place');
       // Photo-comparison poses are a development tool (script/compare_pose.py).
@@ -756,7 +1219,11 @@ export class World {
       const time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(params.get('time') ?? '');
       if (time) this.setTimeOfDay(Number(time[1]) * 60 + Number(time[2]));
       const cam = parseCam(params.get('cam'));
-      if (cam) {
+      if (cam && cam.position.y < STREET_VIEW) {
+        // Shared from the street: stand there.
+        this.switchMode('walk');
+        this.walk.enable(cam.position.x, cam.position.z, cam.target, cam.target.y);
+      } else if (cam) {
         // A shared view (shareUrl): camera position and the point it looks at.
         this.camera.position.copy(cam.position);
         this.orbit.target.copy(cam.target);
@@ -782,8 +1249,24 @@ export class World {
       } else if (place && this.landmarks.has(place)) {
         this.flyTo(place);
       }
+      const placed = !!cam || !!pose || !!place;
+      if (!placed) {
+        if (prefersReducedMotion()) this.camera.position.copy(HOME.position);
+        else {
+          this.startFlight(HOME.position, HOME.target, 4.5);
+          this.idle = true;
+        }
+        this.orbit.update();
+      }
+      // Draw once behind the loading screen, so shaders are compiled before it lifts.
+      this.ready = true;
+      this.frame(performance.now());
+      if (await progress(1)) return;
+      this.watch.reset();
       this.callbacks.onStatus?.({
         state: 'ready',
+        map: data,
+        placed,
         buildings: data.buildings.length,
         roads: data.roads.length,
         measuredHeights: data.buildings.filter((b) => MEASURED.has(b.hs)).length,
@@ -814,28 +1297,82 @@ export class World {
         this.fpsSeconds = 0;
       }
     }
+    if (!this.ready) return; // the loading screen is still up
     this.windTime.value = elapsed;
     this.swifts.update(elapsed, NIGHT.value);
     this.junction?.update(elapsed);
+    const onFoot = this.mode === 'walk' && !this.blend.active ? this.camera.position : null;
+    this.traffic?.update(dt, elapsed, NIGHT.value, onFoot);
+    this.walkers?.update(dt, elapsed);
+    this.blend.restore();
     if (this.posed) {
       // Hold the photo pose: no walking, no orbit damping.
     } else if (this.mode === 'walk') this.walk.update(dt);
+    else if (this.mode === 'ride') this.updateRide(dt, elapsed);
     else {
       if (this.flight) this.stepFlight(dt);
+      else if (this.tour?.playing) {
+        this.keys.nudge(0.1 * dt, 1);
+        this.tour.stay += dt;
+        if (this.tour.stay > TOUR_STAY) this.tourStep(1);
+      } else if (this.idle) this.keys.nudge(0.035 * dt, 1);
+      this.keys.update(dt);
       this.orbit.update();
     }
+    this.blend.apply(dt);
+    this.pin.update(this.camera, elapsed);
     this.rowsController?.update(elapsed, this.camera.position);
+    const tier = TIERS[this.watch.tier]!;
+    const street = this.mode !== 'orbit' && !this.blend.active;
     for (const block of this.buildingBlocks) {
       block.visible =
-        this.mode === 'orbit' ||
-        block.geometry.boundingBox!.distanceToPoint(this.camera.position) < WALK_BUILDING_DISTANCE;
+        !street ||
+        block.geometry.boundingBox!.distanceToPoint(this.camera.position) < tier.walkBuildings;
     }
+    const fog = this.scene.fog as THREE.Fog;
+    const [near, far] = street ? tier.walkFog : [250, 2400];
+    const ease = 1 - Math.exp(-3 * dt);
+    fog.near += (near - fog.near) * ease;
+    fog.far += (far - fog.far) * ease;
     this.updateClock(frameSeconds);
     this.mountains.update(this.camera);
     this.updateSun();
-    if (this.composer) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
-    this.labels.render(this.camera, this.mode === 'walk', this.collider);
+    this.fx?.update(NIGHT.value, this.mode === 'orbit');
+    this.draw();
+    this.labels.render(this.camera, this.mode !== 'orbit', this.collider);
+    if (this.quality === 'auto' && document.visibilityState === 'visible') {
+      if (this.watch.frame(frameSeconds) !== null) this.applyTier();
+    }
+  }
+
+  /** Follow the tempo from just behind and above its canopy. */
+  private updateRide(dt: number, time: number) {
+    if (this.traffic?.rideOver()) {
+      // Out of town: cut to another tempo coming in.
+      this.traffic.board(time);
+      const next = this.traffic.ride();
+      if (next) this.rideDir.set(next.dx, next.dz);
+      this.renderer.domElement.animate([{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], {
+        duration: 900,
+        easing: 'ease-out',
+      });
+    }
+    const at = this.traffic?.ride();
+    if (!at) return;
+    const k = 1 - Math.exp(-3.2 * dt);
+    this.rideDir.x += (at.dx - this.rideDir.x) * k;
+    this.rideDir.y += (at.dz - this.rideDir.y) * k;
+    this.rideDir.normalize();
+    this.look.rest = Math.max(0, this.look.rest - dt);
+    if (this.look.rest === 0 && !this.tap) {
+      this.look.yaw *= Math.exp(-2 * dt);
+      this.look.pitch *= Math.exp(-2 * dt);
+    }
+    const a = Math.atan2(this.rideDir.y, this.rideDir.x) - this.look.yaw;
+    const dx = Math.cos(a);
+    const dz = Math.sin(a);
+    this.camera.position.set(at.x - dx * 5.6, 3.1 + this.look.pitch * 5, at.z - dz * 5.6);
+    this.camera.lookAt(at.x + dx * 9, 1.75, at.z + dz * 9);
   }
 
   /**
@@ -855,6 +1392,7 @@ export class World {
     // Street View references are daytime: late-afternoon sun unless `?time=` says otherwise.
     if (!new URLSearchParams(location.search).has('time')) this.setTimeOfDay(15 * 60 + 45);
     this.setMode('walk');
+    this.blend.stop();
     this.walk.disable();
     this.posed = true;
     const cam = this.camera;
@@ -873,13 +1411,13 @@ export class World {
   /** Size the sun's shadow frustum to the view and refresh it when moving to a new area. */
   private updateSun() {
     if (!this.sun) return;
-    if (this.mode === 'walk') this.focus.copy(this.camera.position).setY(0);
+    const street = this.mode !== 'orbit';
+    if (street) this.focus.copy(this.camera.position).setY(0);
     else this.focus.copy(this.orbit.target).setY(0);
     const dist = this.camera.position.distanceTo(this.orbit.target);
-    const want =
-      this.mode === 'walk'
-        ? SHADOW_SPANS[0]!
-        : (SHADOW_SPANS.find((s) => s >= dist * 0.9) ?? SHADOW_SPANS[SHADOW_SPANS.length - 1]!);
+    const want = street
+      ? SHADOW_SPANS[0]!
+      : (SHADOW_SPANS.find((s) => s >= dist * 0.9) ?? SHADOW_SPANS[SHADOW_SPANS.length - 1]!);
     const cam = this.sun.shadow.camera;
     const spanChanged = want !== this.shadowSpan;
     if (spanChanged) {
@@ -919,6 +1457,17 @@ export class World {
 
   /** Move the sun and moon to the Itahari clock (live, held or time-lapse). */
   private updateClock(seconds: number) {
+    if (this.timeGlide) {
+      const g = this.timeGlide;
+      g.t = Math.min(1, g.t + seconds / 2.2);
+      const k = g.t * g.t * (3 - 2 * g.t);
+      this.timeOverride = (((g.from + g.by * k) % 1440) + 1440) % 1440;
+      this.clockSeconds = Infinity;
+      if (g.t >= 1) {
+        this.timeGlide = null;
+        if (g.live) this.timeOverride = null;
+      }
+    }
     if (this.timelapse && this.timeOverride !== null)
       this.timeOverride = (this.timeOverride + seconds * TIMELAPSE_RATE) % 1440;
     this.clockSeconds += seconds;
@@ -929,8 +1478,9 @@ export class World {
     const when = this.timeOverride === null ? now : atItahariMinutes(now, this.timeOverride);
     this.applyDaylight(daylightAt(when));
     const label = itahariClock(when);
-    if (label !== this.clockLabel || this.timelapse) {
-      this.clockLabel = label;
+    const key = `${label}${this.timeOverride === null}`;
+    if (key !== this.clockKey || this.timelapse) {
+      this.clockKey = key;
       this.callbacks.onClock?.({
         label,
         minutes: Math.floor(this.timeOverride ?? itahariMinutes(now)),
@@ -979,7 +1529,7 @@ export class World {
 
   private stepFlight(dt: number) {
     const f = this.flight!;
-    f.t = Math.min(1, f.t + dt / FLIGHT_SECONDS);
+    f.t = Math.min(1, f.t + dt / f.seconds);
     const k = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; // ease in-out cubic
     this.orbit.target.lerpVectors(f.fromTarget, f.toTarget, k);
     this.camera.position.lerpVectors(f.fromPos, f.toPos, k);
@@ -992,9 +1542,7 @@ export class World {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (w === 0 || h === 0) return;
     this.renderer.setSize(w, h, false);
-    this.composer?.setSize(w, h);
-    const aoScale = this.renderer.getPixelRatio() * 0.55;
-    this.gtao?.setSize(Math.ceil(w * aoScale), Math.ceil(h * aoScale));
+    this.fx?.setSize(w, h);
     this.labels.setSize(w, h);
     this.camera.aspect = w / h;
     // Street View's `fov` (the `y` in its URLs) is vertical, like three.js's.
@@ -1018,7 +1566,16 @@ export class World {
     this.timer.dispose();
     this.resizeObserver.disconnect();
     this.orbit.dispose();
+    this.keys.dispose();
     this.walk.dispose();
+    this.pin.dispose();
+    this.traffic?.dispose();
+    const dom = this.renderer.domElement;
+    window.clearTimeout(this.lockLater);
+    dom.removeEventListener('pointerdown', this.onPointerDown);
+    dom.removeEventListener('pointermove', this.onPointerMove);
+    dom.removeEventListener('pointerup', this.onPointerUp);
+    dom.removeEventListener('pointercancel', this.onPointerUp);
     this.labels.dispose();
     this.disposeObject(this.scene);
     this.rowsController?.dispose();
@@ -1037,8 +1594,7 @@ export class World {
     this.mountains.dispose();
     this.nightLights?.dispose();
     this.sun.shadow.dispose();
-    this.gtao?.dispose();
-    this.composer?.dispose();
+    this.fx?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
