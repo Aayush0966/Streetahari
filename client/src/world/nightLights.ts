@@ -9,6 +9,7 @@ import * as THREE from 'three';
 /** Lamp head offsets, in each instanced mesh's local frame. */
 const SOURCES: Record<string, THREE.Vector3> = {
   poles: new THREE.Vector3(0.55, 7.1, 0), // concrete wire poles, 9.2 m (streetKit.poleGeometry)
+  'utility poles': new THREE.Vector3(0.55, 3.35, 0), // unit cylinder, 7.6 m, centred
   'solar light poles': new THREE.Vector3(0, 0.42, 0), // unit cylinder scaled to the 5.4 m pole
 };
 

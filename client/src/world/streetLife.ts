@@ -3,6 +3,7 @@ import { mulberry32 } from '../kit/random';
 import * as K from '../kit/streetKit';
 import { pointInPolygon } from './collision';
 import type { BuildingRecord, RoadRecord } from './phase0';
+import type { Stroll } from './walkers';
 
 /**
  * Street clutter and life around Itahari Chowk, laid out along the two highways the way
@@ -232,6 +233,8 @@ export interface StreetLife {
   group: THREE.Group;
   /** Zebra-crossing positions (x, z, dx, dz, half width) for tests / debugging. */
   zebras: { x: number; z: number; dx: number; dz: number; half: number }[];
+  /** Pavement stretches for walkers.ts to animate; empty when the traffic stands still. */
+  strolls: Stroll[];
 }
 
 export function buildStreetLife(
@@ -247,6 +250,11 @@ export function buildStreetLife(
    */
   furnitureFrom = 0,
   turnLane: number[] = [],
+  /**
+   * Whether (x, z) is in the path of the moving traffic (trafficView.ts). When given, the
+   * lanes are left empty for it and the people on the pavements are returned as strolls.
+   */
+  inTraffic: ((x: number, z: number) => boolean) | null = null,
 ): StreetLife {
   const rand = mulberry32(seed);
   const samples = highwaySamples(roads, center.x, center.z);
@@ -291,13 +299,36 @@ export function buildStreetLife(
       cafe: new Batch(),
     } as Record<K.HoardingKind, Batch>,
   };
+  // Placement draws from one random stream, so whatever moves instead of standing still is
+  // still drawn, into batches nobody shows: everything else keeps its surveyed place.
+  const still = inTraffic
+    ? { ...b, tempo: new Batch(), bus: new Batch(), microbus: new Batch(), car: new Batch() }
+    : b;
+  const unseen = { bike: new Batch(), body: new Batch(), head: new Batch() };
+  const strolls: Stroll[] = [];
   const wires: number[] = [];
   const poleTops = new Map<string, { x: number; z: number; yaw: number }[]>();
 
-  const person = (x: number, z: number, yaw: number) => {
+  const person = (x: number, z: number, yaw: number, into: { body: Batch; head: Batch } = b) => {
     const s = 0.92 + rand() * 0.14;
-    b.body.add(x, 0, z, yaw, s, pick(rand, CLOTHES));
-    b.head.add(x, 0, z, yaw, s);
+    const clothes = pick(rand, CLOTHES);
+    into.body.add(x, 0, z, yaw, s, clothes);
+    into.head.add(x, 0, z, yaw, s);
+    return clothes;
+  };
+  /** How far someone can walk either way from (x, z) before a wall or the traffic. */
+  const reach = (x: number, z: number, dx: number, dz: number) => {
+    let r = 0;
+    while (r < 9) {
+      const n = r + 1;
+      for (const k of [n, -n]) {
+        const px = x + dx * k;
+        const pz = z + dz * k;
+        if (blocked.blocked(px, pz, 0.45) || inTraffic?.(px, pz)) return r;
+      }
+      r = n;
+    }
+    return r;
   };
 
   // Brand runs along the median change every ~30 m, as in the captures.
@@ -425,7 +456,16 @@ export function buildStreetLife(
         const o = s.half + 1.5 + rand() * 4;
         const wx = s.x + nx * side * o;
         const wz = s.z + nz * side * o;
-        if (!blocked.blocked(wx, wz, 0.3)) person(wx, wz, yaw + (rand() < 0.5 ? 0 : Math.PI));
+        if (!blocked.blocked(wx, wz, 0.3)) {
+          const free = inTraffic ? reach(wx, wz, s.dx, s.dz) : 0;
+          const colour = person(
+            wx,
+            wz,
+            yaw + (rand() < 0.5 ? 0 : Math.PI),
+            free >= 3 || inTraffic?.(wx, wz) ? unseen : b,
+          );
+          if (free >= 3) strolls.push({ x: wx, z: wz, dx: s.dx, dz: s.dz, reach: free, colour });
+        }
       }
       // Motorbikes parked in rows along the shopfronts.
       if (rand() < 0.22 && s.r > 40) {
@@ -439,7 +479,8 @@ export function buildStreetLife(
             continue;
           const angle = yaw + (side * Math.PI) / 2 + (rand() - 0.5) * 0.3;
           const color = pick(rand, BIKES);
-          if (!pointInPolygon(turnLane, bx, bz)) b.bike.add(bx, 0, bz, angle, 1, color);
+          if (!pointInPolygon(turnLane, bx, bz) && !inTraffic?.(bx, bz))
+            b.bike.add(bx, 0, bz, angle, 1, color);
         }
       }
     }
@@ -452,13 +493,14 @@ export function buildStreetLife(
       const x = s.x + nx * side * lane;
       const z = s.z + nz * side * lane;
       const heading = side < 0 ? yaw : yaw + Math.PI;
-      if (roll < 0.06) b.tempo.add(x, 0, z, heading, 1, rand() < 0.8 ? '#3E9A4E' : '#2F67B0');
+      if (roll < 0.06) still.tempo.add(x, 0, z, heading, 1, rand() < 0.8 ? '#3E9A4E' : '#2F67B0');
       else if (roll < 0.11) {
-        b.bike.add(x, 0, z, heading, 1, pick(rand, BIKES));
-        person(x - 0.15, z, heading); // rider (standing pose, close enough at road scale)
-      } else if (roll < 0.13) b.car.add(x, 0, z, heading, 1, pick(rand, CARS));
-      else if (roll < 0.14) b.bus.add(x, 0, z, heading);
-      else if (roll < 0.155) b.microbus.add(x, 0, z, heading, 1, '#E7B820');
+        const lane = inTraffic ? unseen : b;
+        lane.bike.add(x, 0, z, heading, 1, pick(rand, BIKES));
+        person(x - 0.15, z, heading, lane); // rider (standing pose, close enough at road scale)
+      } else if (roll < 0.13) still.car.add(x, 0, z, heading, 1, pick(rand, CARS));
+      else if (roll < 0.14) still.bus.add(x, 0, z, heading);
+      else if (roll < 0.155) still.microbus.add(x, 0, z, heading, 1, '#E7B820');
     }
   });
 
@@ -578,7 +620,7 @@ export function buildStreetLife(
     lines.name = 'wires';
     group.add(lines);
   }
-  return { group, zebras };
+  return { group, zebras, strolls };
 }
 
 // --- Facade clutter: flex banners, hanging signs and AC units ---------------------------
