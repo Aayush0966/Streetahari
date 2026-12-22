@@ -11,7 +11,7 @@ import en from './en.json';
 import ne from './ne.json';
 
 export type Lang = 'ne' | 'en';
-type Key = keyof typeof en;
+export type Key = keyof typeof en;
 
 const dictionaries: Record<Lang, Record<Key, string>> = { en, ne };
 const STORAGE_KEY = 'itahari.lang';
@@ -30,7 +30,10 @@ function initialLang(): Lang {
 interface I18n {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  t: (key: Key) => string;
+  /** `{name}` in the text is filled from `vars`; numbers are written in the language's digits. */
+  t: (key: Key, vars?: Record<string, string | number>) => string;
+  /** Digits as written in the current language. */
+  n: (value: string | number) => string;
 }
 
 const I18nContext = createContext<I18n | null>(null);
@@ -51,10 +54,20 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const value = useMemo<I18n>(
-    () => ({ lang, setLang, t: (key) => dictionaries[lang][key] ?? dictionaries.en[key] }),
-    [lang, setLang],
-  );
+  const value = useMemo<I18n>(() => {
+    const n = (v: string | number) =>
+      lang === 'ne' ? String(v).replace(/\d/g, (d) => '०१२३४५६७८९'[Number(d)]!) : String(v);
+    return {
+      lang,
+      setLang,
+      n,
+      t: (key, vars) =>
+        (dictionaries[lang][key] ?? dictionaries.en[key]).replace(/\{(\w+)\}/g, (all, name) => {
+          const v = vars?.[name];
+          return v === undefined ? all : typeof v === 'number' ? n(v) : v;
+        }),
+    };
+  }, [lang, setLang]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
