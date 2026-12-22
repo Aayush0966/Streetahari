@@ -14,24 +14,33 @@ import { buildDistrictFrontages, sangitSigns } from '../kit/districtFrontages';
 import { buildSangitChowk, SANGIT_FLAG_TOP, SANGIT_RADIUS } from '../kit/sangitChowk';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
-import { buildRoofProps } from '../kit/roofProps';
-import { buildSky, HORIZON, setSkyTime } from './sky';
+import { buildMarket } from '../kit/market';
+import { buildTrees, treeSpots } from '../kit/trees';
+import { buildSky, HORIZON, setSkyTime, SKY_MIST } from './sky';
 import { atItahariMinutes, itahariClock, itahariMinutes, sunPosition } from './celestial';
 import { daylightAt, NIGHT, type Daylight } from './daylight';
 import { Mountains } from './mountains';
 import { buildSwifts } from './swifts';
 import { NightLights } from './nightLights';
-import { buildAreas } from './areas';
+import { buildAreas, WATER_LEVEL } from './areas';
 import {
   cityDistance as cityDistanceAt,
-  countrysideTrees,
-  fieldTexture,
-  townTrees,
+  compounds,
   townGroundColour,
   trimToCity,
 } from './cityBounds';
-import { buildBuildingBlocks } from './buildings';
-import { CollisionWorld, pointInPolygon } from './collision';
+import { AIR } from './atmosphere';
+import { castTown } from './cast';
+import { CollisionWorld } from './collision';
+import { loadExtras } from './extras';
+import { Festivals, FESTIVAL_TIME, FESTIVALS, type Festival } from './festivals';
+import { Film, FILM_DAY, shots, type ShotId } from './film';
+import { layerFixes, loadColours, loadFixes, type Fixes } from './fixes';
+import { Growth } from './growth';
+import { FIRST_YEAR, LAST_YEAR } from './growthYears';
+import { Houses } from './houses';
+import { buildLand, buildOutskirts } from './outskirts';
+import { TownIndex } from './townIndex';
 import { CameraBlend } from './cameraBlend';
 import { FlyKeys } from './FlyKeys';
 import { LandmarkLabels } from './labels';
@@ -39,6 +48,8 @@ import type { LabelLang } from './names';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord, type Phase0Data } from './phase0';
 import { applyGroundDetail, buildGroundAO } from './groundShading';
 import { GroundPin } from './pin';
+import { Pins, type Pin } from './pins';
+import { pulse } from './rhythm';
 import { PostFx } from './postfx';
 import { FrameWatch, startTier, TIERS, type Quality } from './quality';
 import { buildRoadsMesh } from './roads';
@@ -47,7 +58,9 @@ import { TOUR_STAY, TOUR_STOPS, type TourState } from './tour';
 import { Traffic } from './trafficView';
 import { Viewpoints } from './viewpoints';
 import { WalkControls } from './WalkControls';
-import { Walkers } from './walkers';
+import { CitySound } from './sound';
+import { Townsfolk } from './townsfolk';
+import { WEATHERS, WeatherShow, type Weather } from './weather';
 
 export type CameraMode = 'orbit' | 'walk' | 'ride';
 
@@ -87,6 +100,23 @@ export interface PickedSpot {
   x: number;
   z: number;
   near: string | null;
+  /** An ordinary building stands here that people can describe (see fixes.ts). */
+  building: string | null;
+}
+
+export interface FilmState {
+  id: ShotId;
+  index: number;
+  total: number;
+  playing: boolean;
+}
+
+export interface YearsState {
+  year: number;
+  playing: boolean;
+  /** New buildings and added floors since the first year, up to this one. */
+  built: number;
+  raised: number;
 }
 
 export interface WorldCallbacks {
@@ -101,6 +131,10 @@ export interface WorldCallbacks {
   onMode?: (mode: CameraMode) => void;
   onPick?: (spot: PickedSpot | null) => void;
   onTour?: (tour: TourState | null) => void;
+  onFilm?: (film: FilmState | null) => void;
+  onYears?: (years: YearsState | null) => void;
+  /** A story or photo standing in the city was chosen. */
+  onPin?: (id: string) => void;
   /** First touch, click or key: the opening move is over. */
   onTakeover?: () => void;
 }
@@ -120,6 +154,8 @@ const prefersReducedMotion = () =>
 // Height sources that come from measurement rather than a guess (see 04_merge_buildings.py).
 const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 
+// From the air the haze only takes the far forest and fields.
+const AIR_FOG = [500, 7600] as const;
 const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
 
 // Golden hour (owner's reference captures: late afternoon, sun low in the west): the sun
@@ -192,7 +228,27 @@ export class World {
   private readonly pin = new GroundPin();
   private viewpoints: Viewpoints | null = null;
   private traffic: Traffic | null = null;
-  private walkers: Walkers | null = null;
+  private folk: Townsfolk | null = null;
+  private market: THREE.Group | null = null;
+  private houses: Houses | null = null;
+  private festivals: Festivals | null = null;
+  private readonly weather = new WeatherShow();
+  private readonly sound = new CitySound(false);
+  private readonly pins: Pins;
+  private temples: LandmarkRecord[] = [];
+  private listen = 0;
+  private film: Film | null = null;
+  private stage: Parameters<typeof shots>[0] = { market: null };
+  /** Black cloth over the picture between shots of the film. */
+  private readonly curtain = document.createElement('div');
+  /** What the time, weather and festival were before the film or the years view. */
+  private before: { time: number | null; weather: Weather; festival: Festival | null } | null =
+    null;
+  private makeGrowth: (() => Growth) | null = null;
+  private growth: Growth | null = null;
+  private years: { year: number; playing: boolean; hidden: THREE.Object3D[] } | null = null;
+  /** Ground, roads, water and the country round the town: stays for the years view. */
+  private readonly landscape = new Set<THREE.Object3D>();
   private quality: Quality = 'auto';
   private readonly desktop: boolean;
   private watch: FrameWatch;
@@ -243,19 +299,20 @@ export class World {
   private readonly keyDir = SUN_DIR.clone();
   private readonly envDir = new THREE.Vector3();
   private envNight = -1;
+  private envVeil = 0;
   private daylight: Daylight | null = null;
   /** Fixed Itahari time of day (minutes past midnight), or null to follow the real clock. */
   private timeOverride: number | null = null;
   private timelapse = false;
   private clockSeconds = Infinity;
   private clockKey = '';
+  private weekday = 0;
   private shadowSpan = 0;
   private readonly focus = new THREE.Vector3();
   private rowsTexture: THREE.Texture | null = null;
   private aitabareTexture: THREE.Texture | null = null;
   private bazaarTexture: THREE.Texture | null = null;
   private rowsController: ReturnType<typeof buildChowkRows> | null = null;
-  private buildingBlocks: THREE.Mesh[] = [];
   private junction: ReturnType<typeof buildJunction> | null = null;
   /** Walls, floors and interiors for walk mode; filled once the city has loaded. */
   readonly collider = new CollisionWorld();
@@ -283,7 +340,7 @@ export class World {
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 21000);
     this.camera.position.copy(HOME_FROM);
 
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
@@ -304,6 +361,11 @@ export class World {
     this.walk.onZoneChange((zone) => this.callbacks.onZone?.(zone));
 
     this.labels = new LandmarkLabels(container, (id) => this.flyTo(id));
+    this.pins = new Pins(container, (id) => this.callbacks.onPin?.(id));
+    this.curtain.className = 'curtain';
+    container.appendChild(this.curtain);
+    window.addEventListener('pointerdown', this.wakeSound);
+    window.addEventListener('keydown', this.wakeSound);
     this.orbit.addEventListener('start', () => this.takeOver());
     this.scene.add(this.pin.group);
     const dom = this.renderer.domElement;
@@ -368,7 +430,209 @@ export class World {
         `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`,
       );
     }
+    if (this.weather.kind !== 'clear') url.searchParams.set('weather', this.weather.kind);
+    if (this.festivals?.now) url.searchParams.set('festival', this.festivals.now);
     return url.toString();
+  }
+
+  // ------------------------------------------------------------------------ weather, festivals
+
+  setWeather(kind: Weather, settle = false) {
+    this.weather.set(kind, settle || prefersReducedMotion());
+    this.clockSeconds = Infinity;
+  }
+
+  /** Bring out a festival, at the hour it is at its best, or pack it away. */
+  setFestival(festival: Festival | null, settle = false) {
+    this.festivals?.set(festival, settle || prefersReducedMotion());
+    if (festival) this.setTimeOfDay(FESTIVAL_TIME[festival], !settle);
+  }
+
+  setMuted(on: boolean) {
+    this.sound.mute(on);
+  }
+
+  private wakeSound = () => {
+    if (this.ready) this.sound.start();
+  };
+
+  // ------------------------------------------------------------------------ the film
+
+  /** Sit back: a day in Itahari in a handful of shots. */
+  startFilm() {
+    if (!this.ready || this.film) return;
+    this.endYears();
+    if (this.mode !== 'orbit') this.setMode('orbit');
+    this.takeOver();
+    this.endTour();
+    this.clearPick();
+    this.blend.stop();
+    this.remember();
+    this.film = new Film(shots(this.stage));
+    this.orbit.enabled = this.keys.enabled = false;
+    this.startShot();
+  }
+
+  private remember() {
+    this.before ??= {
+      time: this.timeGlide?.live ? null : this.timeOverride,
+      weather: this.weather.kind,
+      festival: this.festivals?.now ?? null,
+    };
+  }
+
+  /** Put the clock, weather and festival back as they were. */
+  private restore() {
+    const b = this.before;
+    this.before = null;
+    if (!b) return;
+    this.setWeather(b.weather, true);
+    this.festivals?.set(b.festival, true);
+    this.setTimeOfDay(b.time);
+  }
+
+  private startShot() {
+    const { shot, at, list, playing } = this.film!;
+    this.setWeather(shot.weather ?? 'clear', true);
+    this.festivals?.set(shot.festival ?? null, true);
+    this.folk?.settle();
+    this.camera.fov = shot.fov;
+    this.camera.updateProjectionMatrix();
+    this.watch.reset();
+    this.callbacks.onFilm?.({ id: shot.id, index: at, total: list.length, playing });
+  }
+
+  filmStep(by: number) {
+    if (!this.film) return;
+    if (this.film.go(by)) this.startShot();
+    else this.endFilm();
+  }
+
+  filmPlay(playing: boolean) {
+    if (!this.film) return;
+    this.film.playing = playing;
+    const { shot, at, list } = this.film;
+    this.callbacks.onFilm?.({ id: shot.id, index: at, total: list.length, playing });
+  }
+
+  endFilm() {
+    if (!this.film) return;
+    this.film = null;
+    this.curtain.style.opacity = '0';
+    this.orbit.enabled = this.keys.enabled = true;
+    this.camera.fov = 55;
+    this.camera.updateProjectionMatrix();
+    this.restore();
+    this.orbit.target.copy(HOME.target);
+    this.camera.position.copy(HOME.position);
+    this.orbit.update();
+    this.watch.reset();
+    this.callbacks.onFilm?.(null);
+  }
+
+  private updateFilm(dt: number) {
+    const film = this.film!;
+    const change = film.step(dt);
+    if (change === 'end') {
+      this.endFilm();
+      return;
+    }
+    if (change === 'next') this.startShot();
+    this.camera.position.copy(film.position);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(film.target);
+    this.orbit.target.copy(film.target);
+    this.timeOverride = film.hour * 60;
+    this.clockSeconds = Infinity;
+    this.curtain.style.opacity = String(1 - film.light);
+  }
+
+  // ------------------------------------------------------------------------ through the years
+
+  /** Show every mapped building as a plain model that grows from 2016 to 2023. */
+  startYears() {
+    if (!this.ready || this.years || !this.makeGrowth) return;
+    this.endFilm();
+    if (this.mode !== 'orbit') this.setMode('orbit');
+    this.takeOver();
+    this.endTour();
+    this.clearPick();
+    if (!this.growth) {
+      this.growth = this.makeGrowth();
+      this.landscape.add(this.growth.mesh);
+      this.scene.add(this.growth.mesh);
+    }
+    this.remember();
+    this.setWeather('clear', true);
+    this.festivals?.set(null, true);
+    this.setTimeOfDay(9 * 60 + 20);
+    const hidden = this.scene.children.filter((o) => o.visible && !this.landscape.has(o));
+    for (const o of hidden) o.visible = false;
+    this.growth.mesh.visible = true;
+    this.years = { year: FIRST_YEAR, playing: true, hidden };
+    this.setYear(FIRST_YEAR, true);
+    this.startFlight(new THREE.Vector3(330, 400, 560), new THREE.Vector3(10, 0, 40), 2.4);
+  }
+
+  setYear(year: number, playing = false) {
+    if (!this.years || !this.growth) return;
+    const y = THREE.MathUtils.clamp(year, FIRST_YEAR, LAST_YEAR);
+    this.years.year = this.growth.year.value = y;
+    this.years.playing = playing && y < LAST_YEAR;
+    this.renderer.shadowMap.needsUpdate = true;
+    // A year counts once it is over: the estimates are one a year.
+    const k = Math.floor(y + 1e-6) - FIRST_YEAR;
+    this.callbacks.onYears?.({
+      year: y,
+      playing: this.years.playing,
+      built: this.growth.count.built[k] ?? 0,
+      raised: this.growth.count.raised[k] ?? 0,
+    });
+  }
+
+  endYears() {
+    if (!this.years) return;
+    for (const o of this.years.hidden) o.visible = true;
+    this.growth!.mesh.visible = false;
+    this.years = null;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.restore();
+    this.callbacks.onYears?.(null);
+  }
+
+  // ------------------------------------------------------------------------ what people add
+
+  /** Rebuild the houses the way people who know them say they look. */
+  setFixes(fixes: Fixes) {
+    if (fixes === this.fixes) return;
+    this.fixes = fixes;
+    if (!this.houses) return;
+    this.houses.build(layerFixes(this.sharedFixes, fixes));
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+  private fixes: Fixes = {};
+  private sharedFixes: Fixes = {};
+
+  /** How a building is drawn now, to start a correction from. */
+  describe(id: string) {
+    const plan = this.houses?.plans.get(id);
+    if (!plan) return null;
+    const front = plan.walls.find((w) => w.role === 'street') ?? plan.walls[0];
+    return {
+      wall: plan.wall,
+      finish: front?.finish ?? 'paint',
+      floors: plan.floors,
+      kind: plan.kind,
+      roof: plan.tin ?? ('flat' as const),
+    };
+  }
+
+  highlight(id: string | null) {
+    this.houses?.highlight(id);
+  }
+
+  setPins(pins: readonly Pin[]) {
+    this.pins.set(pins);
   }
 
   /** The current frame as a PNG (the canvas is copied straight after drawing it). */
@@ -465,15 +729,47 @@ export class World {
     const way = this.viewpoints?.along(x, z, forward) ?? forward;
     let towards = { x: x + way.x * 20, z: z + way.z * 20 };
     let height = 1.7;
-    if (this.collider.insideSolid(x, z)) {
-      const street = this.viewpoints?.nearest(x, z);
-      if (street) {
-        towards = { x, z };
-        height = 4;
-        ({ x, z } = street);
+    const street = this.viewpoints?.nearest(x, z);
+    if (street && this.collider.insideSolid(x, z)) {
+      towards = { x, z };
+      height = 4;
+      ({ x, z } = street);
+    }
+    // Never nose to a wall: if there is no room to look that way, look down the street.
+    const room = this.sight(x, z, towards.x - x, towards.z - z);
+    if (room < 9) {
+      const views = [
+        [forward.x, forward.z],
+        ...(street
+          ? [
+              [street.dx, street.dz],
+              [-street.dx, -street.dz],
+            ]
+          : []),
+      ] as [number, number][];
+      // Far from any street, any open side will do.
+      if (!street)
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) views.push([Math.cos(a), Math.sin(a)]);
+      const [ox, oz] = street ? [street.x, street.z] : this.collider.freeSpot(x, z);
+      const from = { x: ox, z: oz };
+      const best = views
+        .map(([dx, dz]) => ({ dx, dz, d: this.sight(ox, oz, dx, dz) }))
+        .sort((a, b) => b.d - a.d)[0]!;
+      if (best.d > room) {
+        ({ x, z } = from);
+        towards = { x: x + best.dx * 20, z: z + best.dz * 20 };
+        height = 2.2;
       }
     }
     this.enterWalk(x, z, towards, height);
+  }
+
+  /** Metres of clear view from (x, z) towards (dx, dz), up to 40. */
+  private sight(x: number, z: number, dx: number, dz: number) {
+    const len = Math.hypot(dx, dz) || 1;
+    let d = 0;
+    while (d < 40 && !this.collider.insideSolid(x + (dx / len) * d, z + (dz / len) * d, 1)) d++;
+    return d;
   }
 
   /** Go to a spot on the map in whichever way the visitor is travelling. */
@@ -514,6 +810,7 @@ export class World {
   /** Switch the controls and tell the UI, without moving the camera. */
   private switchMode(mode: CameraMode) {
     if (mode === this.mode) return;
+    this.endYears();
     if (this.mode === 'ride') this.traffic?.leave();
     this.mode = mode;
     this.flight = null;
@@ -564,6 +861,7 @@ export class World {
   /** The visitor touched something: stop any automatic camera move. */
   private takeOver() {
     this.flight = null;
+    if (this.film) this.endFilm();
     if (this.idle) {
       this.idle = false;
       this.callbacks.onTakeover?.();
@@ -657,9 +955,9 @@ export class World {
     if (dir.y > -0.01 && p.y > 60) return null;
     for (let t = 0; t < range; t += step) {
       p.addScaledVector(dir, step);
-      if (p.y <= 0.05) return { x: p.x, z: p.z, wall: false };
-      if (p.y < 45 && this.collider.insideSolid(p.x, p.z, p.y))
-        return { x: p.x, z: p.z, wall: true };
+      if (p.y <= 0.05) return { x: p.x, y: 0, z: p.z, wall: false };
+      if (p.y < 45 && this.collider.insideSolid(p.x, p.z, p.y - 0.4))
+        return { x: p.x, y: p.y, z: p.z, wall: true };
     }
     return null;
   }
@@ -696,7 +994,7 @@ export class World {
       const hit = this.pickGround(down.x, down.y);
       if (!hit) this.clearPick();
       else if (double) this.landAt(hit.x, hit.z);
-      else this.pick(hit.x, hit.z);
+      else this.pick(hit.x, hit.z, hit.y);
     } else if (this.mode === 'walk') {
       if (double) this.hopTo(down.x, down.y);
       // A second click may follow: then it is "go there", not "hold the mouse".
@@ -705,15 +1003,18 @@ export class World {
     }
   };
 
-  /** Mark a spot on the ground and offer to go there. */
-  private pick(x: number, z: number) {
-    this.pin.show(x, z);
-    this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45) });
+  /** Mark a spot on the ground, a wall or a roof, and offer to go there. */
+  private pick(x: number, z: number, y = 0) {
+    this.pin.show(x, z, y);
+    const building = this.houses?.at(x, z)?.id ?? null;
+    this.houses?.highlight(building);
+    this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45), building });
   }
 
   clearPick() {
     if (!this.pin.group.visible) return;
     this.pin.hide();
+    this.houses?.highlight(null);
     this.callbacks.onPick?.(null);
   }
 
@@ -724,6 +1025,7 @@ export class World {
       ? this.pickGround(box.left + box.width / 2, box.top + box.height / 2, HOP_RANGE)
       : this.pickGround(clientX, clientY, HOP_RANGE);
     if (!hit) return;
+    this.clearPick();
     const from = this.camera.position;
     const away = Math.hypot(hit.x - from.x, hit.z - from.z);
     // Stop short of a wall instead of in it.
@@ -740,6 +1042,7 @@ export class World {
   startTour() {
     const ids = TOUR_STOPS.filter((id) => this.landmarks.has(id));
     if (!ids.length) return;
+    this.endYears();
     if (this.mode !== 'orbit') this.setMode('orbit');
     this.clearPick();
     this.takeOver();
@@ -812,7 +1115,19 @@ export class World {
     this.fx?.dispose();
     const { clientWidth: w, clientHeight: h } = this.container;
     this.fx = tier.samples
-      ? new PostFx(this.renderer, this.scene, this.camera, tier, Math.max(1, w), Math.max(1, h))
+      ? new PostFx(
+          this.renderer,
+          this.scene,
+          this.camera,
+          () => ({
+            dir: AIR.sunDir.value,
+            colour: this.sun.color,
+            power: Math.min(1, this.sun.intensity / 3) * AIR.sunPower.value,
+          }),
+          tier,
+          Math.max(1, w),
+          Math.max(1, h),
+        )
       : null;
     const { shadow } = this.sun;
     if (shadow.mapSize.x !== tier.shadowMap) {
@@ -827,6 +1142,7 @@ export class World {
   /** Clean picture: hide the name tags along with the rest of the interface. */
   setLabels(on: boolean) {
     this.labels.setVisible(on);
+    this.pins.setVisible(on);
   }
 
   private draw() {
@@ -836,11 +1152,11 @@ export class World {
 
   private buildEnvironment() {
     this.scene.background = HORIZON.clone();
-    // Dusty air: buildings soften from ~250 m and fade into the haze by ~2.4 km.
-    this.scene.fog = new THREE.Fog(HORIZON, 250, 2400);
+    // Dusty air: the town softens a little, the far fields fade into the haze.
+    this.scene.fog = new THREE.Fog(HORIZON, ...AIR_FOG);
     const sky = buildSky(SUN_DIR, 5000, this.windTime);
     this.sky = sky;
-    this.scene.add(sky, this.mountains.group, this.swifts.mesh);
+    this.scene.add(sky, this.mountains.group, this.swifts.mesh, this.weather.rain);
     // Image-based light from the same sky: glass and painted walls pick up its
     // reflections and the soft blue-to-dust gradient, as in the reference captures.
     // Rebuilt as the sky changes through the day (refreshEnvironment).
@@ -871,17 +1187,9 @@ export class World {
     this.scene.add(sun, sun.target);
     this.updateSun();
 
-    // Terai fields round the town: a patchwork of paddy, mustard and fallow plots.
-    const fields = fieldTexture();
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(8000, 8000, 64, 64),
-      new THREE.MeshLambertMaterial(fields ? { map: fields } : { color: '#7E8F4E' }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.05;
-    ground.receiveShadow = true;
-    ground.name = 'ground';
-    this.scene.add(ground);
+    // The real land round the town, from the satellite (outskirts.ts).
+    const land = buildLand();
+    this.scene.add(land);
 
     // Built-up area: dusty earth under the town, fading through scrub into the fields
     // along the town edge (cityBounds.ts) instead of stopping on a square.
@@ -915,6 +1223,9 @@ export class World {
     town.receiveShadow = true;
     town.name = 'town-ground';
     this.scene.add(town);
+    for (const o of [sky, this.mountains.group, this.weather.rain, this.hemi, sun, sun.target])
+      this.landscape.add(o);
+    for (const o of [land, town, this.pin.group]) this.landscape.add(o);
 
     // Shown until the city data loads (or if it is missing): the chowk crossroads.
     const road = new THREE.MeshLambertMaterial({ color: '#3B3B3B' });
@@ -940,6 +1251,12 @@ export class World {
     try {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
+      const extrasRequest = loadExtras(this.abort.signal);
+      // What the drone photo shows, then what people who know the buildings say.
+      const fixesRequest = Promise.all([
+        loadColours(this.abort.signal),
+        loadFixes(this.abort.signal),
+      ]).then((layers) => layerFixes(...layers));
       const cityRequest = loadPhase0(undefined, this.abort.signal).then(
         (data) => ({ data }),
         (error: unknown) => ({ error }),
@@ -1122,7 +1439,6 @@ export class World {
       const groundAO = buildGroundAO(data.buildings);
       const roads = buildRoadsMesh(data.roads);
       const areas = buildAreas(data.areas, this.windTime);
-      const ponds = data.areas.filter((a) => a.kind === 'water').flatMap((a) => a.polys);
       applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
       for (const a of areas) {
         if (a.name === 'junction' && a instanceof THREE.Mesh) {
@@ -1139,33 +1455,40 @@ export class World {
       const town = this.scene.getObjectByName('town-ground') as THREE.Mesh | undefined;
       if (town) applyGroundDetail(town.material as THREE.MeshLambertMaterial, 'earth', groundAO);
       this.groundAO = groundAO;
-      this.buildingBlocks = buildBuildingBlocks(ordinaryBuildings, atlas);
-      this.scene.add(
+      const extras = await extrasRequest;
+      this.sharedFixes = await fixesRequest;
+      const index = new TownIndex([...data.buildings, ...lotFootprints], data.roads);
+      // The ordinary houses: planned from footprint, height, neighbours and roof colour.
+      this.houses = new Houses(
+        { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO },
+        layerFixes(this.sharedFixes, this.fixes),
+      );
+      // Trees where the canopy map sees them, off the paved chowk and out of the shops.
+      const trees = treeSpots(extras.trees).filter(
+        (t) =>
+          !index.building(t.x, t.z) &&
+          !index.onRoad(t.x, t.z, Math.hypot(t.x, t.z) < SURVEY_RADIUS ? 5 : 0.3) &&
+          !collider.insideSolid(t.x, t.z),
+      );
+      for (const t of trees) if (t.h > 3) collider.addCircle(t.x, t.z, 0.3, 0, 3, 6);
+      const country = [
         roads,
         ...areas,
-        ...this.buildingBlocks,
-        buildRoofProps(ordinaryBuildings),
-        countrysideTrees(data.roads),
-        // Yard trees, kept off the photo-surveyed street fronts round the chowk.
-        townTrees(
-          [...data.buildings, ...lotFootprints],
-          data.roads,
-          (x, z) =>
-            Math.hypot(x, z) < SURVEY_RADIUS * 0.55 ||
-            ponds.some(
-              ([outer, ...holes]) =>
-                outer &&
-                pointInPolygon(outer, x, z) &&
-                !holes.some((hole) => pointInPolygon(hole, x, z)),
-            ),
-        ),
-      );
+        buildTrees(treeSpots(extras.farTrees), 'far'),
+        buildOutskirts(extras),
+      ];
+      for (const o of country) this.landscape.add(o);
+      this.scene.add(...country, this.houses.group, buildTrees(trees, 'near'));
+      const slabs = compounds(result.data.buildings);
+      const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
+      this.makeGrowth = () => new Growth(mapped, extras);
       if (await progress(0.92)) return;
       this.disposeObject(this.placeholder);
       // Street clutter and life round the chowk (instanced; see streetLife.ts).
       const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
       const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
       // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
+      const inTraffic = Traffic.lanes(data.roads);
       const life = buildStreetLife(
         townRoads,
         data.buildings,
@@ -1173,13 +1496,39 @@ export class World {
         2024,
         SURVEY_RADIUS,
         this.rowsController?.turnLane,
-        Traffic.lanes(data.roads),
+        inTraffic,
       );
       this.traffic = Traffic.create(data.roads);
-      if (this.traffic) {
-        this.walkers = new Walkers(life.strolls);
-        this.scene.add(this.traffic.group, this.walkers.group);
-      }
+      if (this.traffic) this.scene.add(this.traffic.group);
+      // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
+      const spots = [...life.people];
+      this.scene.traverse((o) => {
+        for (const p of (o.userData.people ?? []) as typeof spots) spots.push({ ...p, reach: 0 });
+      });
+      const cast = castTown({
+        roads: townRoads,
+        plans: this.houses.plans.values(),
+        collider,
+        spots,
+        inTraffic,
+        market: data.landmarks.find((lm) => lm.id === 'rct_market') ?? null,
+      });
+      this.market = buildMarket(cast.stalls);
+      this.stage = { market: cast.stalls[0] ?? null };
+      const pond = data.areas.find((a) => a.kind === 'water')?.polys[0]?.[0] ?? null;
+      this.festivals = new Festivals(
+        this.houses.plans.values(),
+        pond,
+        WATER_LEVEL,
+        cast.people
+          .filter((p) => p.role === 'crowd' && !p.reach)
+          .filter((_, i) => i % 5 === 0)
+          .slice(0, 26)
+          .map((p) => [p.x, p.z]),
+      );
+      this.folk = new Townsfolk([...cast.people, ...this.festivals.people]);
+      this.temples = data.landmarks.filter((lm) => lm.kind === 'temple');
+      this.scene.add(this.folk.crowd.group, this.market, this.festivals.group);
       this.scene.add(
         life.group,
         // Flex banners, hanging boards and AC units over the shopfronts (captures).
@@ -1218,6 +1567,11 @@ export class World {
       // `?time=18:30`: open at that Itahari time of day instead of the live clock.
       const time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(params.get('time') ?? '');
       if (time) this.setTimeOfDay(Number(time[1]) * 60 + Number(time[2]));
+      const weather = WEATHERS.find((w) => w === params.get('weather'));
+      if (weather) this.setWeather(weather, true);
+      const festival = FESTIVALS.find((f) => f === params.get('festival'));
+      if (festival) this.festivals.set(festival, true);
+      if (festival && !time) this.setTimeOfDay(FESTIVAL_TIME[festival]);
       const cam = parseCam(params.get('cam'));
       if (cam && cam.position.y < STREET_VIEW) {
         // Shared from the street: stand there.
@@ -1259,6 +1613,9 @@ export class World {
         this.orbit.update();
       }
       // Draw once behind the loading screen, so shaders are compiled before it lifts.
+      if (await progress(0.96)) return;
+      await this.warmUp();
+      if (this.abort.signal.aborted) return;
       this.ready = true;
       this.frame(performance.now());
       if (await progress(1)) return;
@@ -1283,6 +1640,14 @@ export class World {
     }
   }
 
+  /** Let the graphics driver compile the city's shaders side by side where it can. */
+  private async warmUp() {
+    this.renderer.setRenderTarget(this.fx?.target ?? null); // shaders differ by target
+    const compiled = this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    await Promise.race([compiled, new Promise((done) => setTimeout(done, 8000))]);
+  }
+
   private frame(time: number) {
     this.timer.update(time);
     const frameSeconds = this.timer.getDelta();
@@ -1298,16 +1663,17 @@ export class World {
       }
     }
     if (!this.ready) return; // the loading screen is still up
-    this.windTime.value = elapsed;
+    this.windTime.value = AIR.time.value = elapsed;
     this.swifts.update(elapsed, NIGHT.value);
     this.junction?.update(elapsed);
     const onFoot = this.mode === 'walk' && !this.blend.active ? this.camera.position : null;
-    this.traffic?.update(dt, elapsed, NIGHT.value, onFoot);
-    this.walkers?.update(dt, elapsed);
+    const now = pulse(AIR.hour.value, this.weekday);
+    this.traffic?.update(dt, elapsed, NIGHT.value, onFoot, now.traffic);
     this.blend.restore();
     if (this.posed) {
       // Hold the photo pose: no walking, no orbit damping.
-    } else if (this.mode === 'walk') this.walk.update(dt);
+    } else if (this.film) this.updateFilm(dt);
+    else if (this.mode === 'walk') this.walk.update(dt);
     else if (this.mode === 'ride') this.updateRide(dt, elapsed);
     else {
       if (this.flight) this.stepFlight(dt);
@@ -1323,26 +1689,83 @@ export class World {
     this.pin.update(this.camera, elapsed);
     this.rowsController?.update(elapsed, this.camera.position);
     const tier = TIERS[this.watch.tier]!;
-    const street = this.mode !== 'orbit' && !this.blend.active;
-    for (const block of this.buildingBlocks) {
-      block.visible =
-        !street ||
-        block.geometry.boundingBox!.distanceToPoint(this.camera.position) < tier.walkBuildings;
+    const eye = this.camera.position;
+    const low = !!this.film && eye.y < 14;
+    const street = low || (this.mode !== 'orbit' && !this.blend.active);
+    this.houses?.update(eye, street, tier.walkBuildings, tier.details);
+    if (this.years) {
+      if (this.years.playing) this.setYear(this.years.year + dt * 0.62, true);
+    } else {
+      if (this.market) this.market.visible = now.market > 0.3;
+      this.festivals?.update(dt, NIGHT.value);
+      this.folk?.update(
+        dt,
+        elapsed,
+        eye,
+        tier.details * 1.15,
+        { ...now, holi: AIR.holi.value, chhath: this.festivals?.level.chhath.value ?? 0 },
+        this.weather.now.rain,
+      );
     }
+    if (this.weather.update(dt, eye)) this.clockSeconds = Infinity;
     const fog = this.scene.fog as THREE.Fog;
-    const [near, far] = street ? tier.walkFog : [250, 2400];
-    const ease = 1 - Math.exp(-3 * dt);
+    const [near, far] = this.weather.haze(street ? tier.walkFog : AIR_FOG, street);
+    const ease = this.film ? 1 : 1 - Math.exp(-3 * dt);
     fog.near += (near - fog.near) * ease;
     fog.far += (far - fog.far) * ease;
     this.updateClock(frameSeconds);
     this.mountains.update(this.camera);
     this.updateSun();
-    this.fx?.update(NIGHT.value, this.mode === 'orbit');
+    if (this.fx) {
+      const { focus, aperture } = this.fx.lens;
+      aperture.value = this.film?.shot.aperture ?? 0;
+      focus.value = eye.distanceTo(this.orbit.target);
+      this.fx.update(this.daylight?.night ?? 0, this.mode === 'orbit' && !low, this.film ? 1 : 0);
+    }
     this.draw();
-    this.labels.render(this.camera, this.mode !== 'orbit', this.collider);
+    if (!this.film) {
+      this.labels.render(this.camera, this.mode !== 'orbit', this.collider);
+      this.pins.render(this.camera, this.mode !== 'orbit', this.collider);
+    }
+    this.hear(frameSeconds, now);
     if (this.quality === 'auto' && document.visibilityState === 'visible') {
       if (this.watch.frame(frameSeconds) !== null) this.applyTier();
     }
+  }
+
+  /** Tell the sound what is around the visitor, a few times a second. */
+  private hear(dt: number, now: ReturnType<typeof pulse>) {
+    this.listen += dt;
+    if (this.listen < 0.2) return;
+    const eye = this.camera.position;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    const pan = (x: number, z: number) => {
+      const d = Math.hypot(x - eye.x, z - eye.z) || 1;
+      return ((x - eye.x) * right.x + (z - eye.z) * right.z) / d;
+    };
+    let vehicle: { d: number; pan: number; tempo: boolean } | null = null;
+    if (eye.y < 60 && this.traffic)
+      for (const v of this.traffic.positions()) {
+        const d = Math.hypot(v.x - eye.x, v.z - eye.z, eye.y);
+        if (!vehicle || d < vehicle.d)
+          vehicle = { d, pan: pan(v.x, v.z), tempo: v.kind === 'tempo' };
+      }
+    let temple: { d: number; pan: number } | null = null;
+    for (const t of this.temples) {
+      const d = Math.hypot(t.x - eye.x, t.z - eye.z, eye.y);
+      if (!temple || d < temple.d) temple = { d, pan: pan(t.x, t.z) };
+    }
+    this.sound.update(this.listen, {
+      height: eye.y,
+      hour: AIR.hour.value,
+      night: NIGHT.value,
+      pulse: now,
+      rain: this.weather.now.rain,
+      vehicle,
+      temple,
+      festival: this.festivals?.now ?? null,
+    });
+    this.listen = 0;
   }
 
   /** Follow the tempo from just behind and above its canopy. */
@@ -1411,8 +1834,10 @@ export class World {
   /** Size the sun's shadow frustum to the view and refresh it when moving to a new area. */
   private updateSun() {
     if (!this.sun) return;
-    const street = this.mode !== 'orbit';
-    if (street) this.focus.copy(this.camera.position).setY(0);
+    const low = !!this.film && this.camera.position.y < 30;
+    const street = low || this.mode !== 'orbit';
+    if (low) this.focus.copy(this.camera.position).lerp(this.orbit.target, 0.6).setY(0);
+    else if (street) this.focus.copy(this.camera.position).setY(0);
     else this.focus.copy(this.orbit.target).setY(0);
     const dist = this.camera.position.distanceTo(this.orbit.target);
     const want = street
@@ -1474,9 +1899,11 @@ export class World {
     // Live, the sun moves a quarter of a degree a minute: once a second is plenty.
     if (this.clockSeconds < (this.timelapse ? 0 : 1)) return;
     this.clockSeconds = 0;
-    const now = new Date();
+    const now = this.film ? FILM_DAY : new Date();
     const when = this.timeOverride === null ? now : atItahariMinutes(now, this.timeOverride);
-    this.applyDaylight(daylightAt(when));
+    AIR.hour.value = (this.timeOverride ?? itahariMinutes(now)) / 60;
+    this.weekday = new Date(when.valueOf() + 345 * 60000).getUTCDay();
+    this.applyDaylight(this.weather.tint(daylightAt(when)));
     const label = itahariClock(when);
     const key = `${label}${this.timeOverride === null}`;
     if (key !== this.clockKey || this.timelapse) {
@@ -1492,6 +1919,14 @@ export class World {
 
   private applyDaylight(L: Daylight) {
     this.daylight = L;
+    AIR.sunDir.value.copy(L.keyDir);
+    const { rain, fog } = this.weather.now;
+    const veil = Math.max(rain * 0.96, fog);
+    AIR.sunPower.value =
+      THREE.MathUtils.smoothstep(L.sun.altitude, 0, 12) * (1 - Math.min(1, veil * 1.1));
+    SKY_MIST.value = fog * 0.98;
+    AIR.skyTop.value.copy(L.skyTop);
+    AIR.skyLow.value.copy(L.horizon);
     setSkyTime(this.sky, L);
     (this.scene.background as THREE.Color).copy(L.horizon);
     (this.scene.fog as THREE.Fog).color.copy(L.horizon);
@@ -1503,16 +1938,21 @@ export class World {
     this.sun.castShadow = L.keyIntensity > 0.03;
     this.renderer.toneMappingExposure = L.exposure;
     this.scene.environmentIntensity = L.envIntensity;
-    NIGHT.value = L.night;
-    for (const g of this.glowing) g.mat.emissiveIntensity = g.base * (1 + 0.9 * L.night);
-    this.nightLights?.update(L.night);
-    this.mountains.update(this.camera, L);
+    NIGHT.value = L.lamps;
+    for (const g of this.glowing) g.mat.emissiveIntensity = g.base * (1 + 0.9 * L.lamps);
+    this.nightLights?.update(L.lamps);
+    this.mountains.update(this.camera, L, veil);
     if (this.keyDir.angleTo(L.keyDir) > SHADOW_TURN) {
       this.keyDir.copy(L.keyDir);
       this.sun.target.position.set(Infinity, 0, 0); // force updateSun to re-aim and re-render
     }
-    if (this.envDir.angleTo(L.sunDir) > ENV_TURN || Math.abs(this.envNight - L.night) > 0.05) {
+    if (
+      this.envDir.angleTo(L.sunDir) > ENV_TURN ||
+      Math.abs(this.envNight - L.night) > 0.05 ||
+      Math.abs(this.envVeil - veil) > 0.2
+    ) {
       this.envDir.copy(L.sunDir);
+      this.envVeil = veil;
       this.envNight = L.night;
       this.envGround.color.set('#8f8574').multiplyScalar(0.15 + 0.85 * (1 - L.night));
       this.refreshEnvironment();
@@ -1544,6 +1984,7 @@ export class World {
     this.renderer.setSize(w, h, false);
     this.fx?.setSize(w, h);
     this.labels.setSize(w, h);
+    this.pins.setSize(w, h);
     this.camera.aspect = w / h;
     // Street View's `fov` (the `y` in its URLs) is vertical, like three.js's.
     if (this.posed) this.camera.fov = this.poseFov;
@@ -1576,6 +2017,11 @@ export class World {
     dom.removeEventListener('pointermove', this.onPointerMove);
     dom.removeEventListener('pointerup', this.onPointerUp);
     dom.removeEventListener('pointercancel', this.onPointerUp);
+    window.removeEventListener('pointerdown', this.wakeSound);
+    window.removeEventListener('keydown', this.wakeSound);
+    this.sound.dispose();
+    this.pins.dispose();
+    this.curtain.remove();
     this.labels.dispose();
     this.disposeObject(this.scene);
     this.rowsController?.dispose();

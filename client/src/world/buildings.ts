@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TEXTURED_CODE, type FacadeAtlas } from '../kit/facadeAtlas';
 import { ARCHETYPE_CODE, createFacadeMaterial } from '../kit/facadeMaterial';
+import { FINISH, planHouse, type HousePlan } from '../kit/housePlan';
 import { paintFor } from '../kit/palette';
 import type { BuildingRecord, Ring } from './phase0';
 
 /**
  * Buildings: each footprint extruded to its height and merged into one mesh (one draw
  * call). Per-vertex colour carries the paint (walls) and concrete (roofs); per-vertex
- * facade data drives the procedural windows, slabs and shutters (kit/facadeMaterial.ts).
+ * facade data from its house plan (kit/housePlan.ts) drives the openings, materials and
+ * shop interiors the wall shader draws (kit/facadeMaterial.ts).
  */
 
 const FLOOR_HEIGHT = 3.0;
@@ -81,27 +83,108 @@ function setFacadeAttributes(
   }
   geo.setAttribute('aFacade', new THREE.BufferAttribute(f, 4));
   geo.setAttribute('aWallU', new THREE.BufferAttribute(w, 1));
+  geo.setAttribute('aWall', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+  geo.setAttribute('aLook', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+  geo.setAttribute('aTrim', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+}
+
+const colour = new THREE.Color();
+
+/** Walls and flat roof of one polygon of a planned house. */
+function plannedGeometry(b: BuildingRecord, rings: Ring[], plan: HousePlan) {
+  const kind = ARCHETYPE_CODE[plan.kind];
+  const facade = [plan.h, plan.storey, kind, (b.seed % 1000) / 1000];
+  const trim = new THREE.Color(plan.trim).toArray();
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const col: number[] = [];
+  const u: number[] = [];
+  const wall: number[] = [];
+  const look: number[] = [];
+  const own = new Set(rings.flatMap((r) => r.map((_, i) => (i % 2 ? '' : `${r[i]},${r[i + 1]}`))));
+  for (const w of plan.walls) {
+    if (!own.has(`${w.ax},${w.az}`)) continue;
+    const bx = w.ax + w.tx * w.len;
+    const bz = w.az + w.tz * w.len;
+    colour.set(w.colour);
+    const aWall = [w.len, w.bays + 16 * (w.door + 1), w.windows, w.balcony];
+    const aLook = [
+      FINISH[w.finish] + 8 * plan.window,
+      plan.dado ? 1 : 0,
+      w.role === 'street' ? 1 : 0,
+      0,
+    ];
+    for (const [end, y] of [
+      [0, 0],
+      [1, 0],
+      [1, plan.h],
+      [0, 0],
+      [1, plan.h],
+      [0, plan.h],
+    ] as const) {
+      pos.push(end ? bx : w.ax, y, end ? bz : w.az);
+      nrm.push(w.nx, 0, w.nz);
+      col.push(colour.r, colour.g, colour.b);
+      u.push(end * w.len);
+      wall.push(...aWall);
+      look.push(...aLook);
+    }
+  }
+  const lid = new THREE.ShapeGeometry(footprintShape(rings)).toNonIndexed();
+  const flat = lid.getAttribute('position');
+  colour.set(b.roof === 'pyramid' ? plan.wall : plan.roof);
+  if (b.roof === 'pyramid') colour.multiplyScalar(0.92);
+  for (let i = 0; i < flat.count; i++) {
+    pos.push(flat.getX(i), plan.h, -flat.getY(i));
+    nrm.push(0, 1, 0);
+    col.push(colour.r, colour.g, colour.b);
+    u.push(0);
+    wall.push(0, 0, 0, 0);
+    look.push(0, 0, plan.tin ? 2 : 0, 0);
+  }
+  lid.dispose();
+  const n = u.length;
+  const geo = new THREE.BufferGeometry();
+  const set = (name: string, data: number[] | Float32Array, size: number) =>
+    geo.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
+  const each = (value: number[]) =>
+    Float32Array.from({ length: n * value.length }, (_, i) => value[i % value.length]!);
+  set('position', pos, 3);
+  set('normal', nrm, 3);
+  set('color', col, 3);
+  set('aFacade', each(facade), 4);
+  set('aWallU', u, 1);
+  set('aWall', wall, 4);
+  set('aLook', look, 4);
+  set('aTrim', each(trim), 3);
+  return geo;
 }
 
 export function buildingGeometry(
   b: BuildingRecord,
   texturedIndex?: number,
+  plan: HousePlan = planHouse(b),
 ): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  if (texturedIndex === undefined) {
+    for (const rings of b.polys) {
+      out.push(plannedGeometry(b, rings, plan));
+      roofColour.set(plan.wall).multiplyScalar(0.92);
+      if (b.roof === 'pyramid') out.push(pyramidRoof(rings[0]!, b.h, roofColour));
+    }
+    return out;
+  }
+  // Named buildings with a painted facade: the atlas shader wants the wall coordinate
+  // ExtrudeGeometry gives (see facadeAtlas.ts).
   const paint = paintFor(b.seed);
   wallColour.set(b.paint ?? paint.wall);
   roofColour.set(paint.roof);
-  if (b.roof === 'pyramid') roofColour.copy(wallColour).multiplyScalar(0.92);
-  const kind =
-    texturedIndex !== undefined
-      ? TEXTURED_CODE + texturedIndex
-      : (ARCHETYPE_CODE[b.a ?? 'house'] ?? ARCHETYPE_CODE.house);
   const facade: [number, number, number, number] = [
     b.h,
     FLOOR_HEIGHT,
-    kind,
+    TEXTURED_CODE + texturedIndex,
     (b.seed % 1000) / 1000,
   ];
-  const out: THREE.BufferGeometry[] = [];
   for (const rings of b.polys) {
     const geo = new THREE.ExtrudeGeometry(footprintShape(rings), {
       depth: b.h,
@@ -115,23 +198,25 @@ export function buildingGeometry(
     const colours = new Float32Array(normals.count * 3);
     for (let i = 0; i < normals.count; i++) {
       const c = normals.getY(i) > 0.5 ? roofColour : wallColour;
-      colours[i * 3] = c.r;
-      colours[i * 3 + 1] = c.g;
-      colours[i * 3 + 2] = c.b;
+      c.toArray(colours, i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
     out.push(geo);
-    if (b.roof === 'pyramid') out.push(pyramidRoof(rings[0]!, b.h, roofColour));
   }
   return out;
 }
+
+export type Plans = ReadonlyMap<string, HousePlan>;
 
 export function buildBuildingsMesh(
   buildings: BuildingRecord[],
   atlas?: FacadeAtlas | null,
   material = createFacadeMaterial(atlas),
+  plans?: Plans,
 ): THREE.Mesh {
-  const parts = buildings.flatMap((b) => buildingGeometry(b, atlas?.index.get(b.id)));
+  const parts = buildings.flatMap((b) =>
+    buildingGeometry(b, atlas?.index.get(b.id), plans?.get(b.id)),
+  );
   const merged = mergeGeometries(parts, false);
   parts.forEach((g) => g.dispose());
   if (!merged) throw new Error('could not merge building geometry');
@@ -145,7 +230,11 @@ export function buildBuildingsMesh(
 }
 
 /** Merge nearby buildings so the renderer can skip whole blocks outside the view. */
-export function buildBuildingBlocks(buildings: BuildingRecord[], atlas?: FacadeAtlas | null) {
+export function buildBuildingBlocks(
+  buildings: BuildingRecord[],
+  atlas?: FacadeAtlas | null,
+  plans?: Plans,
+) {
   const blockSize = 100;
   const blocks = new Map<string, BuildingRecord[]>();
   for (const building of buildings) {
@@ -158,7 +247,7 @@ export function buildBuildingBlocks(buildings: BuildingRecord[], atlas?: FacadeA
   }
   const material = createFacadeMaterial(atlas);
   return Array.from(blocks.values(), (block) => {
-    const mesh = buildBuildingsMesh(block, atlas, material);
+    const mesh = buildBuildingsMesh(block, atlas, material, plans);
     mesh.geometry.computeBoundingBox();
     return mesh;
   });

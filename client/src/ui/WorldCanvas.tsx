@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import type { Fixes } from '../world/fixes';
 import type { LabelLang } from '../world/names';
+import type { Pin } from '../world/pins';
 import type { Quality } from '../world/quality';
 import type { World, WorldCallbacks } from '../world/World';
 
@@ -7,15 +9,28 @@ interface Props extends WorldCallbacks {
   lang: LabelLang;
   quality: Quality;
   tags: boolean;
+  muted: boolean;
+  pins: Pin[];
+  /** The visitor's own corrections to buildings. */
+  fixes: Fixes;
   /** Filled with the live World so the UI can call flyTo() etc. */
   worldRef: RefObject<World | null>;
 }
 
-export function WorldCanvas({ lang, quality, tags, worldRef, ...callbacks }: Props) {
+export function WorldCanvas({
+  lang,
+  quality,
+  tags,
+  muted,
+  pins,
+  fixes,
+  worldRef,
+  ...callbacks
+}: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const latest = useRef({ lang, quality, tags, callbacks });
+  const latest = useRef({ lang, quality, tags, muted, pins, fixes, callbacks });
   useLayoutEffect(() => {
-    latest.current = { lang, quality, tags, callbacks };
+    latest.current = { lang, quality, tags, muted, pins, fixes, callbacks };
   });
 
   useEffect(() => {
@@ -35,12 +50,18 @@ export function WorldCanvas({ lang, quality, tags, worldRef, ...callbacks }: Pro
           onMode: (m) => on().onMode?.(m),
           onPick: (p) => on().onPick?.(p),
           onTour: (t) => on().onTour?.(t),
+          onFilm: (f) => on().onFilm?.(f),
+          onYears: (y) => on().onYears?.(y),
+          onPin: (id) => on().onPin?.(id),
           onTakeover: () => on().onTakeover?.(),
         });
         worldRef.current = world;
         world.setLanguage(latest.current.lang);
         world.setQuality(latest.current.quality);
         world.setLabels(latest.current.tags);
+        world.setMuted(latest.current.muted);
+        world.setPins(latest.current.pins);
+        world.setFixes(latest.current.fixes);
         // Handy for poking at the scene from the browser console during development.
         if (import.meta.env.DEV) (window as unknown as { world?: World }).world = world;
       })
@@ -64,6 +85,18 @@ export function WorldCanvas({ lang, quality, tags, worldRef, ...callbacks }: Pro
   useEffect(() => {
     worldRef.current?.setLabels(tags);
   }, [tags, worldRef]);
+
+  useEffect(() => {
+    worldRef.current?.setMuted(muted);
+  }, [muted, worldRef]);
+  useEffect(() => {
+    worldRef.current?.setPins(pins);
+  }, [pins, worldRef]);
+  useEffect(() => {
+    // Rebuilding the houses takes a moment: wait until a slider or colour picker rests.
+    const id = window.setTimeout(() => worldRef.current?.setFixes(fixes), 160);
+    return () => window.clearTimeout(id);
+  }, [fixes, worldRef]);
 
   return <div ref={ref} className="world" />;
 }

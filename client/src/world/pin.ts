@@ -29,8 +29,8 @@ export class GroundPin {
     this.group.name = 'picked spot';
   }
 
-  show(x: number, z: number) {
-    this.group.position.set(x, 0.12, z);
+  show(x: number, z: number, y = 0) {
+    this.group.position.set(x, y + 0.12, z);
     this.group.visible = true;
   }
 

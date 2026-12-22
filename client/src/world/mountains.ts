@@ -7,9 +7,9 @@ import type { Daylight } from './daylight';
  * north-north-west and the Kanchenjunga massif north-north-east, at their real compass
  * bearings from the chowk (Everest 347°, 151 km; Kanchenjunga 37°, 144 km).
  *
- * Heights are drawn about three times the angle the real peaks subtend, as the eye
- * remembers them on a clear winter morning. The whole horizon is a terrain shell that
- * rides with the camera (it is "at infinity"), lit by the same sun or moon as the town:
+ * Heights are drawn about twice the angle the real peaks subtend, as the eye remembers
+ * them on a clear winter morning. The whole horizon is a terrain shell that
+ * rides with the camera, lit by the same sun or moon as the town:
  * pink alpenglow at dusk, silver under the moon, crisp peaks above blue valley haze.
  */
 
@@ -107,7 +107,7 @@ function layerGeometry(L: Layer) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
-  // Heights are exaggerated about threefold; shade with the slopes of the true-scale range
+  // Heights are exaggerated about twofold; shade with the slopes of the true-scale range
   // so snow lies on the faces and the light falls softly, not on a field of cliffs.
   const position = geo.getAttribute('position') as THREE.BufferAttribute;
   for (let k = 0; k < position.count; k++) position.setY(k, position.getY(k) * L.soften);
@@ -129,6 +129,9 @@ function layerGeometry(L: Layer) {
   return geo;
 }
 
+/** Everest really stands some 3° above the horizon here; this leaves it at about 6°. */
+const RISE = 0.66;
+
 const SNOW = new THREE.Color('#F4F7FB');
 const SNOW_SHADE = new THREE.Color('#D5DFEC');
 const ROCK = new THREE.Color('#5E626C');
@@ -138,7 +141,7 @@ const SLOPE = new THREE.Color('#4A5A6E'); // bare lower slopes, blue in the dist
 const wave = (b: number, f: number, seed: number) => 2 * noise(b * f + seed, seed * 0.37) - 1;
 
 /**
- * The high Himalaya: one continuous snow wall on an arc 5.6–6.6 km out (about 10° high at
+ * The high Himalaya: one continuous snow wall on an arc 5.6–6.6 km out (about 6° high at
  * Everest), broad massifs on a high serrated base, as from the hills above Dharan on a
  * clear winter morning (owner's reference photo, Dec 2026).
  */
@@ -150,8 +153,8 @@ function himalaya(): Layer {
     b1: 72,
     db: 0.086,
     rows: 46,
-    haze: 0.16,
-    soften: 0.34,
+    haze: 0.24,
+    soften: 0.46,
     height(b, t) {
       const near = (c: number, w: number) => Math.exp(-((bearingDelta(b, c) / w) ** 2));
       // A narrow, asymmetric crest sheds spurs towards the viewer. Drift the
@@ -177,9 +180,10 @@ function himalaya(): Layer {
       const crest = Math.max(0, 1 - Math.abs(downhill) * (downhill > 0 ? 1.63 : 2.1));
       let y = profile * crest ** 1.18;
       y *= Math.min(1, (72 - Math.abs(b)) / 16);
-      return y - 60 * (1 - t);
+      return y * RISE - 60 * (1 - t);
     },
     colour(y, up, b, out) {
+      y /= RISE;
       const line = 393 + 118 * noise(b * 0.84, y * 0.013) + 47 * wave(b, 2.4, 13);
       const snow = THREE.MathUtils.smoothstep(y, line - 25, line + 25);
       // Wind-scoured rock ribs on the steepest faces, snow everywhere else above the line.
@@ -230,10 +234,14 @@ export class Mountains {
     uMist: { value: new THREE.Color() },
     uGlow: { value: new THREE.Color() },
     uNight: { value: 0 },
+    /** 1: lost behind rain or fog. */
+    uVeil: { value: 0 },
   };
 
   constructor() {
     this.group.name = 'northern skyline';
+    // Beyond the edge of the land, so that from high up no field lies behind the hills.
+    this.group.scale.setScalar(3);
     const material = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: /* glsl */ `
@@ -265,6 +273,7 @@ export class Mountains {
         uniform vec3 uMist;
         uniform vec3 uGlow;
         uniform float uNight;
+        uniform float uVeil;
         varying vec3 vN;
         varying vec3 vCol;
         varying float vHaze;
@@ -289,7 +298,7 @@ export class Mountains {
           // Alpenglow: the snow summits stay sunlit, pink, while the plain is already in dusk.
           c += vCol * uGlow * smoothstep(380.0, 900.0, vY);
           c = mix(c, uHaze, clamp(vHaze, 0.0, 1.0));
-          c = mix(c, uMist, clamp(vMist, 0.0, 1.0) * 0.75);
+          c = mix(c, uMist, max(clamp(vMist, 0.0, 1.0) * 0.75, uVeil));
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -310,9 +319,11 @@ export class Mountains {
     }
   }
 
-  /** Follow the camera (the skyline sits at infinity) and take the hour's light. */
-  update(camera: THREE.Camera, light?: Daylight) {
+  /** Follow the camera and take the hour's light. */
+  update(camera: THREE.Camera, light?: Daylight, veil = 0) {
     this.group.position.set(camera.position.x, 0, camera.position.z);
+    this.group.visible =
+      (light ? (this.uniforms.uVeil.value = veil) : this.uniforms.uVeil.value) < 0.995;
     if (!light) return;
     const u = this.uniforms;
     u.uKeyDir.value.copy(light.keyDir);

@@ -19,8 +19,8 @@ export function TourCard({
   const place = landmarks.find((lm) => lm.id === tour.id);
   if (!place) return null;
   return (
-    <section className="panel card tour-card" data-keep-out aria-live="polite">
-      <div className="tour-bar" aria-hidden="true">
+    <section className="panel card side-card" data-keep-out aria-live="polite">
+      <div className="steps" aria-hidden="true">
         {Array.from({ length: tour.total }, (_, i) => (
           <span
             key={i}
@@ -40,7 +40,7 @@ export function TourCard({
           <Icon name="close" />
         </button>
       </header>
-      <p>{t(`tour.${tour.id}` satisfies Key)}</p>
+      <p className="side-text">{t(`tour.${tour.id}` satisfies Key)}</p>
       <div className="card-actions">
         <button
           type="button"

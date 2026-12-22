@@ -4,6 +4,7 @@ import { landmarkName, shortName } from '../world/names';
 import type { LandmarkRecord } from '../world/phase0';
 import type { ViewState } from '../world/World';
 import { Icon } from './icons';
+import type { Pin } from '../world/pins';
 
 interface Props {
   landmarks: LandmarkRecord[];
@@ -11,6 +12,9 @@ interface Props {
   open: boolean;
   onOpen: (open: boolean) => void;
   onPick: (id: string) => void;
+  /** Stories and pinned photos. */
+  pins: Pin[];
+  onPin: (id: string) => void;
 }
 
 const GROUPS: { label: Key; kinds: string[] }[] = [
@@ -24,7 +28,7 @@ const GROUPS: { label: Key; kinds: string[] }[] = [
  * Where you are, on a plate like the ones on Nepal's vehicles, and the way to anywhere
  * else: press it to search the landmarks.
  */
-export function PlacesPanel({ landmarks, view, open, onOpen, onPick }: Props) {
+export function PlacesPanel({ landmarks, view, open, onOpen, onPick, pins, onPin }: Props) {
   const { t, n, lang } = useI18n();
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -52,6 +56,8 @@ export function PlacesPanel({ landmarks, view, open, onOpen, onPick }: Props) {
       places: hits.filter((lm) => g.kinds.includes(lm.kind)),
     })).filter((g) => g.places.length);
   }, [landmarks, query]);
+
+  const told = pins.filter((p) => p.title.toLowerCase().includes(query.trim().toLowerCase()));
 
   const go = (id: string) => {
     onPick(id);
@@ -120,7 +126,35 @@ export function PlacesPanel({ landmarks, view, open, onOpen, onPick }: Props) {
                 </ul>
               </section>
             ))}
-            {!groups.length && <p className="places-none">{t('places.none', { query })}</p>}
+            {told.length > 0 && (
+              <section>
+                <h2>{t('places.group.stories')}</h2>
+                <ul>
+                  {told.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className="place"
+                        onClick={() => {
+                          onPin(p.id);
+                          close();
+                        }}
+                      >
+                        {p.thumb ? (
+                          <img className="place-thumb" src={p.thumb} alt="" />
+                        ) : (
+                          <Icon name="story" />
+                        )}
+                        <span className="place-name">{p.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {!groups.length && !told.length && (
+              <p className="places-none">{t('places.none', { query })}</p>
+            )}
           </div>
         </div>
       )}

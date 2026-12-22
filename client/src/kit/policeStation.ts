@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { CollisionWorld } from '../world/collision';
 import type { BuildingRecord } from '../world/phase0';
 import { boardSkin } from './aitabareBoards';
-import { ashokaGeometry, Props, yawAlong } from './aitabarePath';
+import { ashokaTrunk, Props, yawAlong } from './aitabarePath';
 import { Buckets, Elev, Face, v } from './chowkKit';
 import { mulberry32 } from './random';
-import { crownGeometry, motorbikeGeometry, palmGeometry, trunkGeometry } from './streetKit';
+import { motorbikeGeometry, palmGeometry, trunkGeometry } from './streetKit';
 
 /**
  * Area Police Office, Itahari (इलाका प्रहरी कार्यालय), on the north side of the Mahendra
@@ -176,19 +176,18 @@ function forecourt(col: CollisionWorld | null) {
   const props = new Props(col);
   const rand = mulberry32(2032);
   const trunk = trunkGeometry(),
-    crown = crownGeometry(),
     bike = motorbikeGeometry(),
-    ashoka = ashokaGeometry(),
+    ashoka = ashokaTrunk(),
     palm = palmGeometry();
   // Tall, open-crowned tree in the forecourt west of the gate (06 alt, 07 front).
   props.add(trunk, 268, 72, 0.4, undefined, 2.4);
-  props.add(crown.clone().scale(0.8, 1.25, 0.8), 268, 72, 0.4, '#5d7a3a', 2.0, 2.2);
+  props.leaves('roadside', 268, 72, 0.4, '#5d7a3a', 2.0, 2.2, [0.8, 1.25, 0.8]);
   props.solidCircle(268, 72, 0.4);
   // Spreading tree east of the gate, notices nailed to its trunk, bikes beneath it
   // (07 wide, 09 front): a low canopy far wider than it is tall.
   props.add(trunk, 288, 73, 1.7, undefined, 1.9);
-  props.add(crown.clone().scale(1.5, 0.85, 1.35), 288, 73, 1.7, '#3f6a2c', 1.7, 0.6);
-  props.add(crown.clone().scale(1.1, 0.75, 1.0), 284.2, 71.2, 0.6, '#4a7533', 1.6, 1.3);
+  props.leaves('roadside', 288, 73, 1.7, '#3f6a2c', 1.7, 0.6, [1.5, 0.85, 1.35]);
+  props.leaves('roadside', 284.2, 71.2, 0.6, '#4a7533', 1.6, 1.3, [1.1, 0.75, 1.0]);
   props.solidCircle(288, 73, 0.45);
   for (const [dx, dy] of [
     [-0.36, 1.5],
@@ -198,8 +197,13 @@ function forecourt(col: CollisionWorld | null) {
   }
   // A coconut palm north of the barracks and ashokas inside the compound.
   props.add(palm, 268.5, 46.8, 0.3, undefined, 1.15);
-  props.add(ashoka, 263.5, 52, 0.2, undefined, 1.25);
-  props.add(ashoka, 276.4, 48.5, 1.1, undefined, 1.2);
+  for (const [x, z, yaw, size] of [
+    [263.5, 52, 0.2, 1.25],
+    [276.4, 48.5, 1.1, 1.2],
+  ] as const) {
+    props.add(ashoka, x, z, yaw, undefined, size);
+    props.leaves('ashoka', x, z, yaw, '#3f7f35', size);
+  }
   // Motorbikes: two ranks under the spreading tree, one along the barrack front.
   const tints = ['#b3262a', '#1b1d20', '#1f4f9a', '#7d8288', '#1b1d20', '#a3a6aa'];
   const yaw = yawAlong(0.27, -0.96); // noses towards the compound

@@ -10,10 +10,14 @@ export function PickCard({
   spot,
   landmarks,
   worldRef,
+  onPhoto,
+  onHouse,
 }: {
   spot: PickedSpot;
   landmarks: LandmarkRecord[];
   worldRef: RefObject<World | null>;
+  onPhoto: () => void;
+  onHouse: () => void;
 }) {
   const { t, lang } = useI18n();
   const near = landmarks.find((lm) => lm.id === spot.near);
@@ -36,6 +40,16 @@ export function PickCard({
         >
           {t('pick.fly')}
         </button>
+        <button type="button" className="action quiet" onClick={onPhoto}>
+          <Icon name="photo" />
+          {t('photo.short')}
+        </button>
+        {spot.building && (
+          <button type="button" className="action quiet" onClick={onHouse}>
+            <Icon name="brush" />
+            {t('house.short')}
+          </button>
+        )}
         <button
           type="button"
           className="tool"
