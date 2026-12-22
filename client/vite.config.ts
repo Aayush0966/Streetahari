@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * Release pages get a strict Content Security Policy: only this site's own scripts,
+ * Release pages get a strict Content Security Policy: only this site's own scripts (plus the Apogee analytics tracker),
  * styles, images, tiles and workers. Not in dev, where Vite injects inline HMR code.
  */
 const csp: Plugin = {
@@ -11,11 +11,11 @@ const csp: Plugin = {
   transformIndexHtml(html) {
     const policy = [
       "default-src 'self'",
-      "script-src 'self'",
+      "script-src 'self' https://apogee.lowkeybuilds.dev",
       "style-src 'self' 'unsafe-inline'", // React style attributes on the labels
       "img-src 'self' data: blob:",
       "font-src 'self'",
-      "connect-src 'self'",
+      "connect-src 'self' https://apogee.lowkeybuilds.dev",
       "worker-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'self'",
