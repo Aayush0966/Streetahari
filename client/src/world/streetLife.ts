@@ -1,9 +1,9 @@
 import * as THREE from 'three';
+import { crownGeometry, leafMaterial, roadsideCrown } from '../kit/trees';
 import { mulberry32 } from '../kit/random';
 import * as K from '../kit/streetKit';
 import { pointInPolygon } from './collision';
 import type { BuildingRecord, RoadRecord } from './phase0';
-import type { Stroll } from './walkers';
 
 /**
  * Street clutter and life around Itahari Chowk, laid out along the two highways the way
@@ -233,8 +233,18 @@ export interface StreetLife {
   group: THREE.Group;
   /** Zebra-crossing positions (x, z, dx, dz, half width) for tests / debugging. */
   zebras: { x: number; z: number; dx: number; dz: number; half: number }[];
-  /** Pavement stretches for walkers.ts to animate; empty when the traffic stands still. */
-  strolls: Stroll[];
+  /** Where people stand or stroll, for townsfolk.ts to dress and animate. */
+  people: Spot[];
+}
+
+export interface Spot {
+  x: number;
+  z: number;
+  /** Unit heading. */
+  dx: number;
+  dz: number;
+  /** Metres free to walk either side of (x, z); 0 stands still. */
+  reach: number;
 }
 
 export function buildStreetLife(
@@ -252,7 +262,7 @@ export function buildStreetLife(
   turnLane: number[] = [],
   /**
    * Whether (x, z) is in the path of the moving traffic (trafficView.ts). When given, the
-   * lanes are left empty for it and the people on the pavements are returned as strolls.
+   * lanes are left empty for it.
    */
   inTraffic: ((x: number, z: number) => boolean) | null = null,
 ): StreetLife {
@@ -289,8 +299,6 @@ export function buildStreetLife(
     microbus: new Batch(),
     car: new Batch(),
     bike: new Batch(),
-    body: new Batch(),
-    head: new Batch(),
     hoarding: {
       energy: new Batch(),
       kajaria_blue: new Batch(),
@@ -304,17 +312,15 @@ export function buildStreetLife(
   const still = inTraffic
     ? { ...b, tempo: new Batch(), bus: new Batch(), microbus: new Batch(), car: new Batch() }
     : b;
-  const unseen = { bike: new Batch(), body: new Batch(), head: new Batch() };
-  const strolls: Stroll[] = [];
+  const unseen = { bike: new Batch() };
+  const people: Spot[] = [];
   const wires: number[] = [];
   const poleTops = new Map<string, { x: number; z: number; yaw: number }[]>();
 
-  const person = (x: number, z: number, yaw: number, into: { body: Batch; head: Batch } = b) => {
-    const s = 0.92 + rand() * 0.14;
-    const clothes = pick(rand, CLOTHES);
-    into.body.add(x, 0, z, yaw, s, clothes);
-    into.head.add(x, 0, z, yaw, s);
-    return clothes;
+  const person = (x: number, z: number, yaw: number, reach = 0, seen = true) => {
+    rand(); // size and clothes, once drawn here: keeps everything after in its place
+    pick(rand, CLOTHES);
+    if (seen) people.push({ x, z, dx: Math.cos(yaw), dz: -Math.sin(yaw), reach });
   };
   /** How far someone can walk either way from (x, z) before a wall or the traffic. */
   const reach = (x: number, z: number, dx: number, dz: number) => {
@@ -458,13 +464,13 @@ export function buildStreetLife(
         const wz = s.z + nz * side * o;
         if (!blocked.blocked(wx, wz, 0.3)) {
           const free = inTraffic ? reach(wx, wz, s.dx, s.dz) : 0;
-          const colour = person(
+          person(
             wx,
             wz,
             yaw + (rand() < 0.5 ? 0 : Math.PI),
-            free >= 3 || inTraffic?.(wx, wz) ? unseen : b,
+            free >= 3 ? free : 0,
+            free >= 3 || !inTraffic?.(wx, wz),
           );
-          if (free >= 3) strolls.push({ x: wx, z: wz, dx: s.dx, dz: s.dz, reach: free, colour });
         }
       }
       // Motorbikes parked in rows along the shopfronts.
@@ -497,7 +503,7 @@ export function buildStreetLife(
       else if (roll < 0.11) {
         const lane = inTraffic ? unseen : b;
         lane.bike.add(x, 0, z, heading, 1, pick(rand, BIKES));
-        person(x - 0.15, z, heading, lane); // rider (standing pose, close enough at road scale)
+        person(x, z, heading, 0, false);
       } else if (roll < 0.13) still.car.add(x, 0, z, heading, 1, pick(rand, CARS));
       else if (roll < 0.14) still.bus.add(x, 0, z, heading);
       else if (roll < 0.155) still.microbus.add(x, 0, z, heading, 1, '#E7B820');
@@ -569,12 +575,19 @@ export function buildStreetLife(
   group.name = 'street-life';
   const lambert = (opts: THREE.MeshLambertMaterialParameters = {}) =>
     new THREE.MeshLambertMaterial({ vertexColors: true, ...opts });
+  const leaves = leafMaterial();
+  leaves.color.setScalar(1.7); // the tints were picked for solid crowns
   const meshes: (THREE.Object3D | null)[] = [
     b.pole.mesh(K.poleGeometry(), lambert(), 'poles'),
     b.trunk.mesh(K.trunkGeometry(), lambert(), 'tree-trunks'),
-    b.crown.mesh(K.crownGeometry(), lambert(), 'tree-crowns'),
+    b.crown.mesh(roadsideCrown(), leaves, 'tree-crowns'),
     b.palm.mesh(K.palmGeometry(), lambert({ flatShading: true }), 'palms'),
-    b.bush.mesh(K.bushGeometry(), lambert({ flatShading: true }), 'bushes', false),
+    b.bush.mesh(
+      crownGeometry(16, 1.15).scale(0.66, 0.46, 0.55).translate(0, 0.4, 0),
+      leaves,
+      'bushes',
+      false,
+    ),
     b.fence.mesh(K.fenceGeometry(), lambert(), 'median-fence', false),
     b.cone.mesh(K.coneGeometry(), lambert(), 'cones', false),
     b.tripod.mesh(K.tripodGeometry(), lambert(), 'tripods', false),
@@ -589,8 +602,6 @@ export function buildStreetLife(
     b.microbus.mesh(K.microbusGeometry(), lambert(), 'microbuses'),
     b.car.mesh(K.carGeometry(), lambert(), 'cars'),
     b.bike.mesh(K.motorbikeGeometry(), lambert(), 'motorbikes', false),
-    b.body.mesh(K.personBodyGeometry(), lambert(), 'people', false),
-    b.head.mesh(K.personHeadGeometry(), lambert(), 'people-heads', false),
     b.chevron.mesh(
       K.chevronGeometry(),
       new THREE.MeshLambertMaterial({ map: K.chevronTexture() }),
@@ -620,7 +631,7 @@ export function buildStreetLife(
     lines.name = 'wires';
     group.add(lines);
   }
-  return { group, zebras, strolls };
+  return { group, zebras, people };
 }
 
 // --- Facade clutter: flex banners, hanging signs and AC units ---------------------------

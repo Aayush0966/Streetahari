@@ -1,0 +1,167 @@
+import * as THREE from 'three';
+import { CROSSINGS } from '../kit/chowkJunction';
+import { Crowd, dress, KINDS, type Kind, type Look } from '../kit/people';
+import { mulberry32 } from '../kit/random';
+import { signalState } from '../sim/signals';
+import type { Pulse } from './rhythm';
+
+/**
+ * Everybody on foot: strollers on the pavements and lanes, a few at each zebra crossing who
+ * wait for the walk signal, shopkeepers at their doors, sellers and buyers at the morning
+ * market, pupils on their way, and whoever a festival brings out. How many are about
+ * follows the clock (rhythm.ts).
+ */
+
+/** What brings someone out; the levels of `Pulse` plus the festivals. */
+export type Role = 'crowd' | 'shops' | 'market' | 'pupils' | 'holi' | 'chhath' | 'always';
+
+export interface Person {
+  x: number;
+  z: number;
+  /** Unit heading; a stroller walks along it and back. */
+  dx: number;
+  dz: number;
+  /** Metres walked either side of (x, z); 0 stands still. */
+  reach: number;
+  role: Role;
+  look: Look;
+  /** Below the ground: someone standing in the pond. */
+  y?: number;
+  /** Out when the level of their role is above this. */
+  shy: number;
+}
+
+const PER_CROSSING = 5;
+const STEP = Math.PI / 0.68; // radians of the walking cycle per metre
+
+interface Crosser {
+  a: readonly [number, number];
+  b: readonly [number, number];
+  /** 0 at kerb a, 1 at kerb b. */
+  at: number;
+  goal: 0 | 1;
+  lane: number;
+  speed: number;
+  look: Look;
+  shy: number;
+}
+
+export class Townsfolk {
+  readonly crowd: Crowd;
+  private readonly crossers: Crosser[] = [];
+  private readonly here: Float32Array;
+  private lastWalk = 'stop';
+
+  constructor(private readonly people: readonly Person[]) {
+    const rand = mulberry32(511);
+    for (const c of CROSSINGS)
+      for (let k = 0; k < PER_CROSSING; k++) {
+        const goal = rand() < 0.5 ? 0 : 1;
+        this.crossers.push({
+          a: c.a,
+          b: c.b,
+          at: goal,
+          goal,
+          lane: (k / (PER_CROSSING - 1) - 0.5) * (c.band - 1),
+          speed: 2 + rand() * 0.6, // quick enough to be over before the traffic starts
+          look: dress(rand),
+          shy: rand() * 0.9,
+        });
+      }
+    this.here = new Float32Array(people.length);
+    const counts = Object.fromEntries(KINDS.map((k) => [k, 0])) as Record<Kind, number>;
+    for (const { look } of [...people, ...this.crossers]) counts[look.kind]++;
+    this.crowd = new Crowd(counts);
+  }
+
+  /** Everybody straight to where they belong at this hour: for a cut, not a passing hour. */
+  settle() {
+    this.snap = true;
+  }
+  private snap = true;
+
+  update(
+    dt: number,
+    time: number,
+    camera: THREE.Vector3,
+    range: number,
+    level: Pulse & { holi: number; chhath: number },
+    rain: number,
+  ) {
+    const wet = rain > 0.25;
+    this.crowd.begin();
+    this.people.forEach((p, i) => {
+      // Rain keeps some people in.
+      const about = p.role === 'always' ? 1 : level[p.role] * (1 - rain * 0.35);
+      const want = about > p.shy ? 1 : 0;
+      const here = (this.here[i] = THREE.MathUtils.clamp(
+        this.snap ? want : this.here[i]! + (want ? dt : -dt) / 0.6,
+        0,
+        1,
+      ));
+      if (here <= 0) return;
+      const far = Math.hypot(p.x - camera.x, camera.y, p.z - camera.z);
+      if (far > range) return;
+      if (p.reach < 1) {
+        this.crowd.put(p.look, p.x, p.y ?? 0, p.z, p.dx, p.dz, 0, 0, here, wet);
+        return;
+      }
+      const pace = (1 + p.look.who * 0.35) * (wet ? 1.25 : 1);
+      const lap = p.reach * 4;
+      const t = (time * pace + p.look.who * 90) % lap;
+      const back = t > lap / 2;
+      const along = back ? lap * 0.75 - t : t - p.reach;
+      const sign = back ? -1 : 1;
+      // Turn round over the last half metre instead of flipping.
+      const turn = Math.min(1, (p.reach - Math.abs(along)) / 0.5);
+      const across = (1 - turn) * (along > 0 === back ? 1 : -1) * 0.9;
+      const hx = p.dx * sign - p.dz * across;
+      const hz = p.dz * sign + p.dx * across;
+      const h = Math.hypot(hx, hz) || 1;
+      this.crowd.put(
+        p.look,
+        p.x + p.dx * along,
+        p.y ?? 0,
+        p.z + p.dz * along,
+        hx / h,
+        hz / h,
+        t * STEP,
+        0.55 + 0.45 * turn,
+        here,
+        wet,
+      );
+    });
+
+    this.snap = false;
+
+    const { walk } = signalState(time);
+    if (walk === 'walk' && this.lastWalk !== 'walk')
+      for (const c of this.crossers) c.goal = c.at < 0.5 ? 1 : 0;
+    this.lastWalk = walk;
+    this.crossers.forEach((c) => {
+      const ux = c.b[0] - c.a[0];
+      const uz = c.b[1] - c.a[1];
+      const len = Math.hypot(ux, uz);
+      const dir = c.goal ? 1 : -1;
+      const moving = c.at !== c.goal;
+      if (moving) c.at = THREE.MathUtils.clamp(c.at + (dir * c.speed * dt) / len, 0, 1);
+      if (!moving && level.crowd < c.shy) return;
+      // Wait a step back from the kerb, facing the road.
+      const s = c.at * (len + 1.6) - 0.8;
+      const face = moving ? dir : c.at < 0.5 ? 1 : -1;
+      this.crowd.put(
+        c.look,
+        c.a[0] + (ux / len) * s + (uz / len) * c.lane,
+        0,
+        c.a[1] + (uz / len) * s - (ux / len) * c.lane,
+        (ux / len) * face,
+        (uz / len) * face,
+        moving ? time * c.speed * STEP : 0,
+        moving ? 1 : 0,
+        1,
+        wet,
+      );
+    });
+    this.crowd.end();
+  }
+}

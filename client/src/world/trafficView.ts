@@ -77,6 +77,7 @@ export class Traffic {
   private readonly lamps: THREE.Points;
   private readonly texture = falloff();
   private readonly slot: number[] = [];
+  private readonly shown: number[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly tail = new THREE.Color();
   private riding: Vehicle | null = null;
@@ -214,7 +215,15 @@ export class Traffic {
     return (x, z) => cells.has(`${Math.round(x)},${Math.round(z)}`);
   }
 
-  update(dt: number, time: number, night: number, walker: { x: number; z: number } | null) {
+  /** `busy` 0–1: how much of the traffic is out at this hour. */
+  update(
+    dt: number,
+    time: number,
+    night: number,
+    walker: { x: number; z: number } | null,
+    busy = 1,
+  ) {
+    this.sim.busy = busy;
     this.sim.walker = walker ? { ...walker, r: 0.35 } : null;
     for (let left = dt; left > 1e-4; left -= 0.05) this.sim.step(Math.min(0.05, left), time);
     const on = THREE.MathUtils.smoothstep(night, 0.15, 0.6);
@@ -226,7 +235,14 @@ export class Traffic {
       const k = this.slot[i]!;
       // Grow in and out at the road ends, out in the fields.
       const edge = Math.min(v.s, v.route.path.length - v.s) - length / 2;
-      const size = v.parked ? 0 : THREE.MathUtils.clamp(edge / 8, 0, 1);
+      const out = v === this.riding || !this.sim.resting(v);
+      const shown = (this.shown[i] = THREE.MathUtils.clamp(
+        (this.shown[i] ?? +out) + (out ? dt : -dt) / 0.8,
+        0,
+        1,
+      ));
+      if (shown === 0) v.parked = true;
+      const size = v.parked ? 0 : THREE.MathUtils.clamp(edge / 8, 0, 1) * shown;
       const put = (
         mesh: THREE.InstancedMesh,
         at: number,

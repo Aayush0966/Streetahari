@@ -14,8 +14,8 @@ import { art, Buckets, Elev, Face, Lot, v, type P, type Skin } from './chowkKit'
 import { mulberry32 } from './random';
 import {
   motorbikeGeometry,
-  personBodyGeometry,
-  personHeadGeometry,
+  dummyClothesGeometry,
+  dummyHeadGeometry,
   poleGeometry,
   tempoGeometry,
 } from './streetKit';
@@ -253,8 +253,8 @@ function mannequins(
   yaw: number,
   rand: () => number,
 ) {
-  const body = personBodyGeometry(),
-    head = personHeadGeometry();
+  const body = dummyClothesGeometry(),
+    head = dummyHeadGeometry();
   const n = Math.max(1, Math.floor(w / 0.9));
   for (let i = 0; i < n; i++) {
     const p = e.world(x + 0.4 + i * 0.85, z);
@@ -668,9 +668,7 @@ function galli(
 
   // Concrete poles at the lane edge, bikes parked in clusters, people shopping.
   const pole = poleGeometry(),
-    bike = motorbikeGeometry(),
-    body = personBodyGeometry(),
-    head = personHeadGeometry();
+    bike = motorbikeGeometry();
   const at = (s: number, offset: number) => {
     let acc = 0;
     for (let i = 0; i < GALLI.length - 1; i++) {
@@ -707,8 +705,7 @@ function galli(
   for (let i = 0; i < 16; i++) {
     const { p, dir } = at(4 + rand() * 56, (rand() - 0.5) * 3.4);
     const yaw = yawAlong(dir.x, dir.y) + (rand() < 0.5 ? 0 : Math.PI) + (rand() - 0.5) * 0.8;
-    props.add(body, p.x, p.y, yaw, KURTA[Math.floor(rand() * KURTA.length)]);
-    props.add(head, p.x, p.y, yaw);
+    props.person(p.x, p.y, yaw);
   }
 }
 

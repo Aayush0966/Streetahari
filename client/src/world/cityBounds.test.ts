@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cityDistance, clipPolyline, keepBuilding } from './cityBounds';
+import { cityDistance, clipPolyline, compounds, keepBuilding } from './cityBounds';
 import type { BuildingRecord } from './phase0';
 
 const square = (id: string, x: number, z: number, floors = 2): BuildingRecord => ({
@@ -38,5 +38,17 @@ describe('city limits', () => {
     const endZ = run.at(-1)!;
     expect(cityDistance(0, endZ)).toBeCloseTo(1, 2);
     expect(clipPolyline([0, -500, 0, -600], 1)).toHaveLength(0);
+  });
+
+  it('reads a landmark slab over several real buildings as their compound', () => {
+    const yard: BuildingRecord = {
+      ...square('yard', 0, 0, 1),
+      lm: 'school',
+      polys: [[[-30, -30, 30, -30, 30, 30, -30, 30]]],
+    };
+    const blocks = [square('a', -20, 0), square('b', 20, 0), square('c', 0, 20)];
+    const found = compounds([yard, ...blocks, square('d', 60, 0)]);
+    expect([...found.get('yard')!]).toEqual(['a', 'b', 'c']);
+    expect(compounds([{ ...yard, polys: blocks[0]!.polys }, ...blocks]).size).toBe(0);
   });
 });

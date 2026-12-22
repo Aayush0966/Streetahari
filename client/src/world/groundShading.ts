@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AIR_GLSL, airUniforms } from './atmosphere';
 import type { BuildingRecord } from './phase0';
 
 /**
@@ -54,7 +55,8 @@ export function buildGroundAO(buildings: BuildingRecord[]): THREE.Texture | null
   return tex;
 }
 
-const NOISE = /* glsl */ `
+/** Shared with the reflections in lens.ts, so puddles are in the same places. */
+export const GROUND_NOISE = /* glsl */ `
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float gNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -67,13 +69,34 @@ float gFbm(vec2 p) {
   for (int i = 0; i < 4; i++) { v += a * gNoise(p); p = p * 2.03 + 11.7; a *= 0.5; }
   return v;
 }
+/** 0 dry … 1 standing water; the whole surface shines a little when wet. */
+float gPuddle(vec2 p, float wet) {
+  float low = gFbm(p * 0.13 + 23.0) * 0.75 + gNoise(p * 0.7) * 0.25;
+  return smoothstep(0.74 - 0.27 * wet, 0.79 - 0.27 * wet, low) * smoothstep(0.05, 0.35, wet);
+}
+/** Slope of the rings that raindrops make on standing water. */
+vec2 gRings(vec2 p, float t) {
+  vec2 s = vec2(0.0);
+  for (int k = 0; k < 2; k++) {
+    vec2 q = p * (2.6 + float(k) * 1.3) + float(k) * 7.3;
+    vec2 c = floor(q);
+    float h = gHash(c);
+    float age = fract(t * 1.3 + h);
+    vec2 d = fract(q) - 0.5 - (vec2(gHash(c + 3.1), gHash(c + 5.7)) - 0.5) * 0.5;
+    float r = length(d);
+    s += normalize(d + 1e-4) * sin((r - age * 0.45) * 60.0) * smoothstep(0.09, 0.0, abs(r - age * 0.45)) * (1.0 - age);
+  }
+  return s;
+}
 `;
 
 const DETAIL = /* glsl */ `
 uniform sampler2D uGroundAO;
 uniform float uHasAO;
 varying vec2 vGroundW;
-${NOISE}
+float gWater = 0.0;
+${AIR_GLSL}
+${GROUND_NOISE}
 vec3 groundDetail(vec3 base) {
   vec2 p = vGroundW;
   float px = length(fwidth(p));
@@ -89,8 +112,9 @@ vec3 groundDetail(vec3 base) {
   float dust = smoothstep(0.48, 0.70, gFbm(p * 0.055 + 3.0));
   c = mix(c, vec3(0.64, 0.60, 0.52), dust * 0.28);
   // Subtle hairline tar cracks & tire wear
-  float crack = (1.0 - smoothstep(0.0, 0.032, abs(gFbm(p * 0.42 + 12.0) - 0.5))) * fine;
-  c *= 1.0 - crack * 0.14;
+  vec2 kp = p * 0.9 + gNoise(p * 5.0) * 0.4;
+  float crack = (1.0 - smoothstep(0.0, 0.01, abs(gNoise(kp + 12.0) - 0.5))) * fine * smoothstep(0.55, 0.7, gFbm(p * 0.12 + 9.0));
+  c *= 1.0 - crack * 0.3;
   float oil = smoothstep(0.62, 0.70, gFbm(p * 0.28 + 41.0));
   c *= 1.0 - oil * 0.12;
   // Rare shallow surface wear (kept light so road stays natural)
@@ -105,13 +129,42 @@ vec3 groundDetail(vec3 base) {
   c *= 0.96 + 0.09 * gNoise(p * 5.5) * fine; // fine aggregate grit
 #else
   float mud = smoothstep(0.48, 0.64, gFbm(p * 0.08 + 5.0));
-  c = mix(c, c * 0.64, mud * 0.72);
+  c = mix(c, c * vec3(0.8, 0.76, 0.7), mud * 0.7); // trodden, darker soil
   float brickSpeck = smoothstep(0.68, 0.76, gNoise(p * 1.9 + 31.0)) * fine;
-  c = mix(c, vec3(0.64, 0.40, 0.31), brickSpeck * 0.52); // crushed brick dust on earth verges
-  float puddle = smoothstep(0.62, 0.66, gFbm(p * 0.11 + 23.0));
-  c = mix(c, vec3(0.33, 0.37, 0.43), puddle * 0.8);
+  c = mix(c, vec3(0.64, 0.40, 0.31), brickSpeck * 0.4); // crushed brick dust on earth verges
+  float bare = smoothstep(0.5, 0.68, gFbm(p * 0.11 + 23.0));
+  c = mix(c, vec3(0.60, 0.53, 0.42), bare * 0.45); // swept, pale and dusty
   c *= 0.90 + 0.18 * gNoise(p * 4.0) * fine; // rough gravel
 #endif
+#if GROUND_KIND == 2
+  // Lawn and scrub: clumps of two greens over bare earth.
+  float blade = gNoise(p * vec2(23.0, 9.0) + gNoise(p * 3.0) * 4.0);
+  vec3 lawn = mix(vec3(0.16, 0.24, 0.06), vec3(0.34, 0.4, 0.13), gFbm(p * 0.7 + 3.0));
+  lawn *= 0.75 + 0.5 * mix(0.5, blade, fine);
+  c = mix(c, lawn, smoothstep(0.3, 0.52, gFbm(p * 0.45 + 60.0)) * 0.92);
+#endif
+  // Up close: stones, grit and wheel-polished chips, each with its own small shadow.
+  float close = 1.0 - smoothstep(0.004, 0.03, px);
+  if (close > 0.01) {
+    vec2 cell = floor(p * 17.0);
+    vec2 at = fract(p * 17.0) - 0.5 - (vec2(gHash(cell), gHash(cell + 9.0)) - 0.5) * 0.6;
+    float size = gHash(cell + 4.0);
+    float stone = smoothstep(0.26, 0.2, length(at) / (0.4 + size)) * step(GROUND_KIND == 1 ? 0.8 : 0.55, size);
+    float under = smoothstep(0.36, 0.2, length(at - vec2(0.09)) / (0.4 + size)) * step(GROUND_KIND == 1 ? 0.8 : 0.55, size);
+    c *= 1.0 - 0.3 * under * close * (1.0 - stone);
+    c = mix(c, c * (0.8 + 0.75 * gHash(cell + 2.0)), stone * close);
+    c *= 1.0 + (gNoise(p * 90.0) - 0.5) * 0.28 * close;
+  }
+  // Coloured powder trodden into the ground at Holi.
+  if (uHoli > 0.01) {
+    float splash = gFbm(p * 0.55 + 90.0);
+    float hue = gHash(floor(p * 0.21 + gNoise(p * 0.4) * 1.5));
+    vec3 dye = clamp(abs(fract(hue + vec3(0.0, 0.67, 0.33)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+    c = mix(c, dye * 0.62 + 0.06, smoothstep(0.5, 0.68, splash) * uHoli * (0.45 + 0.4 * gNoise(p * 6.0)));
+  }
+  gWater = gPuddle(p, uWet);
+  c *= mix(1.0, 0.56, uWet * (0.75 + 0.25 * gFbm(p * 0.3)));
+  c = mix(c, c * 0.45, gWater);
   if (uHasAO > 0.5) {
     float ao = texture2D(uGroundAO, (p + ${AO_HALF.toFixed(1)}) / ${(AO_HALF * 2).toFixed(1)}).r;
     c *= mix(0.5, 1.0, ao);
@@ -120,14 +173,18 @@ vec3 groundDetail(vec3 base) {
 }
 `;
 
-/** Patch a ground material: 'earth' for the town ground, 'asphalt' for roads. */
+/** Patch a ground material: 'earth' for the town, 'asphalt' for roads, 'grass' for gardens. */
 export function applyGroundDetail(
   material: THREE.MeshLambertMaterial,
-  kind: 'earth' | 'asphalt',
+  kind: 'earth' | 'asphalt' | 'grass',
   ao: THREE.Texture | null,
 ) {
-  material.defines = { ...(material.defines ?? {}), GROUND_KIND: kind === 'asphalt' ? 1 : 0 };
+  material.defines = {
+    ...(material.defines ?? {}),
+    GROUND_KIND: kind === 'asphalt' ? 1 : kind === 'grass' ? 2 : 0,
+  };
   material.onBeforeCompile = (shader) => {
+    airUniforms(shader.uniforms);
     shader.uniforms.uGroundAO = { value: ao };
     shader.uniforms.uHasAO = { value: ao ? 1 : 0 };
     shader.vertexShader = shader.vertexShader
@@ -141,8 +198,23 @@ export function applyGroundDetail(
       .replace(
         '#include <color_fragment>',
         '#include <color_fragment>\ndiffuseColor.rgb = groundDetail(diffuseColor.rgb);',
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        /* glsl */ `
+        if (uWet > 0.01) {
+          // Wet ground mirrors the sky, most of all at a grazing angle.
+          vec3 look = normalize(vec3(vGroundW.x, 0.0, vGroundW.y) - cameraPosition);
+          vec3 up = vec3(0.0, 1.0, 0.0);
+          up.xz += gRings(vGroundW, uTime) * 0.14 * uRain * (1.0 - smoothstep(0.02, 0.08, length(fwidth(vGroundW))));
+          up.xz += (vec2(gNoise(vGroundW * 9.0), gNoise(vGroundW * 9.0 + 40.0)) - 0.5) * 0.12 * (1.0 - gWater);
+          vec3 back = reflect(look, normalize(up));
+          float glance = 0.02 + 0.98 * pow(1.0 - clamp(-look.y, 0.0, 1.0), 5.0);
+          outgoingLight = mix(outgoingLight, airSky(back), glance * uWet * mix(0.3, 0.95, gWater));
+        }
+        #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => `itahari-ground-${kind}-${ao ? 'ao' : 'noao'}`;
+  material.customProgramCacheKey = () => `itahari-ground-v3-${kind}-${ao ? 'ao' : 'noao'}`;
   material.needsUpdate = true;
 }

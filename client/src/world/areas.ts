@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { AIR_GLSL, airUniforms } from './atmosphere';
 import { mulberry32 } from '../kit/random';
+import { crownGeometry, leafMaterial } from '../kit/trees';
 import { footprintShape } from './buildings';
 import type { AreaRecord, Ring } from './phase0';
 
@@ -10,6 +12,8 @@ import type { AreaRecord, Ring } from './phase0';
  * polygon-offset stack.
  */
 
+/** Pond surface (m): a touch above the paving, so lens.ts can tell it from the ground. */
+export const WATER_LEVEL = 0.06;
 const WATER = '#5F8A86'; // grey-green pond water, as in photo 13
 const ASPHALT = '#77746D'; // dusty light-grey asphalt, as in the chowk photos
 const GRASS = '#6F9A43';
@@ -23,8 +27,8 @@ function flatShapeGeometry(rings: Ring[], y: number): THREE.BufferGeometry {
   return geo;
 }
 
-function flatMesh(areas: AreaRecord[], colour: string, name: string): THREE.Mesh | null {
-  const parts = areas.flatMap((a) => a.polys.map((rings) => flatShapeGeometry(rings, 0.01)));
+function flatMesh(areas: AreaRecord[], colour: string, name: string, y = 0.01): THREE.Mesh | null {
+  const parts = areas.flatMap((a) => a.polys.map((rings) => flatShapeGeometry(rings, y)));
   if (!parts.length) return null;
   const material = new THREE.MeshLambertMaterial({
     color: colour,
@@ -98,8 +102,10 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
 
   const kerbMat = new THREE.MeshLambertMaterial({ color: KERB });
   const grassMat = new THREE.MeshLambertMaterial({ color: GRASS });
-  const shrubMat = new THREE.MeshLambertMaterial({ color: '#3F6B2E', flatShading: true });
-  const leafMat = new THREE.MeshLambertMaterial({ color: '#4E7F35', flatShading: true });
+  const shrubMat = leafMaterial();
+  shrubMat.color.set('#88b066');
+  const leafMat = leafMaterial();
+  leafMat.color.set('#93b96c');
   const trunkMat = new THREE.MeshLambertMaterial({ color: '#6B4F36' });
 
   const shrubs: THREE.Matrix4[] = [];
@@ -140,7 +146,7 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
     }
   });
 
-  const shrubGeo = new THREE.IcosahedronGeometry(0.7, 0);
+  const shrubGeo = crownGeometry(18, 1.1).scale(0.7, 0.7, 0.7);
   const shrubMesh = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubs.length);
   shrubs.forEach((mat, i) => shrubMesh.setMatrixAt(i, mat));
   shrubMesh.castShadow = true;
@@ -148,7 +154,7 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
 
   // Small trees: trunk + crown, both instanced with the same matrices.
   const trunkGeo = new THREE.CylinderGeometry(0.12, 0.16, 2.2, 6).translate(0, 1.1, 0);
-  const crownGeo = new THREE.IcosahedronGeometry(1.4, 0).translate(0, 3.0, 0);
+  const crownGeo = crownGeometry(54, 0.95).scale(1.45, 1.35, 1.45).translate(0, 3.0, 0);
   for (const [g, mat] of [
     [trunkGeo, trunkMat],
     [crownGeo, leafMat],
@@ -167,12 +173,15 @@ export function buildAreas(areas: AreaRecord[], windTime = { value: 0 }): THREE.
     areas.filter((a) => a.kind === 'water'),
     WATER,
     'water',
+    WATER_LEVEL,
   );
   if (water) {
-    // Two travelling wave trains break up the reflected sky at grazing angles.
+    // Still pond water: looking down you see into it; looking across, it mirrors the far
+    // bank and the sky, broken by a breeze that comes and goes in patches.
     const material = water.material as THREE.MeshLambertMaterial;
     material.onBeforeCompile = (shader) => {
       shader.uniforms.windTime = windTime;
+      airUniforms(shader.uniforms);
       shader.vertexShader =
         'varying vec3 vLake;\n' +
         shader.vertexShader.replace(
@@ -180,28 +189,38 @@ export function buildAreas(areas: AreaRecord[], windTime = { value: 0 }): THREE.
           '#include <begin_vertex>\nvLake = (modelMatrix * vec4(position, 1.)).xyz;',
         );
       shader.fragmentShader =
-        'varying vec3 vLake; uniform float windTime;\n' +
+        `varying vec3 vLake; uniform float windTime;\n${AIR_GLSL}` +
         shader.fragmentShader.replace(
           '#include <opaque_fragment>',
-          `
+          /* glsl */ `
           vec2 p = vLake.xz;
-          vec2 eddy = sin(p.yx * vec2(0.83, 1.72) + 0.43 * windTime + sin(p * 2.8));
-          p += 0.38 * eddy + 0.1 * sin(p.yx * 4.7 - windTime);
-          float a = dot(p, vec2(1.3, 5.2)) + windTime * 1.3;
-          float b = dot(p, vec2(-3.6, 2.4)) - windTime * 1.8;
-          float swell = sin(a + sin(b * 0.4)) + 0.52 * sin(b + sin(a * 0.65));
           vec3 eye = normalize(cameraPosition - vLake);
-          float fresnel = pow(1.0 - abs(eye.y), 3.0);
-          float ripple = 1.0 - smoothstep(0.4, 2.4, fwidth(a));
-          outgoingLight *= 0.84 + 0.12 * swell * ripple;
-          #ifdef USE_FOG
-            outgoingLight = mix(outgoingLight, fogColor, fresnel * (0.42 + 0.09 * swell * ripple));
-            outgoingLight += fogColor * smoothstep(1.32, 1.52, swell) * ripple * (0.09 + 0.08 * eddy.x);
-          #endif
+          float px = length(fwidth(p));
+          float breeze = 0.45 + 0.55 * sin(p.x * 0.11 + 0.6 * sin(p.y * 0.17) + windTime * 0.16);
+          vec2 slope = vec2(0.0);
+          float turn = 0.4, len = 1.7, tall = 0.034;
+          for (int i = 0; i < 5; i++) {
+            vec2 d = vec2(cos(turn), sin(turn));
+            float k = 6.2832 / len;
+            float seen = 1.0 - smoothstep(0.25, 1.1, px / len);
+            slope += d * cos(dot(p + 0.35 * slope, d) * k + windTime * sqrt(9.8 * k) * 0.45) * tall * seen;
+            turn += 2.1; len *= 0.61; tall *= 0.94;
+          }
+          vec3 n = normalize(vec3(-slope.x * breeze, 1.0, -slope.y * breeze));
+          vec3 r = reflect(-eye, n);
+          float fresnel = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, eye), 0.0, 1.0), 5.0);
+          vec3 sky = airSky(vec3(r.x, max(r.y, 0.0), r.z));
+          float light = dot(outgoingLight, vec3(0.33));
+          vec3 bank = mix(vec3(0.36, 0.33, 0.27), vec3(0.2, 0.26, 0.16), 0.5 + 0.5 * sin(p.x * 0.4 + p.y * 0.3)) * light * 1.3;
+          vec3 mirror = mix(bank, sky, smoothstep(0.02, 0.17, r.y));
+          outgoingLight = mix(outgoingLight * 0.62, mirror, clamp(fresnel * 1.15 + 0.06, 0.0, 0.92));
+          float glint = pow(max(dot(r, uSunDir), 0.0), 420.0) * (1.0 - smoothstep(0.02, 0.3, px));
+          outgoingLight += vec3(1.0, 0.78, 0.5) * glint * uSunPower * 2.2;
           #include <opaque_fragment>
         `,
         );
     };
+    material.customProgramCacheKey = () => 'pond-v3';
     out.push(water);
   }
   const asphalt = flatMesh(

@@ -1,15 +1,13 @@
 import * as THREE from 'three';
-import { mulberry32 } from '../kit/random';
-import { crownGeometry, trunkGeometry } from '../kit/streetKit';
+import { insideRing } from '../kit/facadeAtlas';
 import type { AreaRecord, BuildingRecord, Phase0Data, RoadRecord } from './phase0';
 
 /**
  * How much of Itahari is modelled. The owner's limits (Dec 2026): Aitabare Path to the
  * north, Golden Chowk on the Koshi road to the south (the junction by RR Hotel), Itahari
  * Mall to the east and Pathibhara Mandir to the west, all on the highway axes. The
- * town ends on a rounded, slightly irregular line and thins into Terai fields: a few
- * small houses in the fringe, minor roads ending in the dust, the two highways running
- * on through the paddies between groves of trees.
+ * town ends on a rounded, slightly irregular line: a few small houses in the fringe, then
+ * the real land from the satellite, with its real roads and trees (outskirts.ts).
  */
 const CITY_LIMITS = { north: -234, south: 338, east: 382, west: -252 } as const;
 const SHAPE = 3.2; // superellipse exponent: rounded corners, straight-ish sides
@@ -54,6 +52,24 @@ export function keepBuilding(b: BuildingRecord) {
   if (d > 1 + FRINGE || b.floors > 3 || b.lm) return false;
   // Thinning houses: about half survive just past the edge, none at the fringe's end.
   return hash(b.id) < 0.55 * (1 - (d - 1) / FRINGE);
+}
+
+/**
+ * Landmarks the map draws as one building although it is a compound: the outline is a slab
+ * over the real buildings, which are mapped inside it. Returns outline id → those buildings.
+ */
+export function compounds(buildings: readonly BuildingRecord[]) {
+  const out = new Map<string, Set<string>>();
+  for (const b of buildings) {
+    const ring = b.polys[0]?.[0];
+    if (!b.lm || !ring || b.floors > 1) continue;
+    const inside = buildings.filter((o) => {
+      const r = o.polys[0]?.[0];
+      return o !== b && r && insideRing(...centroid(r), ring);
+    });
+    if (inside.length > 2) out.set(b.id, new Set(inside.map((o) => o.id)));
+  }
+  return out;
 }
 
 /** Keep the parts of a polyline with cityDistance <= limit (edge points interpolated). */
@@ -112,13 +128,21 @@ export function trimToCity(data: Phase0Data): TrimmedCity {
     const ring = a.polys[0]?.[0];
     return !!ring && cityDistance(...centroid(ring)) <= 1.15;
   };
+  const yards = compounds(data.buildings);
+  const within = new Set([...yards.values()].flatMap((ids) => [...ids]));
+  const known = new Set(data.buildings.filter((b) => yards.has(b.id)).map((b) => b.lm));
   return {
     data: {
       ...data,
-      buildings: data.buildings.filter(keepBuilding),
+      // A landmark compound is worth the few steps past the edge of town.
+      buildings: data.buildings.filter(
+        (b) => !yards.has(b.id) && (within.has(b.id) || keepBuilding(b)),
+      ),
       roads: clipRoads(data.roads, 1.12, 2.6),
       areas: data.areas.filter(keepArea),
-      landmarks: data.landmarks.filter((lm) => cityDistance(lm.x, lm.z) <= 1.04),
+      landmarks: data.landmarks.filter(
+        (lm) => cityDistance(lm.x, lm.z) <= 1.04 || known.has(lm.id),
+      ),
     },
     townRoads: clipRoads(data.roads, 1.0, 1.0),
   };
@@ -136,238 +160,4 @@ export function townGroundColour(x: number, z: number, out = new THREE.Color()) 
   if (d <= 0.97) return out.copy(EARTH);
   if (d <= 1.12) return out.copy(EARTH).lerp(VERGE, (d - 0.97) / 0.15);
   return out.copy(VERGE).lerp(FIELD, Math.min(1, (d - 1.12) / 0.14));
-}
-
-/** Patchwork of paddy, mustard and fallow plots on the plain outside town. */
-export function fieldTexture(): THREE.Texture | null {
-  if (typeof document === 'undefined') return null;
-  const size = 1024;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const rand = mulberry32(2611);
-  g.fillStyle = '#7E8F4E';
-  g.fillRect(0, 0, size, size);
-  const tones = [
-    '#7f9a4c',
-    '#8fa356',
-    '#6f8a43',
-    '#a4a35a',
-    '#93884f',
-    '#7b9150',
-    '#b8b062',
-    '#6a8040',
-  ];
-  // Long narrow plots in blocks, each block turned a little, as on the Terai.
-  for (let by = -64; by < size + 64; by += 96)
-    for (let bx = -64; bx < size + 64; bx += 128) {
-      g.save();
-      g.translate(bx + 64, by + 48);
-      g.rotate((rand() - 0.5) * 0.35);
-      const vertical = rand() < 0.5;
-      for (let k = 0; k < 6; k++) {
-        g.fillStyle = tones[Math.floor(rand() * tones.length)]!;
-        if (vertical) g.fillRect(-64 + k * 22, -48, 21, 96);
-        else g.fillRect(-64, -48 + k * 16, 128, 15);
-      }
-      g.strokeStyle = 'rgba(92, 84, 58, 0.55)';
-      g.lineWidth = 1.5;
-      g.strokeRect(-64, -48, 128, 96);
-      g.restore();
-    }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 22); // ~360 m per repeat: plots of 30–60 m
-  tex.anisotropy = 8;
-  return tex;
-}
-
-/**
- * Groves and lone trees in the fields round town (bamboo clumps, mango and sal), denser
- * in the fringe and along the highways, never on a road.
- */
-export function countrysideTrees(roads: readonly RoadRecord[]): THREE.Group {
-  const rand = mulberry32(4417);
-  const group = new THREE.Group();
-  group.name = 'countryside trees';
-  const roadPts: [number, number, number][] = [];
-  for (const r of roads)
-    for (let i = 0; i + 3 < r.pts.length; i += 2) {
-      const len = Math.hypot(r.pts[i + 2]! - r.pts[i]!, r.pts[i + 3]! - r.pts[i + 1]!);
-      for (let t = 0; t <= len; t += 6) {
-        const k = len ? t / len : 0;
-        roadPts.push([
-          r.pts[i]! + (r.pts[i + 2]! - r.pts[i]!) * k,
-          r.pts[i + 1]! + (r.pts[i + 3]! - r.pts[i + 1]!) * k,
-          r.w / 2 + 4,
-        ]);
-      }
-    }
-  const cell = new Map<string, [number, number, number][]>();
-  for (const p of roadPts) {
-    const key = `${Math.floor(p[0] / 40)},${Math.floor(p[1] / 40)}`;
-    (cell.get(key) ?? cell.set(key, []).get(key)!).push(p);
-  }
-  const onRoad = (x: number, z: number) => {
-    const cx = Math.floor(x / 40),
-      cz = Math.floor(z / 40);
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++)
-        for (const [px, pz, r] of cell.get(`${cx + i},${cz + j}`) ?? [])
-          if (Math.hypot(px - x, pz - z) < r) return true;
-    return false;
-  };
-  const spots: { x: number; z: number; s: number; tint: THREE.Color }[] = [];
-  const greens = ['#4d7a35', '#3f6e30', '#5b8a3c', '#6b8f3e', '#456f2f', '#557d33'];
-  // Grove centres scattered over the plain, more of them near town.
-  for (let n = 0; n < 260; n++) {
-    const a = rand() * Math.PI * 2,
-      R = 300 + rand() ** 1.6 * 1300;
-    const gx = Math.cos(a) * R,
-      gz = Math.sin(a) * R;
-    if (cityDistance(gx, gz) < 1.08) continue;
-    const count = 3 + Math.floor(rand() * 12);
-    for (let k = 0; k < count; k++) {
-      const x = gx + (rand() - 0.5) * 34,
-        z = gz + (rand() - 0.5) * 34;
-      if (cityDistance(x, z) < 1.06 || onRoad(x, z)) continue;
-      spots.push({
-        x,
-        z,
-        s: 1.4 + rand() * 1.8,
-        tint: new THREE.Color(greens[Math.floor(rand() * greens.length)]!),
-      });
-    }
-  }
-  const trunk = trunkGeometry(),
-    crown = crownGeometry();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const trunks = new THREE.InstancedMesh(trunk, mat, spots.length);
-  const crowns = new THREE.InstancedMesh(crown, mat, spots.length);
-  const m = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    up = new THREE.Vector3(0, 1, 0);
-  spots.forEach((p, i) => {
-    q.setFromAxisAngle(up, rand() * Math.PI * 2);
-    m.compose(new THREE.Vector3(p.x, 0, p.z), q, new THREE.Vector3(p.s, p.s, p.s));
-    trunks.setMatrixAt(i, m);
-    crowns.setMatrixAt(i, m);
-    crowns.setColorAt(i, p.tint);
-    trunks.setColorAt(i, new THREE.Color('#8a7a62')); // no whitewash out in the fields
-  });
-  for (const mesh of [trunks, crowns]) {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    group.add(mesh);
-  }
-  return group;
-}
-
-/**
- * Trees in the yards and gaps between houses: the aerial photos show a town full of
- * mango, neem and banana trees. Never on a road, never inside or against a building,
- * and kept out of the photo-surveyed street fronts round the chowk.
- */
-export function townTrees(
-  buildings: readonly Pick<BuildingRecord, 'polys'>[],
-  roads: readonly RoadRecord[],
-  keepClear: (x: number, z: number) => boolean,
-): THREE.Group {
-  const rand = mulberry32(9071);
-  const CELL = 24;
-  const grid = new Map<
-    string,
-    { ring: number[]; minX: number; maxX: number; minZ: number; maxZ: number }[]
-  >();
-  for (const b of buildings) {
-    const ring = b.polys[0]?.[0];
-    if (!ring) continue;
-    let minX = Infinity,
-      maxX = -Infinity,
-      minZ = Infinity,
-      maxZ = -Infinity;
-    for (let i = 0; i < ring.length; i += 2) {
-      minX = Math.min(minX, ring[i]!);
-      maxX = Math.max(maxX, ring[i]!);
-      minZ = Math.min(minZ, ring[i + 1]!);
-      maxZ = Math.max(maxZ, ring[i + 1]!);
-    }
-    const e = { ring, minX: minX - 2.5, maxX: maxX + 2.5, minZ: minZ - 2.5, maxZ: maxZ + 2.5 };
-    for (let gx = Math.floor(e.minX / CELL); gx <= Math.floor(e.maxX / CELL); gx++)
-      for (let gz = Math.floor(e.minZ / CELL); gz <= Math.floor(e.maxZ / CELL); gz++) {
-        const k = `${gx},${gz}`;
-        (grid.get(k) ?? grid.set(k, []).get(k)!).push(e);
-      }
-  }
-  const nearBuilding = (x: number, z: number) =>
-    (grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some(
-      (e) => x > e.minX && x < e.maxX && z > e.minZ && z < e.maxZ,
-    );
-  const roadCells = new Map<string, [number, number, number][]>();
-  for (const r of roads)
-    for (let i = 0; i + 3 < r.pts.length; i += 2) {
-      const len = Math.hypot(r.pts[i + 2]! - r.pts[i]!, r.pts[i + 3]! - r.pts[i + 1]!);
-      for (let t = 0; t <= len; t += 4) {
-        const k = len ? t / len : 0;
-        const x = r.pts[i]! + (r.pts[i + 2]! - r.pts[i]!) * k,
-          z = r.pts[i + 1]! + (r.pts[i + 3]! - r.pts[i + 1]!) * k;
-        const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
-        (roadCells.get(key) ?? roadCells.set(key, []).get(key)!).push([x, z, r.w / 2 + 3.5]);
-      }
-    }
-  const onRoad = (x: number, z: number) => {
-    const cx = Math.floor(x / CELL),
-      cz = Math.floor(z / CELL);
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++)
-        for (const [px, pz, w] of roadCells.get(`${cx + i},${cz + j}`) ?? [])
-          if (Math.hypot(px - x, pz - z) < w) return true;
-    return false;
-  };
-  const spots: { x: number; z: number; s: number; tint: THREE.Color }[] = [];
-  const greens = ['#4f7f36', '#5b8a3c', '#3f6e30', '#6b9142', '#557d33', '#4a7a3a'];
-  for (let n = 0; n < 9000 && spots.length < 900; n++) {
-    const x = CITY_LIMITS.west + rand() * (CITY_LIMITS.east - CITY_LIMITS.west);
-    const z = CITY_LIMITS.north + rand() * (CITY_LIMITS.south - CITY_LIMITS.north);
-    const d = cityDistance(x, z);
-    if (d > 1.06 || keepClear(x, z) || nearBuilding(x, z) || onRoad(x, z)) continue;
-    spots.push({
-      x,
-      z,
-      s: 0.9 + rand() * 0.9,
-      tint: new THREE.Color(greens[Math.floor(rand() * greens.length)]!),
-    });
-  }
-  const trunk = trunkGeometry(),
-    crown = crownGeometry();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const trunks = new THREE.InstancedMesh(trunk, mat, spots.length);
-  const crowns = new THREE.InstancedMesh(crown, mat, spots.length);
-  const m = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    up = new THREE.Vector3(0, 1, 0);
-  spots.forEach((p, i) => {
-    q.setFromAxisAngle(up, rand() * Math.PI * 2);
-    m.compose(
-      new THREE.Vector3(p.x, 0, p.z),
-      q,
-      new THREE.Vector3(p.s, p.s * (0.9 + rand() * 0.4), p.s),
-    );
-    trunks.setMatrixAt(i, m);
-    crowns.setMatrixAt(i, m);
-    crowns.setColorAt(i, p.tint);
-    trunks.setColorAt(i, new THREE.Color('#8a7a62'));
-  });
-  const group = new THREE.Group();
-  group.name = 'town trees';
-  for (const mesh of [trunks, crowns]) {
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    group.add(mesh);
-  }
-  return group;
 }

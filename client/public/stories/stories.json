@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "stories": [
+    {
+      "id": "road",
+      "lm": "chowk",
+      "title": { "en": "The road that made a town", "ne": "शहर बनाउने बाटो" },
+      "text": {
+        "en": "In the 1930s a road from Biratnagar to Dharan was laid through Itahari. Until then, people going to Dharan went round by Pakali, Ramdhuni and Chatara. When the East-West Highway opened in the 1960s, the place where the two roads crossed grew into a busy transit town.",
+        "ne": "सन् १९३० को दशकमा विराटनगरदेखि धरानसम्मको बाटो इटहरी भएर बन्यो। त्यसअघि धरान जानेहरू पकली, रामधुनी र चतरा भएर घुमेर जान्थे। सन् १९६० को दशकमा पूर्व-पश्चिम राजमार्ग खुलेपछि दुई बाटो भेटिने यो ठाउँ चहलपहल भरिएको शहर बन्यो।"
+      },
+      "source": {
+        "name": "Ujyaalo Network",
+        "url": "https://www.ujyaalonetwork.com/archives/133610"
+      }
+    },
+    {
+      "id": "name",
+      "lm": "sangit_chowk",
+      "title": { "en": "Where the name comes from", "ne": "इटहरी नाम कसरी रह्यो" },
+      "text": {
+        "en": "Nobody is certain. Raghu Chaudhary hears two Tharu words in it: ita, a brick, and hari, a chain used to punish wrongdoers. Others say settlers found so many old bricks here that they named the place after them. A third account remembers a landlord called Itahi.",
+        "ne": "ठ्याक्कै कसैलाई थाहा छैन। रघु चौधरीका अनुसार यसमा दुई थारू शब्द छन्: 'इटा' अर्थात् इँटा, र 'हरी' अर्थात् अपराधीलाई बाँध्ने साङ्लो। कोही भन्छन्, बसाइँ सरेर आएकाहरूले यहाँ धेरै पुराना इँटा भेटेपछि यो नाम राखे। अर्को भनाइमा 'इटही' नामका जमिनदारबाट नाम रहेको हो।"
+      },
+      "source": {
+        "name": "Nepal News",
+        "url": "https://english.nepalnews.com/s/nation/the-first-book-on-overall-history-itahari-unveiled/"
+      }
+    },
+    {
+      "id": "forest",
+      "lm": "rct_market",
+      "title": { "en": "A bazaar cut from the forest", "ne": "जङ्गल फाँडेर बसेको बजार" },
+      "text": {
+        "en": "The bazaar you see today was cleared from forest in 2018 BS, about 1961, the year Sunsari became a district of its own. Before the highways, the well-known market was in Pakali, and people lived in settlements such as Gaisar and Chaudhary Tole.",
+        "ne": "अहिले देखिने बजार क्षेत्र वि.सं. २०१८ मा जङ्गल फाँडेर बसालिएको हो। सुनसरी छुट्टै जिल्ला बनेको पनि त्यही वर्ष हो। राजमार्ग बन्नुअघि नाम चलेको बजार पकलीमा थियो, र बस्ती गैसार र चौधरी टोलजस्ता ठाउँमा थिए।"
+      },
+      "source": {
+        "name": "Ujyaalo Network",
+        "url": "https://www.ujyaalonetwork.com/archives/133610"
+      }
+    },
+    {
+      "id": "tharu",
+      "lm": "city_office",
+      "title": { "en": "The first citizens", "ne": "पहिलो नागरिक" },
+      "text": {
+        "en": "In June 2022 the city formally named the Tharu, the people who lived here before the highway town, as its First Citizens. The same budget set money aside to carry out the declaration, along with a programme to look after gramthan, Tharu places of worship and gathering.",
+        "ne": "राजमार्गको शहर बन्नुअघिदेखि यहाँ बस्दै आएका थारू समुदायलाई इटहरी उपमहानगरपालिकाले सन् २०२२ को जुनमा 'पहिलो नागरिक' घोषणा गर्‍यो। त्यही बजेटमा घोषणा कार्यान्वयन गर्न रकम छुट्याइयो र थारू समुदायका ग्रामथान जोगाउने कार्यक्रम पनि राखियो।"
+      },
+      "source": {
+        "name": "Nepal News",
+        "url": "https://english.nepalnews.com/s/nation/itahari-designates-indigenous-tharu-community-as-first-citizen/"
+      }
+    },
+    {
+      "id": "krishna",
+      "lm": "radha_krishna_mandir",
+      "title": { "en": "A city of Krishna", "ne": "कृष्णको शहर" },
+      "text": {
+        "en": "On Krishna Janmashtami, devotees from Itahari, Dharan, Biratnagar and nearby gather at the Pranami temple by the river, east of this map: founded in 1978, rebuilt in 2018. Children dressed as Krishna and Radha act and dance, and thousands join the evening aarti.",
+        "ne": "कृष्ण जन्माष्टमीमा इटहरी, धरान, विराटनगर र वरपरका भक्तजन यो नक्साभन्दा पूर्व, खोला किनारको प्रणामी मन्दिरमा जम्मा हुन्छन्। मन्दिर सन् १९७८ मा स्थापना भई सन् २०१८ मा पुनर्निर्माण भएको हो। राधाकृष्ण बनेका बालबालिका नाच्छन्, नाटक गर्छन्, र साँझको आरतीमा हजारौँ सहभागी हुन्छन्।"
+      },
+      "source": {
+        "name": "The Kathmandu Post",
+        "url": "https://kathmandupost.com/art-culture/2025/10/17/how-one-temple-turned-itahari-into-a-pilgrimage-destination"
+      }
+    },
+    {
+      "id": "growth",
+      "lm": "bishal_bazaar",
+      "title": { "en": "Two hundred thousand neighbours", "ne": "दुई लाख छिमेकी" },
+      "text": {
+        "en": "The census of 2011 counted 140,517 people in Itahari. The one of 2021 counted about 198,000, which makes it the second largest city in Koshi Province after Biratnagar. Choose Years at the bottom to watch some of that growth, building by building.",
+        "ne": "सन् २०११ को जनगणनामा इटहरीमा १,४०,५१७ जना थिए। सन् २०२१ मा करिब १,९८,००० पुगे, र इटहरी विराटनगरपछि कोशी प्रदेशको दोस्रो ठूलो शहर बन्यो। यो वृद्धि घरघरमा कसरी देखियो हेर्न तल 'वर्षहरू' छान्नुहोस्।"
+      },
+      "source": { "name": "Wikipedia", "url": "https://en.wikipedia.org/wiki/Itahari" }
+    }
+  ]
+}

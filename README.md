@@ -41,17 +41,29 @@ Everything around it is data, not decoration:
   merged and deduplicated in an offline Python pipeline.
 - **Real heights** — measured per building from Google Open Buildings 2.5D, with
   every height tagged by where it came from. No guessing dressed up as fact.
-- **Local look** — procedural facades by archetype: shophouse rolling shutters under
-  signboards on the highways, balcony grilles on houses, glazing on the modern
-  blocks, and rooftops with stair towers, black water tanks, solar heaters and
-  rebar stubs, the way Terai roofs actually look.
+- **Houses with depth** — every ordinary building is planned from its footprint, height
+  and neighbours: windows and doors set into brick, plaster, paint or tile, balconies
+  and sunshades, shops below with homes above, old tin roofs, unfinished floors with
+  rebar, washing, water tanks and dishes. The rest of each house is typical of the town,
+  not surveyed.
+- **True colours** — about 160 of the 900 houses, mostly north and west of the chowk, have
+  the wall and roof colours they had in August 2023. A script read them from an openly
+  licensed drone photo, so a few may be a neighbour's. Big blue and red roofs elsewhere come
+  from satellite pictures. The other houses follow the mix the photo shows, and anyone who
+  knows a building can correct it.
 - **Named landmarks** — the places people know, hand-curated with English and
   Nepali names, each backed by an evidence note. Public places only; private
   homes are never labelled.
 - **Facade atlas** — hero buildings carry their own painted facades from a single
   texture atlas, picked per wall in the shader. Zero extra draw calls.
+- **Real trees and fields** — trees stand where a 1 m canopy height map sees them, at the
+  height it measured. Beyond the town, the land is a Sentinel-2 picture with the roads
+  and tree lines of the surrounding plain.
 - **Live sky** — a real sun and moon over Itahari, daylight that follows the
-  actual time, night lights after dark, and the Himalaya on the skyline.
+  actual time, night lights after dark, and the Himalaya on the skyline. Monsoon rain
+  leaves mirrors on the road; winter fog closes in on the lanes.
+- **A day's rhythm** — vegetable sellers at first light, shutters going up, school
+  children, evening crowds, quiet nights. The hours are typical, not counted.
 - **Street life** — medians, hoardings, trees, poles with sagging wires and parked
   motorbikes, placed deterministically so the street looks the same on every load.
 - **Moving traffic** — motorbikes, tempos, cars, microbuses and buses keep to the left,
@@ -63,7 +75,7 @@ device: phones skip the heavy effects, and a computer that struggles steps down 
 
 ## Getting around
 
-Four ways to see the city, on the bar at the bottom or keys `1` to `4`:
+Six ways to see the city, on the bar at the bottom or keys `1` to `6`:
 
 | Mode     | Mouse and keyboard                                                                                                                          | Touch                                                                    |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -72,13 +84,24 @@ Four ways to see the city, on the bar at the bottom or keys `1` to `4`:
 | **Ride** | Follow a tempo through the chowk. Drag to look around, choose Walk to get off                                                               | The same                                                                 |
 | **Tour** | Eight stops with a short note on each. Pause, skip, or land at any of them                                                                  | The same                                                                 |
 
+| **Film** | A day in Itahari in ten shots. Arrow keys skip, `Esc` leaves | The same |
+| **Years** | Every mapped building from 2016 to 2023: orange where one appeared, blue where one grew by a floor | The same |
+
 - **Find a place:** press the red plate, or `/`, and type its name in English or Nepali.
 - **Map:** press the small map, or `M`, and choose any spot to go there.
-- **Time of day:** press the clock for sunrise, noon, sunset, night, any hour or a time-lapse.
+- **Sky:** press the clock and drag the sun to any hour, or play the whole day. The same
+  panel has monsoon, winter fog, Tihar, Holi and Chhath.
+- **Stories and photos:** press a marigold pin to read a short story with its source. Pick
+  any spot to pin a photo of your own there; it stays on your device.
+- **Put a building right:** pick a building you know and choose its real colour, walls,
+  floors and roof. Download your corrections and send them in
+  (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+- **Sound:** quiet, made in the browser, off with the speaker button or `N`.
 - **Hide the controls:** `H`. **All shortcuts:** `?`.
 
-URL options: `?time=HH:MM` holds the sky at an Itahari time, `?place=<landmark id>`
-opens at a landmark, `?cam=` reopens a shared view (the Share button writes it).
+URL options: `?time=HH:MM` holds the sky at an Itahari time, `?weather=rain` or `fog`,
+`?festival=tihar`, `holi` or `chhath`, `?place=<landmark id>` opens at a landmark, `?cam=`
+reopens a shared view (the Share button writes them).
 
 ## How it's built
 
@@ -88,8 +111,8 @@ opens at a landmark, `?cam=` reopens a shared view (the Share button writes it).
 | `pipeline/` | Python (uv) offline pipeline: OSM + Overture + Google 2.5D → city tiles |
 | `survey/`   | Measured street-frontage data for the chowk, used by the client         |
 
-City data is **generated, not committed**. The pipeline fetches, merges, measures
-and classifies, then exports one compact tile the client streams in:
+City data is generated by an offline pipeline that fetches, merges, measures and
+classifies, then exports what the client streams in. Only its results are committed:
 
 ```bash
 cd pipeline
@@ -98,8 +121,13 @@ uv run python 02_fetch_overture.py
 uv run python 03_fetch_heights.py
 uv run python 04_merge_buildings.py
 uv run python 05_classify.py
-uv run python export_phase0.py   # → client/public/tiles/phase0.json
+uv run python export_phase0.py    # → client/public/tiles/phase0.json
+uv run python 06_surroundings.py  # → client/public/tiles/extras.json, textures/land.webp
+uv run python 07_drone_photo.py   # → client/public/tiles/colours.json
 ```
+
+What the yearly view shows is an estimate: Google's Open Buildings 2.5D reads heights from
+10 m satellite pictures, once a year. It is good for the pattern of growth, not for one house.
 
 Reference imagery is reference only — Street View pixels never ship in the build.
 Facades are painted from measurements, not traced from captures.
@@ -139,8 +167,13 @@ homes are never labelled.
 ## Attribution
 
 Map data © OpenStreetMap contributors (ODbL). Building data from Overture Maps and
-Google Open Buildings (CC BY 4.0 / ODbL). Weather from Open-Meteo. Interface lettering:
-Mukta by Ek Type (SIL Open Font License 1.1).
+Google Open Buildings 2.5D Temporal (CC BY 4.0 / ODbL). Tree heights: High Resolution
+Canopy Height by Meta and World Resources Institute (CC BY 4.0). Land picture and roof
+colours: contains modified Copernicus Sentinel data 2023. Some house colours
+(`client/public/tiles/colours.json`) are adapted from
+[Itahari and Itahari Chowk Drone Shot](https://commons.wikimedia.org/wiki/File:Itahari_and_Itahari_Chowk_Drone_Shot.png)
+by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by
+Ek Type and Eczar by Rosetta (SIL Open Font License 1.1). Each story names its source.
 
 ## License
 

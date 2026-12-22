@@ -60,22 +60,6 @@ export function trunkGeometry(): THREE.BufferGeometry {
   ]);
 }
 
-/** Lobed, sunlit canopy with darker lower leaves, tinted per tree. */
-export function crownGeometry(): THREE.BufferGeometry {
-  const parts: Part[] = [
-    [new THREE.IcosahedronGeometry(1.18, 0).scale(1, 1.08, 1).translate(0, 3.97, 0), '#fffde4'],
-  ];
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    const leaves = new THREE.IcosahedronGeometry(0.96, 0)
-      .scale(1, 0.94 + 0.22 * Math.sin(4 * a), 1.06)
-      .rotateY(a)
-      .translate(0.83 * Math.cos(a), 3.15 + 0.37 * Math.cos(3 * a), 0.83 * Math.sin(a));
-    parts.push([leaves, i % 2 ? '#a8b6a3' : '#e4ebcc']);
-  }
-  return merge(parts);
-}
-
 export function palmGeometry(): THREE.BufferGeometry {
   const parts: Part[] = [];
   let x = 0;
@@ -93,12 +77,6 @@ export function palmGeometry(): THREE.BufferGeometry {
     parts.push([frond, i % 2 ? '#4F7F33' : '#5F8F3B']);
   }
   return merge(parts);
-}
-
-export function bushGeometry(): THREE.BufferGeometry {
-  return merge([
-    [new THREE.IcosahedronGeometry(0.55, 0).scale(1.2, 0.8, 1).translate(0, 0.4, 0), '#FFFFFF'],
-  ]);
 }
 
 /** One 3 m panel of the green median fence. */
@@ -250,10 +228,10 @@ export function motorbikeGeometry(): THREE.BufferGeometry {
   ]);
 }
 
-// --- People ------------------------------------------------------------------------
+// --- Shop dummies -----------------------------------------------------------------
 
-/** Clothing part of a person: tinted per instance. Feet at y = 0, about 1.65 m tall. */
-export function personBodyGeometry(): THREE.BufferGeometry {
+/** Clothes on a shop dummy: white parts take the tint. For living people see people.ts. */
+export function dummyClothesGeometry(): THREE.BufferGeometry {
   return merge([
     [cyl(0.17, 0.205, 0.62, 7, 0, 0.8).scale(0.7, 1, 1), '#ffffff'],
     [cyl(0.06, 0.085, 0.8, 6, 0.055, 0.05, 0.09), '#494961'],
@@ -263,7 +241,7 @@ export function personBodyGeometry(): THREE.BufferGeometry {
   ]);
 }
 
-export function personHeadGeometry(): THREE.BufferGeometry {
+export function dummyHeadGeometry(): THREE.BufferGeometry {
   return merge([
     [
       new THREE.SphereGeometry(0.115, 6, 5).scale(0.95, 1.12, 0.95).translate(0, 1.55, 0),

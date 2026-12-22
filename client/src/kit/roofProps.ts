@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BuildingRecord, Ring } from '../world/phase0';
+import type { HousePlan } from './housePlan';
 import { paintFor } from './palette';
 import { mulberry32 } from './random';
 
@@ -77,7 +78,10 @@ function pickUnfinished(buildings: BuildingRecord[]): BuildingRecord | undefined
   return best;
 }
 
-export function buildRoofProps(buildings: BuildingRecord[]): THREE.Group {
+export function buildRoofProps(
+  buildings: BuildingRecord[],
+  plans?: ReadonlyMap<string, HousePlan>,
+): THREE.Group {
   const stairs: Batch = { matrices: [], colours: [] };
   const tanks: Batch = { matrices: [] };
   const panels: Batch = { matrices: [] };
@@ -134,7 +138,10 @@ export function buildRoofProps(buildings: BuildingRecord[]): THREE.Group {
   const yawQ = (dx: number, dz: number, tilt = 0) =>
     new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-dz, dx), tilt, 'YXZ'));
 
-  for (const b of buildings) {
+  for (const record of buildings) {
+    const plan = plans?.get(record.id);
+    // Someone may have put the height or the use right (world/fixes.ts).
+    const b = plan ? { ...record, h: plan.h, a: plan.kind } : record;
     const ring = b.polys[0]?.[0];
     if (!ring || b.roof || b.a === 'plain') continue;
     const rand = mulberry32(b.seed ^ 0x5bd1e995);
@@ -173,11 +180,13 @@ export function buildRoofProps(buildings: BuildingRecord[]): THREE.Group {
       );
       continue;
     }
+    if (plan?.gable || plan?.unfinished) continue; // the roof is another shape altogether
     if (b.h < 5) continue;
+    const wallColour = plan?.wall ?? b.paint ?? paintFor(b.seed).wall;
 
     // Uneven parapet walls round most flat roofs (0.6-1.1 m, wall colour).
     if (rand() < 0.7) {
-      const colour = new THREE.Color(b.paint ?? paintFor(b.seed).wall);
+      const colour = new THREE.Color(wallColour);
       for (const e of edges(ring)) {
         const ph = 0.6 + rand() * 0.5;
         m.compose(
@@ -262,7 +271,7 @@ export function buildRoofProps(buildings: BuildingRecord[]): THREE.Group {
       if (spot) {
         m.compose(pos.set(spot.x, b.h + STAIR.h / 2, spot.z), q, one);
         stairs.matrices.push(m.clone());
-        stairs.colours!.push(new THREE.Color(b.paint ?? paintFor(b.seed).wall));
+        stairs.colours!.push(new THREE.Color(wallColour));
         if (rand() < 0.5) {
           // Tank on top of the stair tower, very common in the Terai.
           m.compose(pos.set(spot.x, b.h + STAIR.h + TANK_H / 2, spot.z), q, one);

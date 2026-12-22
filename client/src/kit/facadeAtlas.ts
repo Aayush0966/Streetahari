@@ -58,7 +58,7 @@ interface Edge {
   n: [number, number]; // outward normal (x, z)
 }
 
-function insideRing(x: number, z: number, ring: Ring): boolean {
+export function insideRing(x: number, z: number, ring: Ring): boolean {
   let hit = false;
   for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
     const xi = ring[i]!;

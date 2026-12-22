@@ -4,6 +4,7 @@ import type { CollisionWorld } from '../world/collision';
 import type { RoadRecord } from '../world/phase0';
 import type { ChowkSurveyDoc, SurveyConfigDoc, SurveyRoadFeature } from './chowkSurvey';
 import { mulberry32 } from './random';
+import { columnGeometry, crownGeometry, leafMaterial } from './trees';
 
 type Pt = [number, number]; // [x, z]
 
@@ -422,7 +423,7 @@ export function buildChowkRoadDetails(
             m4.compose(pos.set(s.x, 0.28 + 2.1 + h * 0.5, s.z), q, scl.set(r, h, r));
             coniferItems.push({
               matrix: m4.clone(),
-              color: new THREE.Color(['#4a7a36', '#558540', '#426e33', '#5e8c44'][(segIndex / 2) % 4]!),
+              color: new THREE.Color(['#7fa65a', '#8cb265', '#769c54', '#93b96c'][(segIndex / 2) % 4]!),
             });
           }
           collider?.addBox(s.x, s.z, s.len / 2, widthM / 2, -s.angle, 0, hasRail ? 1.1 : 0.7);
@@ -448,7 +449,7 @@ export function buildChowkRoadDetails(
           );
           canopyItems.push({
             matrix: m4.clone(),
-            color: new THREE.Color(segIndex % 2 ? '#456f32' : '#517c3a'),
+            color: new THREE.Color(segIndex % 2 ? '#7fa35a' : '#8bb064'),
           });
         }
 
@@ -648,10 +649,10 @@ export function buildChowkRoadDetails(
     trunkItems.push({ matrix: m4.clone() });
     if (conical) {
       m4.compose(pos.set(tx, 3.05, tz), q, scl.set(0.76, 2.35, 0.76));
-      coniferItems.push({ matrix: m4.clone(), color: new THREE.Color('#446d31') });
+      coniferItems.push({ matrix: m4.clone(), color: new THREE.Color('#7fa65a') });
     } else {
       m4.compose(pos.set(tx, 2.75, tz), q, scl.set(0.95, 1.45, 0.95));
-      canopyItems.push({ matrix: m4.clone(), color: new THREE.Color('#446d31') });
+      canopyItems.push({ matrix: m4.clone(), color: new THREE.Color('#84a95e') });
     }
     collider?.addCircle(tx, tz, 0.45, 0, 2.5, 8);
   };
@@ -1128,7 +1129,7 @@ export function buildChowkRoadDetails(
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.42, '#354454'), solarPanelItems, 'solar cells'));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.65), solarArmItems, 'solar lamp arms'));
   addInst(
-    instanced(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial(), shrubItems, 'median shrubs'),
+    instanced(crownGeometry(16, 1.15).scale(0.5, 0.5, 0.5), leafMaterial(), shrubItems, 'median shrubs'),
   );
   addInst(
     instanced(
@@ -1148,22 +1149,16 @@ export function buildChowkRoadDetails(
   );
   addInst(
     instanced(
-      new THREE.IcosahedronGeometry(1.0, 1),
-      new THREE.MeshLambertMaterial({ flatShading: true }),
+      crownGeometry(46, 0.95),
+      leafMaterial(),
       canopyItems,
       'median tree canopies',
     ),
   );
   addInst(
     instanced(
-      // Slender cone with a rounded shoulder: radius 1 at the base, unit height.
-      new THREE.LatheGeometry(
-        [[0, -0.5], [0.7, -0.46], [1, -0.26], [0.96, 0], [0.76, 0.2], [0.44, 0.38], [0, 0.5]].map(
-          ([x, y]) => new THREE.Vector2(x, y),
-        ),
-        10,
-      ),
-      new THREE.MeshLambertMaterial({ flatShading: true }),
+      columnGeometry(150, 0.16),
+      leafMaterial(),
       coniferItems,
       'median conifers',
     ),
