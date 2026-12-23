@@ -59,6 +59,15 @@ Everything around it is data, not decoration:
 - **Real trees and fields** — trees stand where a 1 m canopy height map sees them, at the
   height it measured. Beyond the town, the land is a Sentinel-2 picture with the roads
   and tree lines of the surrounding plain.
+- **The way north** — Charkose Jhadi, the jungle between Itahari and Dharan, then Dharan
+  with its houses, the Koshi Highway winding up to Bhedetar, and the snow peaks behind, all
+  from elevation, forest and map data. Heights are drawn taller than life, as the eye
+  remembers them. The tower at Bhedetar and Dharan's clock tower are sketched, not measured.
+- **Budhi Khola** — the river east of town with its sand banks and the highway bridge. This
+  is where Chhath is kept. Its course and width come from the map; the bathing steps and
+  the shape of the bridge are not measured.
+- **Mechi Kali Pokhari** — the pond has its true outline and pavilion. The lotus, lamps and
+  garden round it are an idea of how it could look, not a record.
 - **Live sky** — a real sun and moon over Itahari, daylight that follows the
   actual time, night lights after dark, and the Himalaya on the skyline. Monsoon rain
   leaves mirrors on the road; winter fog closes in on the lanes.
@@ -67,7 +76,8 @@ Everything around it is data, not decoration:
 - **Street life** — medians, hoardings, trees, poles with sagging wires and parked
   motorbikes, placed deterministically so the street looks the same on every load.
 - **Moving traffic** — motorbikes, tempos, cars, microbuses and buses keep to the left,
-  queue at the signals, circle the chowk clockwise and brake for you. People walk
+  queue at the signals, circle the chowk clockwise and brake for you. Whoever turns left
+  uses the separate left lane, on every arm of the chowk. People walk
   the pavements and cross on the green man. Where they go is simulated, not recorded.
 
 The whole Phase 0 area renders in about 350 draw calls. Picture quality adapts to the
@@ -84,13 +94,13 @@ Six ways to see the city, on the bar at the bottom or keys `1` to `6`:
 | **Ride** | Follow a tempo through the chowk. Drag to look around, choose Walk to get off                                                               | The same                                                                 |
 | **Tour** | Eight stops with a short note on each. Pause, skip, or land at any of them                                                                  | The same                                                                 |
 
-| **Film** | A day in Itahari in ten shots. Arrow keys skip, `Esc` leaves | The same |
+| **Film** | A day in Itahari and the country round it in fifteen shots, drawn in 4K where the computer can. Arrow keys skip, `Esc` leaves | The same |
 | **Years** | Every mapped building from 2016 to 2023: orange where one appeared, blue where one grew by a floor | The same |
 
 - **Find a place:** press the red plate, or `/`, and type its name in English or Nepali.
 - **Map:** press the small map, or `M`, and choose any spot to go there.
 - **Sky:** press the clock and drag the sun to any hour, or play the whole day. The same
-  panel has monsoon, winter fog, Tihar, Holi and Chhath.
+  panel has monsoon, winter fog, Tihar, Holi and Chhath, which takes you to the river.
 - **Stories and photos:** press a marigold pin to read a short story with its source. Pick
   any spot to pin a photo of your own there; it stays on your device.
 - **Put a building right:** pick a building you know and choose its real colour, walls,
@@ -124,6 +134,7 @@ uv run python 05_classify.py
 uv run python export_phase0.py    # → client/public/tiles/phase0.json
 uv run python 06_surroundings.py  # → client/public/tiles/extras.json, textures/land.webp
 uv run python 07_drone_photo.py   # → client/public/tiles/colours.json
+uv run --group facades python 08_region.py  # → client/public/tiles/region.*, textures/region.webp, himalaya.webp
 ```
 
 What the yearly view shows is an estimate: Google's Open Buildings 2.5D reads heights from
@@ -169,7 +180,9 @@ homes are never labelled.
 Map data © OpenStreetMap contributors (ODbL). Building data from Overture Maps and
 Google Open Buildings 2.5D Temporal (CC BY 4.0 / ODbL). Tree heights: High Resolution
 Canopy Height by Meta and World Resources Institute (CC BY 4.0). Land picture and roof
-colours: contains modified Copernicus Sentinel data 2023. Some house colours
+colours: contains modified Copernicus Sentinel data 2023. Hills and mountains:
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by Mapzen, with SRTM and GMTED2010
+data courtesy of the U.S. Geological Survey. Some house colours
 (`client/public/tiles/colours.json`) are adapted from
 [Itahari and Itahari Chowk Drone Shot](https://commons.wikimedia.org/wiki/File:Itahari_and_Itahari_Chowk_Drone_Shot.png)
 by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by

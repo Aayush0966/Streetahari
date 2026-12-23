@@ -81,10 +81,28 @@ export function buildLand(): THREE.Mesh {
         vec3 plain = lum * mix(vec3(0.86, 1.0, 0.62), vec3(1.14, 1.0, 0.76), lHash(floor(plot.xy)));
         // Between houses there is swept earth, cement and dust, with gardens and trees.
         float house = smoothstep(0.2, 0.7, built);
-        vec3 yard = mix(vec3(1.07, 1.0, 0.8), vec3(0.84, 1.0, 0.62), smoothstep(0.45, 0.75, lHash(floor(plot.xy) + 3.0)) * 0.8);
+        float garden = smoothstep(0.3, 0.7, 0.6 * lHash(floor(plot.xy) + 3.0) + 0.55 * lNoise(vLand * 0.09) - 0.05);
+        vec3 yard = mix(vec3(1.1, 1.0, 0.76), vec3(0.6, 0.98, 0.3), garden);
         vec3 lot = mix(lum * yard, land * vec3(1.02, 0.97, 0.9), 0.12 + 0.5 * smoothstep(0.05, 0.14, abs(tint)));
-        land = mix(mix(land, plain, bare), lot * 0.86, house);
+        // Fields after the monsoon: deep green, with here and there a plot of ripening rice.
+        vec3 crop = max(vec3(0.0), mix(vec3(lum), mix(land, plain, bare), 1.45)) * vec3(0.96, 1.06, 0.82);
+        float ripe = step(0.8, lHash(floor(plot.xy) + 11.0)) * (1.0 - smoothstep(0.18, 0.3, lum)) * crisp;
+        crop = mix(crop, lum * vec3(1.62, 1.3, 0.42), ripe * 0.7);
+        land = mix(crop, lot * mix(0.86, 0.74, garden), house);
         land *= mix(vec3(0.92, 0.92, 0.8), vec3(1.0), house) * mix(1.0, 0.9 + 0.2 * lHash(floor(plot.xy) + 7.0), crisp);
+        // From the air each built-up plot shows its roof: concrete, or blue and rust-red tin.
+        float luck = lHash(floor(plot.xy) + 5.0);
+        vec2 off = vLand - plot.xy;
+        off = vec2(cos(turn) * off.x + sin(turn) * off.y, cos(turn) * off.y - sin(turn) * off.x);
+        off -= (vec2(luck, lHash(floor(plot.xy) + 8.0)) - 0.5) * 2.4;
+        vec2 size = mix(vec2(3.1, 2.7), vec2(5.4, 4.2), lHash(floor(plot.xy) + 13.0));
+        vec2 lap = smoothstep(-0.5 * max(px, 0.3), 0.5 * max(px, 0.3), size - abs(off));
+        vec2 shade = smoothstep(-0.8, 0.8, size - abs(off + vec2(-1.6, 1.3)));
+        float roofed = step(0.24, luck) * step(0.55, built) * smoothstep(0.24, 0.7, px) * (1.0 - smoothstep(3.5, 9.0, px));
+        vec3 roof = luck < 0.6 ? vec3(0.4, 0.385, 0.35) : luck < 0.76 ? vec3(0.1, 0.24, 0.45) : luck < 0.9 ? vec3(0.4, 0.13, 0.08) : vec3(0.56, 0.55, 0.5);
+        roof *= 0.8 + 0.4 * lHash(floor(plot.xy) + 17.0);
+        land *= 1.0 - 0.45 * roofed * shade.x * shade.y;
+        land = mix(land, roof, roofed * lap.x * lap.y);
         float edge = (1.0 - smoothstep(0.3, 0.3 + max(0.9, px), plot.z)) * (1.0 - smoothstep(1.0, 5.0, px));
         // Fields have dark bunds between them; built-up lots have trodden, paler lanes.
         vec3 line = mix(mix(vec3(0.055, 0.075, 0.03), wide * 0.62, 0.45), dot(wide, vec3(0.33)) * vec3(1.16, 1.06, 0.9), house);
@@ -95,7 +113,7 @@ export function buildLand(): THREE.Mesh {
         diffuseColor.rgb = land * (1.0 - 0.28 * uWet);`,
       );
   };
-  mat.customProgramCacheKey = () => 'land-v8';
+  mat.customProgramCacheKey = () => 'land-v9';
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2, 96, 96).rotateX(-Math.PI / 2),
     mat,

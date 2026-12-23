@@ -61,7 +61,7 @@ export class LandmarkLabels {
       });
       el.addEventListener('pointerdown', (e) => e.stopPropagation()); // don't start an orbit drag
       const obj = new CSS2DObject(el);
-      obj.position.set(lm.x, lm.top + LABEL_LIFT, lm.z);
+      obj.position.set(lm.x, (lm.y ?? 0) + lm.top + LABEL_LIFT, lm.z);
       obj.center.set(0.5, 1);
       this.scene.add(obj);
       this.items.push({ lm, obj, el, width: 0, named: true });
@@ -103,7 +103,8 @@ export class LandmarkLabels {
     for (const item of this.items) {
       const { obj, lm } = item;
       const away = obj.position.distanceTo(this.tmp);
-      obj.visible = away < range;
+      // The far places are named from far off, and from the air only.
+      obj.visible = lm.range ? !walking && away > lm.range[0] && away < lm.range[1] : away < range;
       if (!obj.visible) continue;
       const p = this.projected.copy(obj.position).project(camera);
       if (Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05 || Math.abs(p.z) > 1) continue;
@@ -121,7 +122,9 @@ export class LandmarkLabels {
         rank:
           lm.id === this.active
             ? -1
-            : (first < 0 ? 600 : first * 60) + away * 0.5 - (item.named ? 40 : 0),
+            : (first < 0 ? 600 : first * 60) +
+              (lm.range ? away * 0.01 : away * 0.5) -
+              (item.named ? 40 : 0),
       });
     }
     // Names don't run under the controls: anything marked data-keep-out.
