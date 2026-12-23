@@ -4,7 +4,8 @@ import type { Approach } from './signals';
  * Lanes through Itahari Chowk for the moving traffic: each of the four highway arms is
  * chained outwards from the mapped roads, offset into left-hand lanes that fit between the
  * modelled medians, and joined across the junction by a curve that circulates clockwise
- * round the island (Nepal drives on the left). Pure geometry in (x, z) metres.
+ * round the island (Nepal drives on the left). Left turns have a lane of their own that
+ * never enters the junction. Pure geometry in (x, z) metres.
  */
 
 export type XZ = readonly [number, number];
@@ -233,17 +234,12 @@ const ARMS: Record<Approach, Arm> = {
   },
 };
 
-/** Points each movement passes on its way round the island. */
+/** Points each straight or right-hand movement passes on its way round the island. */
 const THROUGH: Record<string, readonly XZ[]> = {
   'north>south': [
     [9.6, -14],
     [8.6, 8],
     [6.2, 32],
-  ],
-  'north>east': [
-    [11, -17],
-    [15.5, 3],
-    [31, 15.5],
   ],
   'north>west': [
     [9.4, -8],
@@ -258,11 +254,6 @@ const THROUGH: Record<string, readonly XZ[]> = {
     [-9, 17],
     [-25, 5],
   ],
-  'east>south': [
-    [36, 28],
-    [20, 30],
-    [9.4, 41],
-  ],
   'east>north': [
     [28, 24.4],
     [6, 19.4],
@@ -275,11 +266,6 @@ const THROUGH: Record<string, readonly XZ[]> = {
     [-8.4, 18],
     [-8.4, 2],
     [-4, -17],
-  ],
-  'south>west': [
-    [-4, 37],
-    [-10, 20],
-    [-24, 7],
   ],
   'south>east': [
     [-6, 31],
@@ -294,11 +280,6 @@ const THROUGH: Record<string, readonly XZ[]> = {
     [16, 5],
     [34, 17],
   ],
-  'west>north': [
-    [-24, -7.6],
-    [-11, -11],
-    [-5, -21],
-  ],
   'west>south': [
     [-18, -5],
     [2, -2.4],
@@ -307,6 +288,88 @@ const THROUGH: Record<string, readonly XZ[]> = {
     [5.4, 39],
   ],
 };
+
+interface LeftLane {
+  from: Approach;
+  to: Approach;
+  /** Centre of the lane, from where it leaves the carriageway to where it joins the next. */
+  via: readonly XZ[];
+  /** How far out along each arm (metres) the kerb lane is left and joined again. */
+  leave: number;
+  join: number;
+  /** Just before each zebra the lane runs over, where people have priority. */
+  crossings: readonly XZ[];
+  /** Round the corner and clear of the junction. */
+  clear: XZ;
+  /** Too tight a corner for a full-size bus. */
+  tight?: boolean;
+}
+
+/**
+ * Turning left at the chowk is only allowed from the separate lane on the left: the mapped
+ * service roads behind the hedges and chevrons, joined round each corner by the roped-off
+ * lane (LEFT_TURN_DIVIDERS in kit/chowkJunction.ts). Those lanes never wait for the lights,
+ * only for people on the zebras. The south road has no service road, so there the lane
+ * peels off the carriageway where its rope begins.
+ */
+export const LEFT_LANES: readonly LeftLane[] = [
+  {
+    from: 'north',
+    to: 'east',
+    leave: 246,
+    join: 198,
+    via: [
+      [31, -226], [33.8, -208], [33.3, -199.5], [29.8, -163.5], [24.7, -104], [22.7, -88],
+      [20.7, -68], [19.2, -50], [18.2, -40], [17.5, -28], [16.8, -16], [17.8, -9], [21, -3.4],
+      [26.6, 0.6], [34, 4.6], [42, 9], [50, 11.9], [73.9, 15], [106, 22.9], [127.5, 29.5],
+      [143.6, 34.9], [159, 41.6], [173.5, 49.8], [186, 55.6],
+    ],
+    crossings: [[18.6, -44]],
+    clear: [58, 13],
+  },
+  {
+    from: 'east',
+    to: 'south',
+    leave: 196,
+    join: 122,
+    via: [
+      [174, 65.4], [160, 66], [147, 64.6], [118.9, 58.2], [90.7, 51.2], [58, 42.4],
+      [48, 39.6], [40, 37.6], [31, 36], [25, 36.4], [19.6, 39.8], [15.8, 46], [13.4, 55],
+      [13.1, 66], [13, 80], [13.1, 100],
+    ],
+    crossings: [[53, 41], [15.6, 47]],
+    clear: [13.1, 64],
+  },
+  {
+    from: 'south',
+    to: 'west',
+    leave: 100,
+    join: 214,
+    via: [
+      [3.4, 88], [0.4, 79], [-1.8, 71], [-4.6, 60], [-5.8, 55], [-7.3, 49], [-9.6, 41],
+      [-11.8, 35], [-14.2, 30], [-17.2, 25.2], [-22, 21.4], [-30, 17.2], [-38.5, 13.3],
+      [-48.3, 10.6], [-55.2, 9], [-78.2, 3.8], [-90.8, -0.1], [-139, -14.7], [-150, -18.8],
+      [-163, -25.5], [-178, -33.6],
+    ],
+    crossings: [[-4.3, 61], [-33, 15.9]],
+    clear: [-48, 10.6],
+  },
+  {
+    from: 'west',
+    to: 'north',
+    leave: 214,
+    join: 262,
+    via: [
+      [-186, -56.3], [-172.4, -54.2], [-150, -48], [-118.9, -38.7], [-107.9, -35.4],
+      [-73.1, -24.7], [-60, -20], [-47.9, -16.2], [-38.5, -14.8], [-28, -13.7],
+      [-19.5, -13.4], [-12.6, -16.2], [-8.7, -22.6], [-8.4, -30], [-8.1, -40], [-7.7, -51],
+      [-5.9, -75], [-3.2, -110], [-1.6, -144], [-0.3, -178], [3.5, -202], [8, -228],
+    ],
+    crossings: [[-44, -15.6], [-8.4, -34]],
+    clear: [-7.9, -46],
+    tight: true,
+  },
+];
 
 export interface Route {
   from: Approach;
@@ -318,6 +381,10 @@ export interface Route {
   /** Arc length of the stop line, and of the point where the junction has been cleared. */
   stopAt: number;
   clearAt: number;
+  /** A left-turn lane: never waits for the lights, only for people crossing at `yields`. */
+  free: boolean;
+  yields: readonly number[];
+  tight: boolean;
 }
 
 /** Every movement a vehicle may make, or null when the mapped roads don't fit the plan. */
@@ -345,15 +412,13 @@ export function buildRoutes(roads: readonly RoadLine[]): Route[] | null {
   const routes: Route[] = [];
   for (const [move, via] of Object.entries(THROUGH)) {
     const [from, to] = move.split('>') as [Approach, Approach];
-    const left = ['north>east', 'east>south', 'south>west', 'west>north'].includes(move);
     const right = ['north>west', 'east>north', 'south>east', 'west>south'].includes(move);
     lanes[from].in.forEach((inbound, inLane) => {
       lanes[to].out.forEach((outbound, outLane) => {
         const single = lanes[from].in.length === 1;
-        // Turns leave from, and arrive in, the lane nearest their side of the road.
-        if (left && ((!single && inLane === 0) || outLane !== lanes[to].out.length - 1)) return;
+        // Right turns leave from, and arrive in, the lane nearest the median.
         if (right && ((!single && inLane === 1) || outLane !== 0)) return;
-        if (!left && !right && lanes[to].out.length > 1 && !single && inLane !== outLane) return;
+        if (!right && lanes[to].out.length > 1 && !single && inLane !== outLane) return;
         const a = inbound[inbound.length - 1]!;
         const b = outbound[0]!;
         const across = curve([inbound[inbound.length - 8]!, a, ...via, b, outbound[7]!]);
@@ -366,8 +431,32 @@ export function buildRoutes(roads: readonly RoadLine[]): Route[] | null {
           path,
           stopAt: path.nearest(...a),
           clearAt: path.nearest(...b),
+          free: false,
+          yields: [],
+          tight: false,
         });
       });
+    });
+  }
+  for (const { from, to, via, leave, join, crossings, clear, tight = false } of LEFT_LANES) {
+    // The kerb lane as far as the turning lane, and from its end onwards.
+    const inbound = lanes[from].in.at(-1)!.filter((p) => ARMS[from].out(p) > leave);
+    const outbound = lanes[to].out.at(-1)!.filter((p) => ARMS[to].out(p) > join);
+    if (inbound.length < 9 || outbound.length < 9) return null;
+    const lane = curve([inbound[inbound.length - 8]!, inbound.at(-1)!, ...via, outbound[0]!, outbound[7]!]);
+    const path = new Path([...inbound.slice(0, -8), ...lane, ...outbound.slice(8)]);
+    const yields = crossings.map((p) => path.nearest(...p));
+    routes.push({
+      from,
+      to,
+      inLane: lanes[from].in.length - 1,
+      outLane: lanes[to].out.length - 1,
+      path,
+      stopAt: yields[0]!,
+      clearAt: path.nearest(...clear),
+      free: true,
+      yields,
+      tight,
     });
   }
   return routes;
