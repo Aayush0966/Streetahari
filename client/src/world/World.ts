@@ -14,6 +14,7 @@ import { buildDistrictFrontages, sangitSigns } from '../kit/districtFrontages';
 import { buildSangitChowk, SANGIT_FLAG_TOP, SANGIT_RADIUS } from '../kit/sangitChowk';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
+import { buildLeftLanes } from '../kit/leftLanes';
 import { buildMarket } from '../kit/market';
 import { buildTrees, treeSpots } from '../kit/trees';
 import { buildSky, HORIZON, setSkyTime, SKY_MIST } from './sky';
@@ -1435,6 +1436,10 @@ export class World {
       if (await progress(0.8)) return;
       this.junction = buildJunction(collider);
       this.scene.add(this.junction.group);
+      const leftLanes = buildLeftLanes();
+      this.scene.add(leftLanes.group);
+      for (const p of leftLanes.posts) collider.addCircle(p.x, p.z, 0.08, 0, 3, 6);
+      pendingAsphalt.push(leftLanes.surface);
       // Baked ground AO + dust, potholes, puddles on the flat layers.
       const groundAO = buildGroundAO(data.buildings);
       const roads = buildRoadsMesh(data.roads);
