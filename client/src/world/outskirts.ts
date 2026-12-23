@@ -85,7 +85,7 @@ export function buildLand(): THREE.Mesh {
         vec3 yard = mix(vec3(1.1, 1.0, 0.76), vec3(0.6, 0.98, 0.3), garden);
         vec3 lot = mix(lum * yard, land * vec3(1.02, 0.97, 0.9), 0.12 + 0.5 * smoothstep(0.05, 0.14, abs(tint)));
         // Fields after the monsoon: deep green, with here and there a plot of ripening rice.
-        vec3 crop = max(vec3(0.0), mix(vec3(lum), mix(land, plain, bare), 1.45)) * vec3(0.96, 1.06, 0.82);
+        vec3 crop = max(vec3(0.0), mix(vec3(lum), mix(land, plain, bare), 1.24)) * vec3(1.0, 1.04, 0.8);
         float ripe = step(0.8, lHash(floor(plot.xy) + 11.0)) * (1.0 - smoothstep(0.18, 0.3, lum)) * crisp;
         crop = mix(crop, lum * vec3(1.62, 1.3, 0.42), ripe * 0.7);
         land = mix(crop, lot * mix(0.86, 0.74, garden), house);
@@ -113,7 +113,7 @@ export function buildLand(): THREE.Mesh {
         diffuseColor.rgb = land * (1.0 - 0.28 * uWet);`,
       );
   };
-  mat.customProgramCacheKey = () => 'land-v9';
+  mat.customProgramCacheKey = () => 'land-v10';
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2, 96, 96).rotateX(-Math.PI / 2),
     mat,
