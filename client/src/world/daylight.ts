@@ -36,8 +36,8 @@ export interface Daylight {
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
 const C = (hex: string) => new THREE.Color(hex);
 
-const DAY = { top: C('#4F86C6'), mid: C('#A6BFD3'), horizon: C('#DCD3BF') };
-const GOLD = { top: C('#5E90C6'), mid: C('#B7BFC8'), horizon: C('#E6C9A0') };
+const DAY = { top: C('#2F78C8'), mid: C('#8FBBE0'), horizon: C('#CFDCE4') };
+const GOLD = { top: C('#4583C6'), mid: C('#A9C0D4'), horizon: C('#EBCDA2') };
 const DUSK = { top: C('#2B3F73'), mid: C('#B07A86'), horizon: C('#F09A5E') };
 const NIGHT_SKY = { top: C('#03060F'), mid: C('#0A1328'), horizon: C('#18233A') };
 

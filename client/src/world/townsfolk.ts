@@ -76,9 +76,9 @@ export class Townsfolk {
 
   /** Everybody straight to where they belong at this hour: for a cut, not a passing hour. */
   settle() {
-    this.snap = true;
+    this.snap = 3; // the hour itself takes a frame or two to arrive
   }
-  private snap = true;
+  private snap = 3;
 
   update(
     dt: number,
@@ -95,7 +95,7 @@ export class Townsfolk {
       const about = p.role === 'always' ? 1 : level[p.role] * (1 - rain * 0.35);
       const want = about > p.shy ? 1 : 0;
       const here = (this.here[i] = THREE.MathUtils.clamp(
-        this.snap ? want : this.here[i]! + (want ? dt : -dt) / 0.6,
+        this.snap > 0 ? want : this.here[i]! + (want ? dt : -dt) / 0.6,
         0,
         1,
       ));
@@ -132,7 +132,7 @@ export class Townsfolk {
       );
     });
 
-    this.snap = false;
+    this.snap--;
 
     const { walk } = signalState(time);
     if (walk === 'walk' && this.lastWalk !== 'walk')

@@ -1,0 +1,7 @@
+[
+  { "id": "charkose_jhadi", "x": 1385, "z": -9860, "kind": "forest" },
+  { "id": "dharan", "x": 1073, "z": -16480, "kind": "town" },
+  { "id": "bhedetar", "x": 4462, "z": -21995, "kind": "hill" },
+  { "id": "budhasubba", "x": 1872, "z": -17769, "kind": "temple" },
+  { "id": "budhi_khola", "x": 1226, "z": 312, "kind": "river" }
+]

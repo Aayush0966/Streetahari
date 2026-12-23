@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { Film, SHOTS, shots } from './film';
 
-const stage = { market: { x: 10, z: 60, dx: 1, dz: 0 } };
+const stage = {
+  market: { x: 10, z: 60, dx: 1, dz: 0 },
+  river: { x: 1235, z: 306, dx: -0.47, dz: 0.88 },
+  ground: () => 0,
+};
 
 describe('film', () => {
   it('has every shot, and leaves out the market when there is none', () => {
     expect(shots(stage).map((s) => s.id)).toEqual([...SHOTS]);
-    expect(shots({ market: null }).some((s) => s.id === 'market')).toBe(false);
+    expect(shots({ ...stage, market: null }).some((s) => s.id === 'market')).toBe(false);
+    // Without the river and the hills it stays in the town.
+    const town = shots({ market: null, river: null, ground: null });
+    expect(town.map((s) => s.id)).not.toContain('chhath');
+    expect(town.every((s) => Math.hypot(...s.path[0]!) < 1000)).toBe(true);
   });
 
-  it('runs through to the end, fading in and out', () => {
+  it('comes out of the dark, melts from shot to shot and runs to the end', () => {
     const film = new Film(shots(stage));
     expect(film.light).toBe(0);
     let next = 0;
@@ -30,6 +38,6 @@ describe('film', () => {
     film.step(2);
     expect(film.position.equals(before)).toBe(true);
     expect(film.go(1)).toBe(true);
-    expect(film.shot.id).toBe('chowk');
+    expect(film.shot.id).toBe(SHOTS[1]);
   });
 });
