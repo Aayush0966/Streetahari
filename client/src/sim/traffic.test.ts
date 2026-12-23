@@ -67,7 +67,9 @@ describe('traffic through Itahari Chowk', () => {
     for (const r of routes) expect(r.free, `${r.from}>${r.to}`).toBe(left.includes(`${r.from}>${r.to}`));
     // Nobody drives through the ropes: the turning lane runs outside them, the rest inside.
     const ropes = Object.values(LEFT_TURN_DIVIDERS);
-    for (const r of routes)
+    for (const r of routes) {
+      let near = Infinity;
+      let where = '';
       for (let s = 0; s < r.path.length; s++) {
         r.path.at(s, p);
         for (const rope of ropes)
@@ -77,9 +79,11 @@ describe('traffic through Itahari Chowk', () => {
             const len2 = (bx - ax) ** 2 + (bz - az) ** 2;
             const t = Math.max(0, Math.min(1, ((p[0] - ax) * (bx - ax) + (p[1] - az) * (bz - az)) / len2));
             const d = Math.hypot(p[0] - ax - (bx - ax) * t, p[1] - az - (bz - az) * t);
-            expect(d, `${r.from}>${r.to} at ${p.map((v) => v.toFixed(1))}`).toBeGreaterThan(1.1);
+            if (d < near) [near, where] = [d, p.map((v) => v.toFixed(1)).join()];
           }
       }
+      expect(near, `${r.from}>${r.to} at ${where}`).toBeGreaterThan(1.1);
+    }
   });
 
   it('keeps the left lanes moving on red and gives way to people crossing', () => {

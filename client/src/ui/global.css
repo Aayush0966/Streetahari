@@ -1811,6 +1811,9 @@ p.splash-text {
 .lm-school {
   --lm-colour: #7fd08a;
 }
+.lm-far {
+  --lm-colour: #f4efe2;
+}
 .lm-commercial {
   --lm-colour: var(--turmeric);
 }

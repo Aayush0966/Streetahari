@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import { hoardingAtlasMaterial } from './streetKit';
 import type { CollisionWorld } from '../world/collision';
 import type { RoadRecord } from '../world/phase0';
-import type { ChowkSurveyDoc, SurveyConfigDoc, SurveyRoadFeature } from './chowkSurvey';
+import {
+  GARDEN_TREES,
+  type ChowkSurveyDoc,
+  type SurveyConfigDoc,
+  type SurveyRoadFeature,
+} from './chowkSurvey';
 import { mulberry32 } from './random';
 import { columnGeometry, crownGeometry, leafMaterial } from './trees';
 
@@ -1130,6 +1135,21 @@ export function buildChowkRoadDetails(
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.65), solarArmItems, 'solar lamp arms'));
   addInst(
     instanced(crownGeometry(16, 1.15).scale(0.5, 0.5, 0.5), leafMaterial(), shrubItems, 'median shrubs'),
+  );
+  // Leaves for the trees of the corner garden at the chowk.
+  addInst(
+    instanced(
+      crownGeometry(150, 0.62),
+      leafMaterial(),
+      GARDEN_TREES.map(([x, z, tall], i) => {
+        q.setFromEuler(new THREE.Euler(0, i * 2.1, 0));
+        const [y, wide, high] = tall ? [5.2, 3.1, 2.1] : [2.75 + i * 0.1, 1.25, 1.2];
+        m4.compose(pos.set(x, y, z), q, scl.set(wide, high, wide));
+        const color = new THREE.Color(['#8FA85C', '#7E9E50', '#98AF62'][i % 3]!);
+        return { matrix: m4.clone(), color };
+      }),
+      'corner garden trees',
+    ),
   );
   addInst(
     instanced(
