@@ -21,7 +21,9 @@ describe('proposed junction layout', () => {
     it(`${c.approach}: stop line is upstream of the crossing, on the left-hand inbound lanes`, () => {
       const stop = mid(c.stop.from, c.stop.to);
       expect(dist(stop)).toBeGreaterThan(dist(centre) + 1);
-      expect((stop[0]! - centre[0]!) * left[0]! + (stop[1]! - centre[1]!) * left[1]!).toBeGreaterThan(0);
+      // Its kerb end; beyond that is the left-turn lane, which does not wait for the lights.
+      const side = (p: readonly number[]) => (p[0]! - centre[0]!) * left[0]! + (p[1]! - centre[1]!) * left[1]!;
+      expect(Math.max(side(c.stop.from), side(c.stop.to))).toBeGreaterThan(1);
     });
 
     it(`${c.approach}: vehicle heads face oncoming traffic`, () => {

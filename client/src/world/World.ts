@@ -14,15 +14,20 @@ import { buildDistrictFrontages, sangitSigns } from '../kit/districtFrontages';
 import { buildSangitChowk, SANGIT_FLAG_TOP, SANGIT_RADIUS } from '../kit/sangitChowk';
 import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facadeAtlas';
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
+import { buildLeftLanes } from '../kit/leftLanes';
 import { buildMarket } from '../kit/market';
 import { buildTrees, treeSpots } from '../kit/trees';
 import { buildSky, HORIZON, setSkyTime, SKY_MIST } from './sky';
 import { atItahariMinutes, itahariClock, itahariMinutes, sunPosition } from './celestial';
 import { daylightAt, NIGHT, type Daylight } from './daylight';
 import { Mountains } from './mountains';
+import { North } from './north';
+import { FLAT, loadRegion } from './region';
 import { buildSwifts } from './swifts';
 import { NightLights } from './nightLights';
 import { buildAreas, WATER_LEVEL } from './areas';
+import { Khola } from './khola';
+import { Pokhari } from './pokhari';
 import {
   cityDistance as cityDistanceAt,
   compounds,
@@ -34,7 +39,7 @@ import { castTown } from './cast';
 import { CollisionWorld } from './collision';
 import { loadExtras } from './extras';
 import { Festivals, FESTIVAL_TIME, FESTIVALS, type Festival } from './festivals';
-import { Film, FILM_DAY, shots, type ShotId } from './film';
+import { Film, FILM_DAY, shots, type ShotId, type Stage } from './film';
 import { layerFixes, loadColours, loadFixes, type Fixes } from './fixes';
 import { Growth } from './growth';
 import { FIRST_YEAR, LAST_YEAR } from './growthYears';
@@ -154,8 +159,10 @@ const prefersReducedMotion = () =>
 // Height sources that come from measurement rather than a guess (see 04_merge_buildings.py).
 const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 
-// From the air the haze only takes the far forest and fields.
-const AIR_FOG = [500, 7600] as const;
+// From the air the haze only takes the far fields; the higher you rise, the further you see.
+const airFog = (height: number) => [900 + height, 25000 + height * 11] as const;
+const NEAR_PLANE = 0.3;
+const HOLD = 4; // metres the point in view sits below the hillside
 const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
 
 // Golden hour (owner's reference captures: late afternoon, sun low in the west): the sun
@@ -180,8 +187,9 @@ const HOP_RANGE = 130; // metres someone on foot can point and go
 const TAP_MS = 320;
 const TAP_PX = 8;
 // The aerial view the visit opens with, and the higher one it swoops in from.
-const HOME = { position: new THREE.Vector3(190, 150, 270), target: new THREE.Vector3(6, 0, 6) };
-const HOME_FROM = new THREE.Vector3(420, 330, 560);
+// Low enough that the hills and the snow behind them stand over the roofs.
+const HOME = { position: new THREE.Vector3(132, 116, 296), target: new THREE.Vector3(2, 22, -8) };
+const HOME_FROM = new THREE.Vector3(300, 420, 760);
 const STREET_VIEW = 4; // shared views from below this height are on foot
 /** "You are here" reaches this far from a landmark. */
 const NEAR = { ground: 55, air: 90 };
@@ -203,8 +211,12 @@ function parseCam(spec: string | null) {
   if (n.length !== 6 || !n.every(Number.isFinite)) return null;
   const c = (v: number, lo: number, hi: number) => THREE.MathUtils.clamp(v, lo, hi);
   return {
-    position: new THREE.Vector3(c(n[0]!, -3000, 3000), c(n[1]!, 1.5, 2000), c(n[2]!, -3000, 3000)),
-    target: new THREE.Vector3(c(n[3]!, -3000, 3000), c(n[4]!, 0, 500), c(n[5]!, -3000, 3000)),
+    position: new THREE.Vector3(
+      c(n[0]!, -25000, 25000),
+      c(n[1]!, 1.5, 13000),
+      c(n[2]!, -40000, 14000),
+    ),
+    target: new THREE.Vector3(c(n[3]!, -25000, 25000), c(n[4]!, 0, 3000), c(n[5]!, -40000, 14000)),
   };
 }
 
@@ -238,9 +250,13 @@ export class World {
   private temples: LandmarkRecord[] = [];
   private listen = 0;
   private film: Film | null = null;
-  private stage: Parameters<typeof shots>[0] = { market: null };
+  private stage: Pick<Stage, 'market'> = { market: null };
   /** Black cloth over the picture between shots of the film. */
   private readonly curtain = document.createElement('div');
+  /** The last picture of a shot, melting away over the next one. */
+  private readonly still = document.createElement('canvas');
+  /** Film stock: extra pixels for as long as the machine keeps up. */
+  private fineFilm = true;
   /** What the time, weather and festival were before the film or the years view. */
   private before: { time: number | null; weather: Weather; festival: Festival | null } | null =
     null;
@@ -289,6 +305,9 @@ export class World {
   private envGround!: THREE.MeshBasicMaterial;
   private pmrem: THREE.PMREMGenerator | null = null;
   private readonly mountains = new Mountains();
+  private north: North | null = null;
+  private khola: Khola | null = null;
+  private pokhari: Pokhari | null = null;
   private readonly swifts = buildSwifts();
   private readonly windTime = { value: 0 };
   private nightLights: NightLights | null = null;
@@ -340,14 +359,14 @@ export class World {
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.3, 21000);
+    this.camera = new THREE.PerspectiveCamera(55, 1, NEAR_PLANE, 90000);
     this.camera.position.copy(HOME_FROM);
 
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
     this.orbit.enableDamping = true;
     this.orbit.maxPolarAngle = Math.PI * 0.47;
     this.orbit.minDistance = 15;
-    this.orbit.maxDistance = 1800;
+    this.orbit.maxDistance = 13000;
     this.orbit.dampingFactor = 0.07;
     this.orbit.screenSpacePanning = false; // pan along the ground, like a map
     this.orbit.zoomToCursor = true;
@@ -363,7 +382,8 @@ export class World {
     this.labels = new LandmarkLabels(container, (id) => this.flyTo(id));
     this.pins = new Pins(container, (id) => this.callbacks.onPin?.(id));
     this.curtain.className = 'curtain';
-    container.appendChild(this.curtain);
+    this.still.className = 'still';
+    container.append(this.still, this.curtain);
     window.addEventListener('pointerdown', this.wakeSound);
     window.addEventListener('keydown', this.wakeSound);
     this.orbit.addEventListener('start', () => this.takeOver());
@@ -445,7 +465,10 @@ export class World {
   /** Bring out a festival, at the hour it is at its best, or pack it away. */
   setFestival(festival: Festival | null, settle = false) {
     this.festivals?.set(festival, settle || prefersReducedMotion());
-    if (festival) this.setTimeOfDay(FESTIVAL_TIME[festival], !settle);
+    if (festival) this.setTimeOfDay(this.festivalTime(festival), !settle);
+    // Chhath is kept at the river, out of sight of the chowk.
+    const river = this.landmarks.get('budhi_khola');
+    if (festival === 'chhath' && river) this.flyTo(river.id);
   }
 
   setMuted(on: boolean) {
@@ -468,8 +491,15 @@ export class World {
     this.clearPick();
     this.blend.stop();
     this.remember();
-    this.film = new Film(shots(this.stage));
+    this.film = new Film(
+      shots({
+        ...this.stage,
+        river: this.khola?.heart ?? null,
+        ground: this.north ? (x, z) => this.north!.height(x, z) : null,
+      }),
+    );
     this.orbit.enabled = this.keys.enabled = false;
+    this.applyTier();
     this.startShot();
   }
 
@@ -496,14 +526,13 @@ export class World {
     this.setWeather(shot.weather ?? 'clear', true);
     this.festivals?.set(shot.festival ?? null, true);
     this.folk?.settle();
-    this.camera.fov = shot.fov;
-    this.camera.updateProjectionMatrix();
     this.watch.reset();
     this.callbacks.onFilm?.({ id: shot.id, index: at, total: list.length, playing });
   }
 
   filmStep(by: number) {
     if (!this.film) return;
+    this.keepStill();
     if (this.film.go(by)) this.startShot();
     else this.endFilm();
   }
@@ -518,7 +547,8 @@ export class World {
   endFilm() {
     if (!this.film) return;
     this.film = null;
-    this.curtain.style.opacity = '0';
+    this.curtain.style.opacity = this.still.style.opacity = '0';
+    this.applyTier();
     this.orbit.enabled = this.keys.enabled = true;
     this.camera.fov = 55;
     this.camera.updateProjectionMatrix();
@@ -532,6 +562,8 @@ export class World {
 
   private updateFilm(dt: number) {
     const film = this.film!;
+    // The picture on screen is needed for the change-over, before the next shot is set up.
+    if (film.ending(dt)) this.keepStill();
     const change = film.step(dt);
     if (change === 'end') {
       this.endFilm();
@@ -541,10 +573,23 @@ export class World {
     this.camera.position.copy(film.position);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(film.target);
+    this.camera.fov = film.fov;
+    this.camera.updateProjectionMatrix();
     this.orbit.target.copy(film.target);
     this.timeOverride = film.hour * 60;
     this.clockSeconds = Infinity;
     this.curtain.style.opacity = String(1 - film.light);
+    this.still.style.opacity = String(film.before);
+  }
+
+  /** Copy the picture as it stands; the canvas itself is cleared after every frame. */
+  private keepStill() {
+    const { still } = this;
+    const from = this.renderer.domElement;
+    this.draw();
+    if (still.width !== from.width || still.height !== from.height)
+      [still.width, still.height] = [from.width, from.height];
+    still.getContext('2d')?.drawImage(from, 0, 0);
   }
 
   // ------------------------------------------------------------------------ through the years
@@ -657,6 +702,8 @@ export class World {
     if (!lm) return;
     this.endTour();
     this.clearPick();
+    // The far places are for looking at from the air.
+    if (lm.view && this.mode !== 'orbit') this.setMode('orbit');
     if (this.mode === 'orbit') this.flyToLandmark(lm);
     else this.visit(lm);
   }
@@ -666,6 +713,16 @@ export class World {
     const plaza = lm.id === 'central_plaza' ? this.plazaView : null;
     if (plaza) {
       this.startFlight(plaza.orbit, plaza.target);
+      return;
+    }
+    if (lm.view) {
+      const { back, up, from } = lm.view;
+      const at = new THREE.Vector3(lm.x, lm.y ?? 0, lm.z);
+      const a = THREE.MathUtils.degToRad(from);
+      this.startFlight(
+        new THREE.Vector3(at.x + Math.sin(a) * back, at.y + up, at.z - Math.cos(a) * back),
+        at,
+      );
       return;
     }
     // Keep the current viewing direction, at a distance that fits the landmark.
@@ -707,7 +764,11 @@ export class World {
       toPos: toPos.clone(),
       toTarget: toTarget.clone(),
       t: 0,
-      seconds: seconds ?? THREE.MathUtils.clamp(0.9 + far / 420, 1.1, 2.8),
+      seconds:
+        seconds ??
+        (far > 4000
+          ? THREE.MathUtils.clamp(3.5 + far / 9000, 4, 8)
+          : THREE.MathUtils.clamp(0.9 + far / 420, 1.1, 2.8)),
     };
   }
 
@@ -877,6 +938,10 @@ export class World {
     if (this.mode !== 'orbit') return;
     this.takeOver();
     this.keys.ease(turn, scale);
+  }
+
+  private festivalTime(festival: Festival) {
+    return festival === 'chhath' ? this.sunTimes().sunset : FESTIVAL_TIME[festival];
   }
 
   /** Itahari minutes at which the sun stands low in the east and west today, and at noon. */
@@ -1111,9 +1176,14 @@ export class World {
 
   private applyTier() {
     const tier = TIERS[this.watch.tier]!;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier.ratio));
-    this.fx?.dispose();
     const { clientWidth: w, clientHeight: h } = this.container;
+    let ratio = Math.min(window.devicePixelRatio, tier.ratio);
+    // The film is drawn 4K wide where the machine can: finer than the screen is still
+    // sharper on it. Phones get their own full resolution.
+    if (this.film && this.fineFilm && tier.samples)
+      ratio = Math.max(ratio, Math.min(3840 / Math.max(1, w), 2.5));
+    this.renderer.setPixelRatio(ratio);
+    this.fx?.dispose();
     this.fx = tier.samples
       ? new PostFx(
           this.renderer,
@@ -1153,7 +1223,7 @@ export class World {
   private buildEnvironment() {
     this.scene.background = HORIZON.clone();
     // Dusty air: the town softens a little, the far fields fade into the haze.
-    this.scene.fog = new THREE.Fog(HORIZON, ...AIR_FOG);
+    this.scene.fog = new THREE.Fog(HORIZON, ...airFog(HOME.position.y));
     const sky = buildSky(SUN_DIR, 5000, this.windTime);
     this.sky = sky;
     this.scene.add(sky, this.mountains.group, this.swifts.mesh, this.weather.rain);
@@ -1252,6 +1322,16 @@ export class World {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
       const extrasRequest = loadExtras(this.abort.signal);
+      const picture = (file: string) =>
+        new THREE.TextureLoader().loadAsync(`/textures/${file}.webp`);
+      const northRequest = Promise.all([
+        loadRegion(this.abort.signal),
+        picture('region'),
+        picture('himalaya'),
+      ]).catch((err: unknown) => {
+        console.warn('the north is not loaded; the city opens without it', err);
+        return null;
+      });
       // What the drone photo shows, then what people who know the buildings say.
       const fixesRequest = Promise.all([
         loadColours(this.abort.signal),
@@ -1435,10 +1515,23 @@ export class World {
       if (await progress(0.8)) return;
       this.junction = buildJunction(collider);
       this.scene.add(this.junction.group);
+      const leftLanes = buildLeftLanes();
+      this.scene.add(leftLanes.group);
+      for (const p of leftLanes.posts) collider.addCircle(p.x, p.z, 0.08, 0, 3, 6);
+      pendingAsphalt.push(leftLanes.surface);
       // Baked ground AO + dust, potholes, puddles on the flat layers.
       const groundAO = buildGroundAO(data.buildings);
       const roads = buildRoadsMesh(data.roads);
-      const areas = buildAreas(data.areas, this.windTime);
+      const pond = data.areas.find((a) => a.kind === 'water')?.polys[0]?.[0];
+      if (pond) {
+        const pavilion = data.landmarks.find((lm) => lm.id === 'mechikali_pokhari') ?? null;
+        const solid = (x: number, z: number) => collider.insideSolid(x, z);
+        this.pokhari = new Pokhari(pond, WATER_LEVEL, solid, pavilion);
+        this.scene.add(this.pokhari.group);
+        this.extraLamps.push(...this.pokhari.lamps);
+      }
+      const lamps = this.desktop ? this.pokhari?.lamps : [];
+      const areas = buildAreas(data.areas, this.windTime, lamps);
       applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
       for (const a of areas) {
         if (a.name === 'junction' && a instanceof THREE.Mesh) {
@@ -1479,6 +1572,19 @@ export class World {
       ];
       for (const o of country) this.landscape.add(o);
       this.scene.add(...country, this.houses.group, buildTrees(trees, 'near'));
+      // The forest, Dharan, Bhedetar and the ranges behind them.
+      const [region, ground, strip] = (await northRequest) ?? [];
+      if (region && ground && strip) {
+        this.north = new North(region, ground, this.desktop);
+        this.mountains.set(region, strip);
+        this.landscape.add(this.north.group);
+        this.scene.add(this.north.group);
+        const { khola, bridge } = region.doc;
+        this.khola = new Khola(khola, bridge, this.windTime, this.desktop);
+        this.landscape.add(this.khola.group);
+        this.scene.add(this.khola.group);
+        this.extraLamps.push(...this.khola.lamps);
+      }
       const slabs = compounds(result.data.buildings);
       const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
       this.makeGrowth = () => new Growth(mapped, extras);
@@ -1515,11 +1621,9 @@ export class World {
       });
       this.market = buildMarket(cast.stalls);
       this.stage = { market: cast.stalls[0] ?? null };
-      const pond = data.areas.find((a) => a.kind === 'water')?.polys[0]?.[0] ?? null;
       this.festivals = new Festivals(
         this.houses.plans.values(),
-        pond,
-        WATER_LEVEL,
+        this.khola?.banks ?? [],
         cast.people
           .filter((p) => p.role === 'crowd' && !p.reach)
           .filter((_, i) => i % 5 === 0)
@@ -1554,14 +1658,14 @@ export class World {
         collider.addCircle(lm.x, lm.z, 3.35, 0, MONUMENT_HEIGHT, 20);
         lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
       }
-      this.landmarks = new Map(data.landmarks.map((lm) => [lm.id, lm]));
+      const places = [...data.landmarks, ...(this.north?.places ?? [])];
+      this.landmarks = new Map(places.map((lm) => [lm.id, lm]));
       this.prepareNight();
       this.renderer.shadowMap.needsUpdate = true;
-      this.labels.set(data.landmarks, this.lang);
+      this.labels.set(places, this.lang);
       this.walk.setCollider(collider);
       this.viewpoints = new Viewpoints(townRoads, collider);
       const params = new URLSearchParams(location.search);
-      const place = params.get('place');
       // Photo-comparison poses are a development tool (script/compare_pose.py).
       const pose = import.meta.env.DEV ? params.get('pose') : null;
       // `?time=18:30`: open at that Itahari time of day instead of the live clock.
@@ -1571,8 +1675,9 @@ export class World {
       if (weather) this.setWeather(weather, true);
       const festival = FESTIVALS.find((f) => f === params.get('festival'));
       if (festival) this.festivals.set(festival, true);
-      if (festival && !time) this.setTimeOfDay(FESTIVAL_TIME[festival]);
+      if (festival && !time) this.setTimeOfDay(this.festivalTime(festival));
       const cam = parseCam(params.get('cam'));
+      const place = params.get('place') ?? (festival === 'chhath' ? 'budhi_khola' : null);
       if (cam && cam.position.y < STREET_VIEW) {
         // Shared from the street: stand there.
         this.switchMode('walk');
@@ -1627,7 +1732,7 @@ export class World {
         buildings: data.buildings.length,
         roads: data.roads.length,
         measuredHeights: data.buildings.filter((b) => MEASURED.has(b.hs)).length,
-        landmarks: data.landmarks,
+        landmarks: places,
       });
     } catch (err) {
       if (this.abort.signal.aborted) return;
@@ -1684,12 +1789,18 @@ export class World {
       } else if (this.idle) this.keys.nudge(0.035 * dt, 1);
       this.keys.update(dt);
       this.orbit.update();
+      this.overGround(dt);
     }
     this.blend.apply(dt);
     this.pin.update(this.camera, elapsed);
     this.rowsController?.update(elapsed, this.camera.position);
     const tier = TIERS[this.watch.tier]!;
     const eye = this.camera.position;
+    this.north?.update(dt, eye);
+    this.khola?.update(dt, eye);
+    this.pokhari?.update(dt, eye);
+    this.sky.position.copy(eye);
+    this.setNearPlane();
     const low = !!this.film && eye.y < 14;
     const street = low || (this.mode !== 'orbit' && !this.blend.active);
     this.houses?.update(eye, street, tier.walkBuildings, tier.details);
@@ -1709,7 +1820,7 @@ export class World {
     }
     if (this.weather.update(dt, eye)) this.clockSeconds = Infinity;
     const fog = this.scene.fog as THREE.Fog;
-    const [near, far] = this.weather.haze(street ? tier.walkFog : AIR_FOG, street);
+    const [near, far] = this.weather.haze(street ? tier.walkFog : airFog(eye.y), street);
     const ease = this.film ? 1 : 1 - Math.exp(-3 * dt);
     fog.near += (near - fog.near) * ease;
     fog.far += (far - fog.far) * ease;
@@ -1720,7 +1831,12 @@ export class World {
       const { focus, aperture } = this.fx.lens;
       aperture.value = this.film?.shot.aperture ?? 0;
       focus.value = eye.distanceTo(this.orbit.target);
-      this.fx.update(this.daylight?.night ?? 0, this.mode === 'orbit' && !low, this.film ? 1 : 0);
+      this.fx.update(
+        this.daylight?.night ?? 0,
+        this.mode === 'orbit' && !low && eye.y < 900,
+        this.film?.shot ?? null,
+        elapsed,
+      );
     }
     this.draw();
     if (!this.film) {
@@ -1729,8 +1845,39 @@ export class World {
     }
     this.hear(frameSeconds, now);
     if (this.quality === 'auto' && document.visibilityState === 'visible') {
-      if (this.watch.frame(frameSeconds) !== null) this.applyTier();
+      const { tier: before } = this.watch;
+      const change = this.watch.frame(frameSeconds);
+      // In the film the extra pixels go first.
+      if (change !== null && change > before && this.film && this.fineFilm) {
+        this.fineFilm = false;
+        this.watch = new FrameWatch(before, this.desktop ? 0 : before);
+        this.applyTier();
+      } else if (change !== null) this.applyTier();
     }
+  }
+
+  /** In the hills the view rides over the ground instead of the plain's level. */
+  private overGround(dt: number) {
+    if (!this.north || this.flight) return;
+    const { target } = this.orbit;
+    const eye = this.camera.position;
+    const lift = Math.max(0, this.north.height(target.x, target.z) - HOLD) - target.y;
+    if (target.z < -FLAT || target.y > 60) {
+      const by = lift * (1 - Math.exp(-4 * dt));
+      target.y += by;
+      eye.y += by;
+    }
+    if (eye.z < -FLAT) eye.y = Math.max(eye.y, this.north.height(eye.x, eye.z) + 14);
+  }
+
+  /** From high up nothing is close: a further near plane keeps far hills from flickering. */
+  private setNearPlane() {
+    const { x, y, z } = this.camera.position;
+    const above = y - (this.north?.height(x, z) ?? 0) - 30;
+    const near = THREE.MathUtils.clamp(above * 0.012, NEAR_PLANE, 24);
+    if (Math.abs(near - this.camera.near) < this.camera.near * 0.08) return;
+    this.camera.near = near;
+    this.camera.updateProjectionMatrix();
   }
 
   /** Tell the sound what is around the visitor, a few times a second. */
@@ -2022,6 +2169,7 @@ export class World {
     this.sound.dispose();
     this.pins.dispose();
     this.curtain.remove();
+    this.still.remove();
     this.labels.dispose();
     this.disposeObject(this.scene);
     this.rowsController?.dispose();
@@ -2038,6 +2186,7 @@ export class World {
     this.pmrem?.dispose();
     this.envGround.dispose();
     this.mountains.dispose();
+    this.north?.dispose();
     this.nightLights?.dispose();
     this.sun.shadow.dispose();
     this.fx?.dispose();

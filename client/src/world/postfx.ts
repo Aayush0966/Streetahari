@@ -8,30 +8,65 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { LensPass } from './lens';
 import type { Tier } from './quality';
 
-/** A last touch in display space: gentle contrast, a soft vignette and dither for the sky. */
+/**
+ * The print, in display space. Everywhere: edges brought back crisp after multisampling,
+ * colour in what is dull without shouting what is already loud, contrast, a soft vignette and
+ * dither for the sky. The film adds teal shade against amber light, the tint of the shot, a
+ * hair of fringing towards the corners and fine grain.
+ */
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, night: { value: 0 }, film: { value: 0 } },
+  uniforms: {
+    tDiffuse: { value: null },
+    uPixel: { value: new THREE.Vector2(1, 1) },
+    night: { value: 0 },
+    film: { value: 0 },
+    warmth: { value: 0 },
+    uTime: { value: 0 },
+  },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
+    uniform vec2 uPixel;
     uniform float night;
     uniform float film;
+    uniform float warmth;
+    uniform float uTime;
     varying vec2 vUv;
+    vec3 at(vec2 uv) { return texture2D(tDiffuse, uv).rgb; }
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
-      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // The brightest paints sit a little too loud next to the captures.
-      c = mix(vec3(l), c, mix(0.93, 1.06, night));
-      vec3 s = c * c * (3.0 - 2.0 * c);
-      c = mix(c, s, 0.26 + 0.1 * film);
-      // Warm the lights, cool the shadows; more of it in the film.
-      c += (l - 0.5) * vec3(0.024, 0.005, -0.022) * (1.0 + 0.9 * film);
       vec2 q = vUv - 0.5;
-      c *= 1.0 - dot(q, q) * (mix(0.26, 0.5, night) + 0.2 * film);
-      float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-      gl_FragColor = vec4(c + (n - 0.5) / 255.0, 1.0);
+      vec3 c = at(vUv);
+      // Contrast-adaptive sharpening: strongest where the neighbours are close in value.
+      vec3 n = at(vUv + vec2(0.0, uPixel.y)), s = at(vUv - vec2(0.0, uPixel.y));
+      vec3 e = at(vUv + vec2(uPixel.x, 0.0)), w = at(vUv - vec2(uPixel.x, 0.0));
+      vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
+      vec3 k = -sqrt(clamp(min(lo, 1.0 - hi) / max(hi, 1e-3), 0.0, 1.0)) * mix(0.125, 0.165, film);
+      c = clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 1.0);
+      if (film > 0.5) {
+        vec2 off = q * dot(q, q) * 0.0055;
+        c.r = mix(c.r, at(vUv + off).r, 0.75);
+        c.b = mix(c.b, at(vUv - off).b, 0.75);
+      }
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float loud = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+      c = mix(vec3(l), c, 1.0 + mix(0.36, 0.2, night) * (1.0 + 0.45 * film) * (1.0 - smoothstep(0.15, 0.75, loud)));
+      c = max(c, 0.0);
+      // Leaves in the sun lean to yellow, not to emerald.
+      float leaf = smoothstep(0.03, 0.22, c.g - max(c.r, c.b));
+      c = mix(c, vec3(c.r + 0.3 * (c.g - c.r), c.g * 0.95, c.b), 0.55 * leaf);
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.28 + 0.12 * film);
+      // Amber in the light, teal in the shade.
+      float shade = (1.0 - l) * (1.0 - l);
+      c += (l - 0.42) * vec3(0.03, 0.007, -0.026) * (1.0 + 0.6 * film);
+      c += film * shade * vec3(-0.018, 0.004, 0.016) * smoothstep(0.0, 0.12, l);
+      c *= 1.0 + warmth * vec3(0.055, 0.008, -0.07);
+      c *= 1.0 - dot(q, q) * (mix(0.24, 0.46, night) + 0.26 * film);
+      float d = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      float grain = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61.7, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+      c += grain * film * 0.022 * (1.0 - 0.7 * l) * smoothstep(0.0, 0.1, l);
+      gl_FragColor = vec4(c + (d - 0.5) / 255.0, 1.0);
     }`,
 };
 
@@ -89,13 +124,16 @@ export class PostFx {
   }
 
   /** `ao` only where it was tuned: the aerial view. */
-  update(night: number, ao: boolean, film: number) {
+  update(night: number, ao: boolean, film: { warmth?: number } | null, time: number) {
     if (this.gtao) this.gtao.enabled = ao;
     // By day only the sun and its glints pass; after dark every lamp and lit sign does.
     this.bloom.threshold = THREE.MathUtils.lerp(3.2, 0.85, night);
-    this.bloom.strength = THREE.MathUtils.lerp(0.16, 0.42, night);
-    this.grade.uniforms.night!.value = night;
-    this.grade.uniforms.film!.value = film;
+    this.bloom.strength = THREE.MathUtils.lerp(0.16, 0.42, night) * (film ? 1.35 : 1);
+    const u = this.grade.uniforms;
+    u.night!.value = night;
+    u.film!.value = film ? 1 : 0;
+    u.warmth!.value = film?.warmth ?? 0;
+    u.uTime!.value = time;
   }
 
   /** What the scene is drawn into. */
@@ -107,6 +145,7 @@ export class PostFx {
     const ratio = this.renderer.getPixelRatio();
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(w, h);
+    (this.grade.uniforms.uPixel!.value as THREE.Vector2).set(1 / (w * ratio), 1 / (h * ratio));
     // Occlusion is soft: a bit over half resolution is enough.
     this.gtao?.setSize(Math.ceil(w * ratio * 0.55), Math.ceil(h * ratio * 0.55));
   }

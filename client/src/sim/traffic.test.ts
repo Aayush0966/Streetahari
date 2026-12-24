@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { mulberry32 } from '../kit/random';
+import { LEFT_TURN_DIVIDERS } from '../kit/chowkJunction';
 import { trimToCity } from '../world/cityBounds';
 import type { Phase0Data } from '../world/phase0';
 import { buildRoutes, type Route } from './routes';
@@ -60,6 +61,49 @@ describe('traffic through Itahari Chowk', () => {
     }
   });
 
+  it('turns left only from the separate left-hand lane', () => {
+    const left = ['north>east', 'east>south', 'south>west', 'west>north'];
+    const p: [number, number] = [0, 0];
+    for (const r of routes) expect(r.free, `${r.from}>${r.to}`).toBe(left.includes(`${r.from}>${r.to}`));
+    // Nobody drives through the ropes: the turning lane runs outside them, the rest inside.
+    const ropes = Object.values(LEFT_TURN_DIVIDERS);
+    for (const r of routes) {
+      let near = Infinity;
+      let where = '';
+      for (let s = 0; s < r.path.length; s++) {
+        r.path.at(s, p);
+        for (const rope of ropes)
+          for (let i = 1; i < rope.length; i++) {
+            const [ax, az] = rope[i - 1]!;
+            const [bx, bz] = rope[i]!;
+            const len2 = (bx - ax) ** 2 + (bz - az) ** 2;
+            const t = Math.max(0, Math.min(1, ((p[0] - ax) * (bx - ax) + (p[1] - az) * (bz - az)) / len2));
+            const d = Math.hypot(p[0] - ax - (bx - ax) * t, p[1] - az - (bz - az) * t);
+            if (d < near) [near, where] = [d, p.map((v) => v.toFixed(1)).join()];
+          }
+      }
+      expect(near, `${r.from}>${r.to} at ${where}`).toBeGreaterThan(1.1);
+    }
+  });
+
+  it('keeps the left lanes moving on red and gives way to people crossing', () => {
+    const route = routes.find((r) => r.from === 'north' && r.to === 'east')!;
+    const run = (from: number) => {
+      const sim = new TrafficSim(routes, 0, mulberry32(3));
+      const v = new TrafficSim(routes, 1, mulberry32(3)).vehicles[0]!;
+      sim.vehicles.push(v);
+      sim.place(v, route, route.stopAt - 30);
+      for (let t = 0; t < 8; t += 0.05) sim.step(0.05, from + t);
+      return v.s > route.stopAt;
+    };
+    let red = 0;
+    while (signalState(red).vehicle.south !== 'green') red++;
+    let walk = 0;
+    while (signalState(walk).walk !== 'walk') walk++;
+    expect(run(red)).toBe(true);
+    expect(run(walk)).toBe(false);
+  });
+
   it('runs for minutes without overlaps, red-light running or gridlock', () => {
     const sim = new TrafficSim(routes, 60, mulberry32(7));
     const dt = 1 / 20;
@@ -74,7 +118,7 @@ describe('traffic through Itahari Chowk', () => {
         const before = was[i]!;
         if (!before.parked && v.parked) trips++;
         if (before.entered === Infinity && v.entered !== Infinity && v.s < v.route.clearAt)
-          expect(lights[v.route.from], `vehicle ${i} at ${t.toFixed(1)} s`).not.toBe('red');
+          expect(v.route.free ? 'free' : lights[v.route.from], `vehicle ${i} at ${t.toFixed(1)} s`).not.toBe('red');
         before.entered = v.entered;
         before.parked = v.parked;
       });

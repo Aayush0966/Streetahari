@@ -49,3 +49,19 @@ export function airUniforms(uniforms: Record<string, THREE.IUniform>) {
   uniforms.uHoli = AIR.holi;
   uniforms.uTihar = AIR.tihar;
 }
+
+/**
+ * Air between you and things far off, in place of three.js's straight-line fog: it thickens
+ * gently, turns the middle distance blue, and only the very far goes all the way to the
+ * colour of the horizon. A material may define FOG_LIFT to stand clear of it (hilltops).
+ */
+THREE.ShaderChunk.fog_fragment = /* glsl */ `
+#ifdef USE_FOG
+  float fogReach = max(0.0, (vFogDepth - fogNear) / (fogFar - fogNear));
+  float fogFactor = 1.0 - exp(-fogReach * (1.05 + 4.2 * fogReach * fogReach * fogReach));
+  #ifdef FOG_LIFT
+    fogFactor *= FOG_LIFT;
+  #endif
+  vec3 fogAir = mix(fogColor * vec3(0.66, 0.86, 1.16), fogColor, smoothstep(0.3, 1.0, fogFactor));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogAir, fogFactor);
+#endif`;
