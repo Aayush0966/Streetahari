@@ -260,7 +260,7 @@ export class CitySound {
     const n = 3 + Math.floor(Math.random() * 2);
     for (let k = 0; k < n; k++)
       this.note(f * (k === 1 ? 1.12 : 1), {
-        gain: 0.012 * level,
+        gain: 0.022 * level,
         attack: 0.09,
         length: k === 1 ? 0.42 : 0.26,
         to: f * 0.94,
@@ -280,7 +280,7 @@ export class CitySound {
         [0.8, 0.36],
       ] as const)
         this.note(f * m, {
-          gain: 0.008 * level,
+          gain: 0.016 * level,
           attack: 0.05,
           length: 0.3,
           pan,
@@ -295,11 +295,11 @@ export class CitySound {
     const near = Math.exp(-e.height / 70); // from high up the street is a murmur
     const air = 0.4 + 0.6 * near;
     const green = e.green ?? 0;
-    this.glide(this.bed, 0.13 * e.pulse.traffic * air * (1 - 0.6 * green), 1.2);
-    this.glide(this.hum, 0.02 * e.pulse.crowd * near * (1 - 0.7 * green), 1.2);
-    this.glide(this.leaves, 0.03 * (0.25 + 0.75 * green) * (0.5 + 0.5 * near), 1.5);
+    this.glide(this.bed, 0.26 * e.pulse.traffic * air * (1 - 0.6 * green), 1.2);
+    this.glide(this.hum, 0.045 * e.pulse.crowd * near * (1 - 0.7 * green), 1.2);
+    this.glide(this.leaves, 0.11 * (0.25 + 0.75 * green) * (0.5 + 0.5 * near), 1.5);
     const w = e.water;
-    this.glide(this.water.gain, w ? 0.075 * Math.exp(-Math.max(0, w.d - 3) / 16) : 0, 0.8);
+    this.glide(this.water.gain, w ? 0.34 * Math.exp(-Math.max(0, w.d - 3) / 16) : 0, 0.8);
     if (w) this.water.pan.pan.setTargetAtTime(w.pan * 0.6, ctx.currentTime, 0.4);
     this.glide(this.hiss, 0.085 * e.rain * (0.45 + 0.55 * near), 1);
     const insects = 0.011 * e.night * (1 - e.rain) * (1 - 0.6 * e.pulse.crowd) * near;
@@ -308,7 +308,7 @@ export class CitySound {
     const v = e.vehicle;
     const close = v ? Math.exp(-v.d / 9) : 0;
     this.glide(this.putter.gain, v?.tempo ? 0.08 * close : 0, 0.15);
-    this.glide(this.pass.gain, 0.05 * close, 0.25);
+    this.glide(this.pass.gain, 0.09 * close, 0.25);
     if (v) {
       this.pass.pan.pan.setTargetAtTime(v.pan * 0.7, ctx.currentTime, 0.15);
       this.putter.pan.pan.setTargetAtTime(v.pan * 0.8, ctx.currentTime, 0.1);
