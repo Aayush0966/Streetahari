@@ -63,10 +63,10 @@ export function createStage(canvas, { bloom = .5, grade = 1, alpha = false } = {
   const down = mat(`varying vec2 v; uniform sampler2D t; uniform vec2 px; uniform float first; void main(){ vec3 c=texture2D(t,v).rgb*.5; c+=texture2D(t,v+px).rgb*.125+texture2D(t,v-px).rgb*.125+texture2D(t,v+px*vec2(1,-1)).rgb*.125+texture2D(t,v+px*vec2(-1,1)).rgb*.125; if(first>.5){ c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.85,2.2,l); } gl_FragColor=vec4(c,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   const up = mat(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture2D(t,v).rgb*.25; for(int i=0;i<8;i++){ float a=float(i)*.785398; c+=texture2D(t,v+vec2(cos(a),sin(a))*px*1.5).rgb*.09375; } gl_FragColor=vec4(c,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
   up.blending = THREE.AdditiveBlending; up.transparent = true;
-  const fin = mat(`varying vec2 v; uniform sampler2D t,b; uniform float bloom,exposure,grade,time,vig,grain,fade,sat,tilt,focus; uniform vec3 bg,fadeCol; uniform vec2 res;
+  const fin = mat(`varying vec2 v; uniform sampler2D t,b; uniform float bloom,exposure,grade,time,vig,grain,fade,sat,tilt,focus,zoom; uniform vec2 pan,zc; uniform vec3 bg,fadeCol; uniform vec2 res;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
     float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-    void main(){ vec4 s=texture2D(t,v); float bl=tilt*smoothstep(.10,.55,abs(v.y-focus)); if(bl>.4){ s*=.12; for(int i=0;i<22;i++){ float a=float(i)*2.39996, q=sqrt((float(i)+.6)/22.); s+=min(texture2D(t,v+vec2(cos(a),sin(a))*q*bl/res),vec4(8.))*.04; } } vec3 c=s.rgb*exposure+texture2D(b,v).rgb*bloom;
+    void main(){ vec4 s=texture2D(t,v); if(dot(pan,pan)+zoom>1e-6){ float j=h(v*res)-.5; s=vec4(0.); for(int i=0;i<14;i++){ float k=(float(i)+j)/13.-.5; s+=min(texture2D(t,v+pan*k-(v-zc)*zoom*(k+.5)),vec4(12.))/14.; } } float bl=tilt*smoothstep(.10,.55,abs(v.y-focus)); if(bl>.4){ s*=.12; for(int i=0;i<22;i++){ float a=float(i)*2.39996, q=sqrt((float(i)+.6)/22.); s+=min(texture2D(t,v+vec2(cos(a),sin(a))*q*bl/res),vec4(8.))*.04; } } vec3 c=s.rgb*exposure+texture2D(b,v).rgb*bloom;
       float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,sat),0.);
       c=mix(c,aces(c*.82),grade); c=pow(clamp(c,0.,1.),vec3(1./2.2));
       c=c+bg*(1.-clamp(s.a,0.,1.));
@@ -76,7 +76,7 @@ export function createStage(canvas, { bloom = .5, grade = 1, alpha = false } = {
       gl_FragColor.a=clamp(s.a,0.,1.); gl_FragColor.rgb=max(gl_FragColor.rgb,0.);
       #endif
       }`,
-    { t: { value: main.texture }, b: { value: mips[0].texture }, bloom: { value: bloom }, exposure: { value: 1 }, grade: { value: grade }, time: { value: 0 }, vig: { value: .28 }, grain: { value: .022 }, fade: { value: 0 }, tilt: { value: 0 }, focus: { value: .5 }, sat: { value: 1.06 }, bg: { value: new THREE.Color(0, 0, 0) }, fadeCol: { value: new THREE.Color(0, 0, 0) }, res: { value: new THREE.Vector2() } });
+    { t: { value: main.texture }, b: { value: mips[0].texture }, bloom: { value: bloom }, exposure: { value: 1 }, grade: { value: grade }, time: { value: 0 }, vig: { value: .28 }, grain: { value: .022 }, fade: { value: 0 }, tilt: { value: 0 }, focus: { value: .5 }, zoom: { value: 0 }, pan: { value: new THREE.Vector2() }, zc: { value: new THREE.Vector2(.5, .5) }, sat: { value: 1.06 }, bg: { value: new THREE.Color(0, 0, 0) }, fadeCol: { value: new THREE.Color(0, 0, 0) }, res: { value: new THREE.Vector2() } });
   if (alpha) { fin.defines = { ALPHA: 1 }; fin.blending = THREE.NoBlending; }
   const pass = (m, rt) => { quad.material = m; r.setRenderTarget(rt); r.render(qs, qc); };
   const S = { renderer: r, post: fin.uniforms, scale: 1, w: 0, h: 0, bloomOn: true };
@@ -145,7 +145,7 @@ export async function loadTerrain(L, name) {
 }
 export function makeTerrain(renderer, T, A, { seg = small ? 256 : 511, flat = null, gain = 1, sat = 1, extra = '', extraU = {}, edge = 0, skirt = 0 } = {}) {
   const n = seg + 1, g = new THREE.PlaneGeometry(T.size, T.size, seg, seg); g.rotateX(-Math.PI / 2); const P = g.attributes.position;
-  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); let y = T.at(x, z); if (flat) y = flat(x, z, y); if (skirt) { const c = i % n, w = (i / n) | 0; if (!c || !w || c === seg || w === seg) y -= skirt; } P.setY(i, y); }
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); let y = T.at(x, z); if (flat) y = flat(x, z, y); if (skirt) { const c = i % n, w = (i / n) | 0; y -= (y - T.min) * .92 * (1 - smooth(0, .16, Math.min(c, seg - c) / seg)); if (!c || !w || c === seg || w === seg) y -= skirt; } P.setY(i, y); }
   g.computeBoundingSphere();
   // sun shadow: march the height field toward the sun in a texture, only when the sun moves
   const hf = new Float32Array(T.H.h); const ht = new THREE.DataTexture(hf, T.H.n, T.H.n, THREE.RedFormat, THREE.FloatType); ht.minFilter = ht.magFilter = THREE.NearestFilter; ht.needsUpdate = true;
@@ -160,9 +160,9 @@ export function makeTerrain(renderer, T, A, { seg = small ? 256 : 511, flat = nu
     fragmentShader: `varying vec3 w,l; uniform sampler2D tc,tn,ts; uniform float size,gain,tsat,edge,time; ${AIR}
       float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y); }
       ${extra}
-      void main(){ vec2 q=l.xz/size+.5; vec3 c=texture2D(tc,q).rgb; { vec2 b=min(q,1.-q)*size; c=mix(vec3(.035,.05,.045),c,smoothstep(40.,900.,min(b.x,b.y))); } float lu=dot(c,vec3(.3,.6,.1)); c=max(mix(vec3(lu),c,tsat),0.)*gain; vec3 n=normalize(texture2D(tn,q).xyz*2.-1.);
+      void main(){ vec2 q=l.xz/size+.5; vec3 c=texture2D(tc,q).rgb; float rim; { vec2 b=min(q,1.-q)*size; rim=smoothstep(40.,900.,min(b.x,b.y)); c=mix(vec3(.035,.05,.045),c,rim); } float lu=dot(c,vec3(.3,.6,.1)); c=max(mix(vec3(lu),c,tsat),0.)*gain; vec3 n=normalize(mix(vec3(0.,1.,0.),texture2D(tn,q).xyz*2.-1.,rim));
         float d=length(w-cameraPosition); float nz=ns(l.xz*.02)*.6+ns(l.xz*.09)*.4; c*=mix(1.,.72+.56*nz,exp(-d/5000.));
-        float sh=texture2D(ts,q).r, nl=max(dot(n,sunDir),0.); vec3 e=sunCol*nl*sh+amb*(.55+.45*n.y)+horizon*.10*max(dot(n,normalize(vec3(sunDir.x,.2,sunDir.z))),0.);
+        float sh=texture2D(ts,q).r*rim, nl=max(dot(n,sunDir),0.); vec3 e=sunCol*nl*sh+amb*(.55+.45*n.y)+horizon*.10*max(dot(n,normalize(vec3(sunDir.x,.2,sunDir.z))),0.);
         c*=e;
         #ifdef EXTRA
         c=extra(c,l,n,sh,d);
