@@ -93,7 +93,7 @@ export class CitySound {
       src.start(0, Math.random() * seconds);
       return g;
     };
-    this.bed = loop('lowpass', 260, 0.4); // engines, far off
+    this.bed = loop('lowpass', 180, 0.4); // engines, far off — kept low, it read as heavy air
     this.hum = loop('bandpass', 520, 0.9); // a street full of voices
     this.hiss = loop('highpass', 900, 0.3); // rain
     // Insects in the grass: a breath of noise, never a note, that slowly swells and sinks.
@@ -211,7 +211,7 @@ export class CitySound {
     if (!ctx || this.quiet || ctx.state !== 'running') return;
     const near = Math.exp(-e.height / 70); // from high up the street is a murmur
     const air = 0.4 + 0.6 * near;
-    this.glide(this.bed, 0.16 * e.pulse.traffic * air);
+    this.glide(this.bed, 0.07 * e.pulse.traffic * air);
     this.glide(this.hum, 0.02 * e.pulse.crowd * near);
     this.glide(this.hiss, 0.085 * e.rain * (0.45 + 0.55 * near), 1);
     const insects = 0.011 * e.night * (1 - e.rain) * (1 - 0.6 * e.pulse.crowd) * near;
