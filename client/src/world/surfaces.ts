@@ -280,7 +280,7 @@ export function bakeSurfaces(renderer: THREE.WebGLRenderer): THREE.WebGLArrayRen
 /** What a mesh is made of, from its name; null for what brings its own look or moves about. */
 export function surfaceOf(path: string): Surface | null {
   if (
-    /people|moving|motorbike|tree|leaves|shrub|bush|flower|festival|market|water|glaz|\bsigns?\b|lamp|screen/i.test(
+    /people|moving|parked|motorbike|tree|leaves|shrub|bush|flower|festival|market|water|glaz|\bsigns?\b|lamp|screen/i.test(
       path,
     )
   )

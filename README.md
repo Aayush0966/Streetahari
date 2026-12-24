@@ -82,8 +82,11 @@ Everything around it is data, not decoration:
   queue at the signals, circle the chowk clockwise and brake for you. Whoever turns left
   uses the separate left lane, on every arm of the chowk. People walk
   the pavements and cross on the green man. Where they go is simulated, not recorded.
+- **Its people** — twelve modelled bodies with faces and hair, in sari, kurta suruwal, daura and
+  dhaka topi, school uniform, shirts and jeans, dyed differently each time. They walk, stand,
+  talk, carry umbrellas in the rain, sell vegetables and ride along. None is a real person.
 
-On Medium the town and the country round it take 330–630 draw calls and under 2 million
+On Medium the town and the country round it take 330–630 draw calls and about 2 million
 triangles, depending on the view. Picture quality adapts to the device: computers start at
 Medium, made for an ordinary laptop, and climb while the city runs smoothly. Medium can also
 step down when it doesn't. High and Low stay as chosen; High draws finer than the screen and
@@ -92,6 +95,11 @@ shows small details from further away. Phones skip the effects.
 On Medium and up, daylight and shop light bounce between the houses. The graphics card traces the
 rays itself, a little each frame while the sun moves (`world/bounce.ts`). Plaster, concrete, asphalt
 and soil are worked out when the city loads (`world/surfaces.ts`); no photographs are used.
+
+People come in three versions, from about 5,000 triangles close by to about 500 across the street,
+and the graphics card bends them. Their steps are worked out from the length of their legs, so feet
+don't slide (`kit/gait.ts`). Cars, buses, trucks, tempos and motorbikes are shaped from a few
+curves and painted in the browser (`kit/coachwork.ts`, `kit/vehicles.ts`).
 
 ## Getting around
 
@@ -153,6 +161,7 @@ uv run python export_phase0.py    # → client/public/tiles/phase0.json
 uv run python 06_surroundings.py  # → client/public/tiles/extras.json, textures/land.webp
 uv run python 07_drone_photo.py   # → client/public/tiles/colours.json
 uv run --group facades python 08_region.py  # → client/public/tiles/region.*, textures/region.webp, himalaya.webp
+uv run --group people python 09_people.py   # → client/public/people/
 ```
 
 What the yearly view shows is an estimate: Google's Open Buildings 2.5D reads heights from
@@ -205,6 +214,10 @@ data courtesy of the U.S. Geological Survey. Some house colours
 [Itahari and Itahari Chowk Drone Shot](https://commons.wikimedia.org/wiki/File:Itahari_and_Itahari_Chowk_Drone_Shot.png)
 by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by
 Ek Type and Eczar by Rosetta (SIL Open Font License 1.1). Each story names its source.
+
+The people (`client/public/people/`) are made from [MakeHuman](https://static.makehumancommunity.org/)
+bodies, skins, hair and clothes, released under CC0 1.0 by the MakeHuman team and community, and read
+from the npm package `ara3d-data`. The local dress is cut in `pipeline/itahari_pipeline/tailor.py`.
 
 ## License
 

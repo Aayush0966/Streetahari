@@ -101,7 +101,7 @@ export function castTown(o: {
     // Sellers sit on a low stool behind the heaps.
     people.push({
       ...at(-0.1, 0),
-      y: -0.42,
+      clip: 'sit',
       dx: s.dx,
       dz: s.dz,
       reach: 0,

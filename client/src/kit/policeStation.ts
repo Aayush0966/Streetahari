@@ -5,7 +5,7 @@ import { boardSkin } from './aitabareBoards';
 import { ashokaTrunk, Props, yawAlong } from './aitabarePath';
 import { Buckets, Elev, Face, v } from './chowkKit';
 import { mulberry32 } from './random';
-import { motorbikeGeometry, palmGeometry, trunkGeometry } from './streetKit';
+import { palmGeometry, trunkGeometry } from './streetKit';
 
 /**
  * Area Police Office, Itahari (इलाका प्रहरी कार्यालय), on the north side of the Mahendra
@@ -176,7 +176,6 @@ function forecourt(col: CollisionWorld | null) {
   const props = new Props(col);
   const rand = mulberry32(2032);
   const trunk = trunkGeometry(),
-    bike = motorbikeGeometry(),
     ashoka = ashokaTrunk(),
     palm = palmGeometry();
   // Tall, open-crowned tree in the forecourt west of the gate (06 alt, 07 front).
@@ -211,12 +210,18 @@ function forecourt(col: CollisionWorld | null) {
     for (let i = 0; i < 7; i++) {
       const x = 283 + i * 1.05 + rank * 0.4,
         z = 70.5 + rank * 2.6 + i * 0.28;
-      props.add(bike, x, z, yaw + (rand() - 0.5) * 0.25, tints[(i + rank * 3) % tints.length]);
+      props.vehicle(
+        'bike',
+        x,
+        z,
+        yaw + (rand() - 0.5) * 0.25,
+        tints[(i + rank * 3) % tints.length],
+      );
     }
   }
   for (let i = 0; i < 6; i++) {
-    props.add(
-      bike,
+    props.vehicle(
+      'bike',
       266.2 + i * 1.05,
       59.4,
       yaw + (rand() - 0.5) * 0.2,

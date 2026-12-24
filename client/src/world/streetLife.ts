@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { VehicleKind } from '../sim/traffic';
+import type { Parked } from './parkedVehicles';
 import { crownGeometry, leafMaterial, roadsideCrown } from '../kit/trees';
 import { mulberry32 } from '../kit/random';
 import * as K from '../kit/streetKit';
@@ -235,6 +237,8 @@ export interface StreetLife {
   zebras: { x: number; z: number; dx: number; dz: number; half: number }[];
   /** Where people stand or stroll, for townsfolk.ts to dress and animate. */
   people: Spot[];
+  /** What stands along the streets (parkedVehicles.ts). */
+  vehicles: Parked[];
 }
 
 export interface Spot {
@@ -294,11 +298,6 @@ export function buildStreetLife(
     cone: new Batch(),
     tripod: new Batch(),
     stripe: new Batch(),
-    tempo: new Batch(),
-    bus: new Batch(),
-    microbus: new Batch(),
-    car: new Batch(),
-    bike: new Batch(),
     hoarding: {
       energy: new Batch(),
       kajaria_blue: new Batch(),
@@ -309,10 +308,10 @@ export function buildStreetLife(
   };
   // Placement draws from one random stream, so whatever moves instead of standing still is
   // still drawn, into batches nobody shows: everything else keeps its surveyed place.
-  const still = inTraffic
-    ? { ...b, tempo: new Batch(), bus: new Batch(), microbus: new Batch(), car: new Batch() }
-    : b;
-  const unseen = { bike: new Batch() };
+  const vehicles: Parked[] = [];
+  const still = (kind: VehicleKind, x: number, z: number, yaw: number, colour: string) => {
+    if (!inTraffic) vehicles.push({ kind, x, z, yaw, colour });
+  };
   const people: Spot[] = [];
   const wires: number[] = [];
   const poleTops = new Map<string, { x: number; z: number; yaw: number }[]>();
@@ -486,7 +485,7 @@ export function buildStreetLife(
           const angle = yaw + (side * Math.PI) / 2 + (rand() - 0.5) * 0.3;
           const color = pick(rand, BIKES);
           if (!pointInPolygon(turnLane, bx, bz) && !inTraffic?.(bx, bz))
-            b.bike.add(bx, 0, bz, angle, 1, color);
+            vehicles.push({ kind: 'bike', x: bx, z: bz, yaw: angle, colour: color });
         }
       }
     }
@@ -499,14 +498,13 @@ export function buildStreetLife(
       const x = s.x + nx * side * lane;
       const z = s.z + nz * side * lane;
       const heading = side < 0 ? yaw : yaw + Math.PI;
-      if (roll < 0.06) still.tempo.add(x, 0, z, heading, 1, rand() < 0.8 ? '#3E9A4E' : '#2F67B0');
+      if (roll < 0.06) still('tempo', x, z, heading, rand() < 0.8 ? '#3E9A4E' : '#2F67B0');
       else if (roll < 0.11) {
-        const lane = inTraffic ? unseen : b;
-        lane.bike.add(x, 0, z, heading, 1, pick(rand, BIKES));
+        still('bike', x, z, heading, pick(rand, BIKES));
         person(x, z, heading, 0, false);
-      } else if (roll < 0.13) still.car.add(x, 0, z, heading, 1, pick(rand, CARS));
-      else if (roll < 0.14) still.bus.add(x, 0, z, heading);
-      else if (roll < 0.155) still.microbus.add(x, 0, z, heading, 1, '#E7B820');
+      } else if (roll < 0.13) still('car', x, z, heading, pick(rand, CARS));
+      else if (roll < 0.14) still('bus', x, z, heading, '#B3262A');
+      else if (roll < 0.155) still('microbus', x, z, heading, '#E7B820');
     }
   });
 
@@ -597,11 +595,6 @@ export function buildStreetLife(
       'zebra-crossings',
       false,
     ),
-    b.tempo.mesh(K.tempoGeometry(), lambert(), 'tempos'),
-    b.bus.mesh(K.busGeometry(), lambert(), 'buses'),
-    b.microbus.mesh(K.microbusGeometry(), lambert(), 'microbuses'),
-    b.car.mesh(K.carGeometry(), lambert(), 'cars'),
-    b.bike.mesh(K.motorbikeGeometry(), lambert(), 'motorbikes', false),
     b.chevron.mesh(
       K.chevronGeometry(),
       new THREE.MeshLambertMaterial({ map: K.chevronTexture() }),
@@ -631,7 +624,7 @@ export function buildStreetLife(
     lines.name = 'wires';
     group.add(lines);
   }
-  return { group, zebras, people };
+  return { group, zebras, people, vehicles };
 }
 
 // --- Facade clutter: flex banners, hanging signs and AC units ---------------------------

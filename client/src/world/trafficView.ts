@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import * as K from '../kit/streetKit';
-import { streetBikeGeometry, streetBikeMaterial, streetRiderGeometry } from '../kit/streetBike';
+import { dress, type Crowd, type Look } from '../kit/people';
+import { vehicleLamps } from '../kit/coachwork';
+import { COLOURS, fleet, MODELS, SEATS, type Level, type Model } from '../kit/vehicles';
 import { mulberry32 } from '../kit/random';
 import { cycleLength, signalState } from '../sim/signals';
 import { buildRoutes, type RoadLine, type Route } from '../sim/routes';
@@ -14,37 +15,29 @@ import {
 import { BikeRules } from '../sim/bikeRules';
 
 /**
- * Draws the moving traffic (sim/traffic.ts): one InstancedMesh per kind of vehicle, a soft
- * contact shadow under each (the sun's shadow map is only refreshed when the view moves),
+ * Draws the moving traffic (sim/traffic.ts): the models of kit/vehicles.ts, in full close by
+ * and plain far off, their wheels turning with the road, a soft contact shadow under each,
  * and head and tail lamps with a pool of light on the road after dark.
  */
 
 const COUNT = 64;
-const TEMPOS = ['#3E9A4E', '#3E9A4E', '#2F7F45', '#2F67B0'];
-const TINTS: Record<VehicleKind, readonly string[]> = {
-  bike: ['#1E2A55', '#141414', '#7A1C1C', '#2C2F33', '#D9D9D9', '#1F4E8C'],
-  tempo: TEMPOS,
-  car: ['#E9E9E6', '#B7BBC0', '#7D1F22', '#2E3A4A', '#F1F1EE'],
-  microbus: ['#E7B820', '#F1F0EC', '#E7B820'],
-  bus: ['#FFFFFF'],
-};
-const SHIRTS = ['#C9CED6', '#3F5F3A', '#A34040', '#C98B2B', '#4B5B7C'];
+/** Drawn in full up to here (m), further on a sharper setting. */
+const NEAR = 42;
 
 /** Metres of road covered on either side of the chowk when riding along. */
 const RIDE_IN = 170;
 const RIDE_OUT = 190;
 
 /** Radial falloff, drawn once and shared by the shadows, lamps and beams. */
-function falloff() {
+function falloff(stops = [0, 1, 0.45, 0.6, 1, 0]) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
   if (!g) return null;
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.45, 'rgba(255,255,255,0.6)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  for (let i = 0; i < stops.length; i += 2)
+    grad.addColorStop(stops[i]!, `rgba(255,255,255,${stops[i + 1]})`);
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
@@ -60,15 +53,22 @@ export interface RidePose {
 
 export class Traffic {
   readonly group = new THREE.Group();
-  private readonly meshes = new Map<VehicleKind, THREE.InstancedMesh>();
-  private readonly riders: THREE.InstancedMesh;
+  private readonly fleets = new Map<Model, Record<Level, ReturnType<typeof fleet>>>();
+  /** Everything that casts a shadow. */
+  readonly bodies: THREE.InstancedMesh[] = [];
+  /** What each vehicle looks like, and who is aboard: nobody on some of the seats. */
+  private readonly looks: { model: Model; colour: THREE.Color; aboard: (Look | null)[] }[] = [];
+  private readonly at: THREE.Matrix4[] = [];
+  private readonly steer: number[] = [];
   private readonly shadows: THREE.InstancedMesh;
   private readonly beams: THREE.InstancedMesh;
   private readonly lamps: THREE.Points;
   private readonly texture = falloff();
-  private readonly slot: number[] = [];
+  /** Round a lamp: bright at its heart, a faint haze further out. */
+  private readonly halo = falloff([0, 0.9, 0.1, 0.42, 0.28, 0.13, 0.6, 0.03, 1, 0]);
   private readonly shown: number[] = [];
   private readonly m = new THREE.Matrix4();
+  private readonly seatAt = new THREE.Matrix4();
   private readonly tail = new THREE.Color();
   private riding: Vehicle | null = null;
 
@@ -77,20 +77,6 @@ export class Traffic {
     private readonly routes: readonly Route[],
   ) {
     this.group.name = 'moving traffic';
-    const counts = new Map<VehicleKind, number>();
-    for (const v of sim.vehicles) {
-      const n = counts.get(v.kind) ?? 0;
-      this.slot[v.id] = n;
-      counts.set(v.kind, n + 1);
-    }
-    const geometry: Record<VehicleKind, () => THREE.BufferGeometry> = {
-      bike: streetBikeGeometry,
-      tempo: K.tempoGeometry,
-      car: K.carGeometry,
-      microbus: K.microbusGeometry,
-      bus: K.busGeometry,
-    };
-    const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
     const add = (mesh: THREE.InstancedMesh, name: string) => {
       mesh.name = name;
       mesh.frustumCulled = false; // instances roam the whole city
@@ -98,21 +84,32 @@ export class Traffic {
       this.group.add(mesh);
       return mesh;
     };
-    const tint = new THREE.Color();
-    for (const [kind, n] of counts) {
-      const own = kind === 'bike' ? streetBikeMaterial() : paint;
-      const mesh = add(new THREE.InstancedMesh(geometry[kind](), own, n), `moving ${kind}s`);
-      mesh.receiveShadow = true;
-      for (let i = 0; i < n; i++)
-        mesh.setColorAt(i, tint.set(TINTS[kind][i % TINTS[kind].length]!));
-      this.meshes.set(kind, mesh);
+    const rand = mulberry32(7731);
+    const nth: Partial<Record<VehicleKind, number>> = {};
+    for (const v of sim.vehicles) {
+      const k = (nth[v.kind] = (nth[v.kind] ?? -1) + 1);
+      const model = MODELS[v.kind][k % MODELS[v.kind].length]!;
+      const colour = new THREE.Color(COLOURS[model][k % COLOURS[model].length]);
+      const someone = () => dress(rand, rand() < 0.5 ? 'kurta' : rand() < 0.4 ? 'sari' : 'man');
+      const aboard =
+        v.kind === 'bike'
+          ? [dress(rand, 'man'), rand() < 0.35 ? dress(rand, rand() < 0.5 ? 'kurta' : 'man') : null]
+          : (SEATS[model] ?? []).map((_, i) =>
+              i === 0 ? dress(rand, 'man') : rand() < 0.7 ? someone() : null,
+            );
+      this.looks[v.id] = { model, colour, aboard };
+      this.at[v.id] = new THREE.Matrix4().makeScale(0, 0, 0);
     }
-    this.riders = add(
-      new THREE.InstancedMesh(streetRiderGeometry(), paint, counts.get('bike') ?? 0),
-      'motorbike riders',
-    );
-    for (let i = 0; i < this.riders.count; i++)
-      this.riders.setColorAt(i, tint.set(SHIRTS[i % SHIRTS.length]!));
+    for (const model of new Set(this.looks.map((l) => l.model))) {
+      const most = this.looks.filter((l) => l.model === model).length;
+      const pair = { near: fleet(model, 'near', most), far: fleet(model, 'far', most) };
+      this.fleets.set(model, pair);
+      for (const [level, { mesh }] of Object.entries(pair)) {
+        add(mesh, `moving ${model}s ${level}`);
+        mesh.userData.plain = level === 'far';
+        this.bodies.push(mesh);
+      }
+    }
 
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const n = sim.vehicles.length;
@@ -167,8 +164,8 @@ export class Traffic {
     this.lamps = new THREE.Points(
       lampGeo,
       new THREE.PointsMaterial({
-        size: 1.5,
-        map: this.texture,
+        size: 1.9,
+        map: this.halo,
         vertexColors: true,
         transparent: true,
         opacity: 0,
@@ -214,18 +211,22 @@ export class Traffic {
     walker: { x: number; z: number } | null,
     busy = 1,
     rider: readonly Obstacle[] = [],
+    eye: THREE.Vector3 | null = null,
+    sharp = 1,
   ) {
     this.sim.busy = busy;
     this.sim.rider = rider;
     this.sim.walker = walker ? { ...walker, r: 0.35 } : null;
     for (let left = dt; left > 1e-4; left -= 0.05) this.sim.step(Math.min(0.05, left), time);
     const on = THREE.MathUtils.smoothstep(night, 0.15, 0.6);
+    vehicleLamps.uLampsOn.value = on;
+    for (const pair of this.fleets.values()) pair.near.mesh.count = pair.far.mesh.count = 0;
     const lampPos = this.lamps.geometry.getAttribute('position') as THREE.BufferAttribute;
     const lampCol = this.lamps.geometry.getAttribute('color') as THREE.BufferAttribute;
     for (const v of this.sim.vehicles) {
       const { length, half } = VEHICLES[v.kind];
       const i = v.id;
-      const k = this.slot[i]!;
+      const { model, colour } = this.looks[i]!;
       // Grow in and out at the road ends, out in the fields.
       const edge = Math.min(v.s, v.route.path.length - v.s) - length / 2;
       const out = v === this.riding || !this.sim.resting(v);
@@ -236,6 +237,14 @@ export class Traffic {
       ));
       if (shown === 0) v.parked = true;
       const size = v.parked ? 0 : THREE.MathUtils.clamp(edge / 8, 0, 1) * shown;
+      // Columns: local x along the heading, y up, z to its right.
+      const frame = (sx: number, sy: number, sz: number, y: number, fwd: number) =>
+        this.m.set(
+          v.dx * sx, 0, -v.dz * sz, v.x + v.dx * fwd,
+          0, sy, 0, y,
+          v.dz * sx, 0, v.dx * sz, v.z + v.dz * fwd,
+          0, 0, 0, 1,
+        ); // prettier-ignore
       const put = (
         mesh: THREE.InstancedMesh,
         at: number,
@@ -244,30 +253,25 @@ export class Traffic {
         sz: number,
         y: number,
         fwd: number,
-      ) => {
-        // Columns: local x along the heading, y up, z to its right.
-        this.m.set(
-          v.dx * sx,
-          0,
-          -v.dz * sz,
-          v.x + v.dx * fwd,
-          0,
-          sy,
-          0,
-          y,
-          v.dz * sx,
-          0,
-          v.dx * sz,
-          v.z + v.dz * fwd,
-          0,
-          0,
-          0,
-          1,
-        );
-        mesh.setMatrixAt(at, this.m);
-      };
-      put(this.meshes.get(v.kind)!, k, size, size, size, 0.07, 0);
-      if (v.kind === 'bike') put(this.riders, k, size, size, size, 0.07, 0);
+      ) => mesh.setMatrixAt(at, frame(sx, sy, sz, y, fwd));
+      const was = this.at[i]!;
+      if (size > 0) {
+        // How far the front wheels are turned: the bend of the road just covered.
+        const moved = Math.hypot(v.x - was.elements[12], v.z - was.elements[14]);
+        if (moved > 0.004 && moved < 2) {
+          const { 0: ox, 2: oz } = was.elements;
+          const bend = Math.atan2(ox * v.dz - oz * v.dx, ox * v.dx + oz * v.dz) / moved;
+          const to = THREE.MathUtils.clamp(Math.atan(bend * length * 0.6), -0.45, 0.45);
+          this.steer[i] = THREE.MathUtils.lerp(this.steer[i] ?? 0, to, Math.min(1, moved * 0.4));
+        }
+        const far = eye ? Math.hypot(v.x - eye.x, eye.y, v.z - eye.z) : Infinity;
+        const { mesh, drive } = this.fleets.get(model)![far < NEAR * sharp ? 'near' : 'far'];
+        const k = mesh.count++;
+        put(mesh, k, size, size, size, 0.07, 0);
+        mesh.setColorAt(k, colour);
+        drive.setXYZ(k, v.s, this.steer[i] ?? 0, v.braking ? 1 : 0);
+      }
+      was.copy(frame(size, size, size, 0.07, 0));
       put(this.shadows, i, (length + 1.1) * size, 1, (half * 2 + 1.1) * size, 0.09, 0);
       put(this.beams, i, 11 * size, 1, (half * 2 + 3) * size, 0.1, length / 2 + 4.6);
       const y = v.kind === 'bus' ? 0.95 : 0.85;
@@ -293,13 +297,35 @@ export class Traffic {
       this.tail.setRGB(1, 0.07, 0.04).multiplyScalar(v.braking ? 1 : 0.4);
       lampCol.setXYZ(i * 3 + 2, this.tail.r, this.tail.g, this.tail.b);
     }
-    for (const o of this.group.children)
-      if (o instanceof THREE.InstancedMesh) o.instanceMatrix.needsUpdate = true;
+    for (const pair of this.fleets.values())
+      for (const { mesh, drive } of [pair.near, pair.far]) {
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true;
+        drive.needsUpdate = true;
+      }
+    this.shadows.instanceMatrix.needsUpdate = this.beams.instanceMatrix.needsUpdate = true;
     lampPos.needsUpdate = lampCol.needsUpdate = true;
     (this.lamps.material as THREE.PointsMaterial).opacity = on;
-    (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.42 * on;
+    (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.3 * on;
     (this.shadows.material as THREE.MeshBasicMaterial).opacity = 0.55 - 0.25 * night;
     this.lamps.visible = this.beams.visible = on > 0.01;
+  }
+
+  /** Seat the people on whatever is in sight. */
+  seat(crowd: Crowd, eye: THREE.Vector3, range: number) {
+    for (const v of this.sim.vehicles) {
+      if (v.parked || this.shown[v.id]! < 0.5) continue;
+      if (Math.hypot(v.x - eye.x, eye.y, v.z - eye.z) > range) continue;
+      const { model, aboard } = this.looks[v.id]!;
+      const at = this.at[v.id]!;
+      aboard.forEach((look, i) => {
+        if (!look) return;
+        const seat = SEATS[model]?.[i];
+        if (!seat) return crowd.place(look, at, i ? 'pillion' : 'ride', true);
+        this.seatAt.makeRotationY(seat.yaw).setPosition(seat.x, seat.y, seat.z).premultiply(at);
+        crowd.place(look, this.seatAt, 'seat');
+      });
+    }
   }
 
   // ------------------------------------------------------------------------ riding along
@@ -360,5 +386,6 @@ export class Traffic {
 
   dispose() {
     this.texture?.dispose();
+    this.halo?.dispose();
   }
 }

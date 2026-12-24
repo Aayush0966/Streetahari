@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { footprintShape } from './buildings';
 import type { Daylight } from './daylight';
+import { MOVING_READ, movingUniforms } from './movingShadows';
 import type { BuildingRecord } from './phase0';
 
 /**
@@ -194,7 +195,16 @@ function patchLighting() {
   if (patched) return;
   patched = true;
   const [maps, pars] = LAMBERT_AND_STANDARD;
-  THREE.ShaderChunk[pars] += `\n#ifdef BOUNCE\n${READ}\n#endif\n`;
+  THREE.ShaderChunk[pars] += `\n#ifdef BOUNCE\n${READ}\n${MOVING_READ}\n#endif\n`;
+  // Behind the city's own shadows come those of whatever is moving.
+  const sunShadow = 'vDirectionalShadowCoord[ i ] ) : 1.0;';
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+    sunShadow,
+    `${sunShadow}
+    #if defined( BOUNCE ) && UNROLLED_LOOP_INDEX == 0
+      directLight.color *= moverLight( cameraPosition - transformDirectionByInverseViewMatrix( vViewPosition, viewMatrix ) * length( vViewPosition ) );
+    #endif`,
+  );
   THREE.ShaderChunk[maps] += /* glsl */ `
 #if defined( BOUNCE ) && defined( RE_IndirectDiffuse )
 {
@@ -208,7 +218,8 @@ function patchLighting() {
     // What a reflection sees of the sky: nothing, deep in a lane.
     vec3 bounceD = transformDirectionByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
     vec3 bounceE = vec3( bounceLobe( bR, bounceD ), bounceLobe( bG, bounceD ), bounceLobe( bB, bounceD ) );
-    radiance *= clamp( dot( bounceE, vec3( 0.333 ) ) / uBounceOpen, 0.0, 1.0 );
+    // And a rough road or wall shades most of its own sheen.
+    radiance *= clamp( dot( bounceE, vec3( 0.333 ) ) / uBounceOpen, 0.0, 1.0 ) * ( 1.0 - 0.7 * material.roughness );
   #endif
 }
 #endif`;
@@ -351,7 +362,7 @@ export class BounceLight {
     mat.customProgramCacheKey = () => `${name}-bounce`;
     mat.onBeforeCompile = (shader, renderer) => {
       before.call(mat, shader, renderer);
-      Object.assign(shader.uniforms, uniforms);
+      Object.assign(shader.uniforms, uniforms, movingUniforms);
     };
     mat.needsUpdate = true;
   }

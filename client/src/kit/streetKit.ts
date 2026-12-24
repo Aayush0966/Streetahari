@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
- * Low-poly street furniture, vehicles and people for Itahari Chowk, modelled from the
+ * Low-poly street furniture for Itahari Chowk, modelled from the
  * owner's reference captures. Every model is one BufferGeometry with per-vertex colour,
  * standing on y = 0 and facing +x (length along x), so it can be drawn by a single
  * InstancedMesh. Sizes are real-world metres.
@@ -35,8 +35,6 @@ const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) =>
   new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 const cyl = (r0: number, r1: number, h: number, seg = 8, x = 0, y = 0, z = 0) =>
   new THREE.CylinderGeometry(r1, r0, h, seg).translate(x, y + h / 2, z);
-const wheel = (r: number, w: number, x: number, z: number) =>
-  new THREE.CylinderGeometry(r, r, w, 7).rotateX(Math.PI / 2).translate(x, r, z);
 
 // --- Street furniture -------------------------------------------------------------
 
@@ -134,98 +132,6 @@ export function stripeGeometry(): THREE.BufferGeometry {
 
 export function kerbGeometry(): THREE.BufferGeometry {
   return new THREE.BoxGeometry(1.0, 0.2, 0.3).translate(0, 0.1, 0);
-}
-
-// --- Vehicles (facing +x) --------------------------------------------------------
-
-/** Electric tempo / safa tempo: green body, canopy roof, three wheels. */
-export function tempoGeometry(): THREE.BufferGeometry {
-  return merge([
-    [box(2.6, 0.75, 1.25, 0, 0.35), '#FFFFFF'], // body (tinted: green / blue)
-    [box(0.45, 0.7, 1.15, 1.15, 0.55), '#FFFFFF'],
-    [box(2.7, 0.08, 1.35, 0, 1.85), '#FFFFFF'], // canopy
-    [box(0.05, 0.75, 0.05, 1.3, 1.1, 0.62), '#2A2A2A'],
-    [box(0.05, 0.75, 0.05, 1.3, 1.1, -0.62), '#2A2A2A'],
-    [box(0.05, 0.75, 0.05, -1.3, 1.1, 0.62), '#2A2A2A'],
-    [box(0.05, 0.75, 0.05, -1.3, 1.1, -0.62), '#2A2A2A'],
-    [box(0.04, 0.55, 1.0, 1.36, 1.15), '#8FA3AE'], // windscreen
-    [box(0.33, 0.45, 1.12, -1.08, 1.08), '#352c28'],
-    [box(0.25, 0.38, 0.6, 0.45, 1.08), '#312f2c'],
-    [box(0.08, 0.12, 1.23, 1.36, 0.5), '#c5c2b6'],
-    [box(0.06, 0.15, 0.38, 1.38, 0.85), '#fff2bf'],
-    [wheel(0.26, 0.14, 1.05, 0), '#1C1C1C'],
-    [wheel(0.26, 0.14, -0.85, 0.6), '#1C1C1C'],
-    [wheel(0.26, 0.14, -0.85, -0.6), '#1C1C1C'],
-  ]);
-}
-
-/** City bus: red body, cream band, dark windows (≈10 m). */
-export function busGeometry(): THREE.BufferGeometry {
-  const parts: Part[] = [
-    [box(10, 1.2, 2.45, 0, 0.45), '#B3262A'],
-    [box(10, 0.18, 2.47, 0, 1.65), '#2F7A3E'], // green stripe
-    [box(10, 0.95, 2.4, 0, 1.83), '#1E2328'], // window band
-    [box(10.02, 0.3, 2.46, 0, 2.78), '#ECE4D2'],
-    [box(9.8, 0.12, 2.3, 0, 3.08), '#C4C0B6'],
-    [box(0.06, 1.0, 2.2, 5.0, 1.7), '#3A4A55'], // windscreen
-  ];
-  for (const z of [-1, 1]) {
-    parts.push(
-      [box(10, 0.09, 0.04, 0, 1.52, z * 1.23), '#f4d35c'],
-      [box(0.1, 0.22, 0.48, 5, 0.79, z * 0.86), '#fff5cf'],
-      [box(0.12, 0.45, 0.18, 4.9, 2.03, z * 1.37), '#292934'],
-      [box(0.08, 0.08, 0.4, 4.9, 2.47, z * 1.26), '#343137'],
-      [box(7, 0.09, 0.06, -0.7, 3.43, z), '#757576'],
-    );
-    for (const x of [3.4, -3]) {
-      parts.push([wheel(0.28, 0.04, x, z * 1.26).translate(0, 0.22, 0), '#a7a6a2']);
-    }
-  }
-  for (let i = -4; i <= 4; i++) {
-    parts.push([box(0.09, 0.95, 2.44, i * 1.15, 1.83), '#bfbab1']);
-    if (i % 2 === 0) parts.push([box(0.06, 0.29, 2, i * 0.8 - 0.7, 3.2), '#85827c']);
-  }
-  parts.push([box(0.18, 0.2, 2.48, 5, 0.45), '#bcbab3'], [box(0.08, 0.38, 1, 5, 0.76), '#23252a']);
-  for (const x of [3.4, -3.0]) {
-    parts.push([wheel(0.5, 0.3, x, 1.1), '#151515'], [wheel(0.5, 0.3, x, -1.1), '#151515']);
-  }
-  return merge(parts);
-}
-
-/** Microbus (yellow, ≈5 m), also used for school vans. */
-export function microbusGeometry(): THREE.BufferGeometry {
-  const parts: Part[] = [
-    [box(5.0, 1.1, 1.9, 0, 0.35), '#FFFFFF'],
-    [box(4.3, 0.75, 1.85, -0.3, 1.45), '#1F262C'],
-    [box(4.4, 0.25, 1.88, -0.3, 2.2), '#FFFFFF'],
-    [box(0.7, 0.75, 1.85, 2.15, 1.45), '#FFFFFF'],
-  ];
-  for (const x of [1.6, -1.6])
-    parts.push([wheel(0.36, 0.25, x, 0.85), '#151515'], [wheel(0.36, 0.25, x, -0.85), '#151515']);
-  return merge(parts);
-}
-
-export function carGeometry(): THREE.BufferGeometry {
-  const parts: Part[] = [
-    [box(4.2, 0.65, 1.75, 0, 0.3), '#FFFFFF'],
-    [box(2.3, 0.55, 1.6, -0.2, 0.95), '#2A3036'],
-    [box(2.2, 0.08, 1.55, -0.2, 1.5), '#FFFFFF'],
-  ];
-  for (const x of [1.35, -1.35])
-    parts.push([wheel(0.32, 0.2, x, 0.8), '#151515'], [wheel(0.32, 0.2, x, -0.8), '#151515']);
-  return merge(parts);
-}
-
-export function motorbikeGeometry(): THREE.BufferGeometry {
-  return merge([
-    [wheel(0.3, 0.09, 0.65, 0), '#121212'],
-    [wheel(0.3, 0.09, -0.65, 0), '#121212'],
-    [box(1.05, 0.32, 0.26, 0, 0.42), '#FFFFFF'], // tank / body (tinted)
-    [box(0.6, 0.1, 0.28, -0.25, 0.78), '#1A1A1A'], // seat
-    [box(0.08, 0.5, 0.08, 0.6, 0.55), '#707070'], // fork
-    [box(0.06, 0.06, 0.7, 0.62, 1.02), '#2A2A2A'], // handlebar
-    [box(0.18, 0.16, 0.2, 0.72, 0.85), '#E6E2D8'], // headlamp
-  ]);
 }
 
 // --- Shop dummies -----------------------------------------------------------------

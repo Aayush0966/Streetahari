@@ -48,13 +48,15 @@ import { Houses } from './houses';
 import { buildLand, buildOutskirts } from './outskirts';
 import { TownIndex } from './townIndex';
 import { BikeRide } from './bikeRide';
-import { NearBikes } from '../kit/streetBike';
+import { loadPeople } from '../kit/people';
+import { ParkedVehicles, type Parked } from './parkedVehicles';
 import { CameraBlend } from './cameraBlend';
 import { FlyKeys } from './FlyKeys';
 import { LandmarkLabels } from './labels';
 import type { LabelLang } from './names';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord, type Phase0Data } from './phase0';
 import { BounceLight } from './bounce';
+import { MovingShadows } from './movingShadows';
 import { bakeSurfaces, dressSurfaces } from './surfaces';
 import { applyGroundDetail, buildGroundAO } from './groundShading';
 import { GroundPin } from './pin';
@@ -284,11 +286,12 @@ export class World {
   private readonly rideDir = new THREE.Vector2(1, 0);
   private bike: BikeRide | null = null;
   private bounce: BounceLight | null = null;
+  private movers: MovingShadows | null = null;
   private readonly bounceDir = new THREE.Vector3();
   private bounceSun = -1;
   private settleLight = false;
   private surfaces: THREE.WebGLArrayRenderTarget | null = null;
-  private nearBikes: NearBikes | null = null;
+  private parked: ParkedVehicles | null = null;
   private town: TownIndex | null = null;
   private tap: { id: number; x: number; y: number; t: number } | null = null;
   private lastTap: { x: number; y: number; t: number } | null = null;
@@ -1409,6 +1412,10 @@ export class World {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
       const extrasRequest = loadExtras(this.abort.signal);
+      const peopleRequest = loadPeople(this.abort.signal, anisotropy).catch((err: unknown) => {
+        console.warn('the people are not loaded; the streets stay empty', err);
+        return null;
+      });
       const picture = (file: string) =>
         new THREE.TextureLoader().loadAsync(`/textures/${file}.webp`);
       const northRequest = Promise.all([
@@ -1703,12 +1710,11 @@ export class World {
         () => this.vehicles(),
         this.traffic?.rules() ?? null,
       );
-      this.bike.park(life.group);
-      const parked = life.group.getObjectByName('motorbikes');
-      if (parked instanceof THREE.InstancedMesh) {
-        this.nearBikes = new NearBikes(parked);
-        parked.parent!.add(this.nearBikes.mesh);
-      }
+      this.bike.park(life.vehicles);
+      const standing: Parked[] = [...life.vehicles];
+      this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
+      this.parked = new ParkedVehicles(standing);
+      this.scene.add(this.parked.group);
       if (pond) this.bike.parked.addRing([...pond], 0, 3);
       this.scene.add(this.bike.group);
       // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
@@ -1735,7 +1741,7 @@ export class World {
           .slice(0, 26)
           .map((p) => [p.x, p.z]),
       );
-      this.folk = new Townsfolk([...cast.people, ...this.festivals.people]);
+      this.folk = new Townsfolk([...cast.people, ...this.festivals.people], await peopleRequest);
       this.temples = data.landmarks.filter((lm) => lm.kind === 'temple');
       this.scene.add(this.folk.crowd.group, this.market, this.festivals.group);
       this.scene.add(
@@ -1770,6 +1776,7 @@ export class World {
       // and Low keep the plain look; `?light=old` or `?light=new` decides it by hand.
       const light = new URLSearchParams(location.search).get('light');
       if (light === 'new' || (light !== 'old' && TIERS[this.watch.tier]!.samples > 0)) {
+        this.movers = new MovingShadows();
         this.bounce = new BounceLight(
           this.renderer,
           data.buildings,
@@ -1777,6 +1784,7 @@ export class World {
         );
         this.surfaces = bakeSurfaces(this.renderer);
         this.dress();
+        this.refreshEnvironment(); // now with the sky in it
       }
       this.renderer.shadowMap.needsUpdate = true;
       this.labels.set(places, this.lang);
@@ -1891,7 +1899,16 @@ export class World {
     const onFoot = this.mode === 'walk' && !this.blend.active ? this.camera.position : null;
     const now = pulse(AIR.hour.value, this.weekday);
     const riding = this.mode === 'bike' ? this.bike : null;
-    this.traffic?.update(dt, elapsed, NIGHT.value, onFoot, now.traffic, riding?.obstacles());
+    this.traffic?.update(
+      dt,
+      elapsed,
+      NIGHT.value,
+      onFoot,
+      now.traffic,
+      riding?.obstacles(),
+      this.camera.position,
+      TIERS[this.watch.tier]!.shade > 10 ? 1.5 : 1,
+    );
     if (this.folk) this.folk.rider = riding?.bike ?? null;
     this.blend.restore();
     if (this.posed) {
@@ -1922,7 +1939,7 @@ export class World {
     this.north?.update(dt, eye);
     this.khola?.update(dt, eye);
     this.fringe?.update(eye);
-    this.nearBikes?.update(eye);
+    this.parked?.update(eye);
     this.pokhari?.update(dt, eye);
     this.sky.position.copy(eye);
     this.setNearPlane();
@@ -1944,6 +1961,8 @@ export class World {
         tier.details * 1.15,
         { ...now, holi: AIR.holi.value, chhath: this.festivals?.level.chhath.value ?? 0 },
         this.weather.now.rain,
+        tier.shade > 10 ? 1.5 : 1,
+        (crowd) => this.traffic?.seat(crowd, eye, tier.details),
       );
     }
     if (this.weather.update(dt, eye)) this.clockSeconds = Infinity;
@@ -1957,6 +1976,15 @@ export class World {
     this.settleLight = false;
     this.mountains.update(this.camera);
     this.updateSun();
+    if (this.movers && this.folk)
+      this.movers.draw(
+        this.renderer,
+        this.camera,
+        this.keyDir,
+        tier.shade ? THREE.MathUtils.smoothstep(this.sun.intensity, 0.1, 1) : 0,
+        this.folk.crowd.group.visible ? this.folk.crowd.bodies : [],
+        this.traffic?.group.visible ? this.traffic.bodies : [],
+      );
     if (riding) {
       riding.dress(this.renderer, dt, {
         night: NIGHT.value,
@@ -2264,7 +2292,9 @@ export class World {
   private refreshEnvironment() {
     if (!this.pmrem) return;
     const old = this.envMap;
-    this.envMap = this.pmrem.fromScene(this.skyScene, 0.02, 0.1, 100, { size: 128 }).texture;
+    // The plain look was tuned without the sky in its reflections, which lies far beyond 100 m.
+    const far = this.bounce ? 9000 : 100;
+    this.envMap = this.pmrem.fromScene(this.skyScene, 0.02, 0.1, far, { size: 128 }).texture;
     this.scene.environment = this.envMap;
     old?.dispose();
   }
@@ -2329,6 +2359,8 @@ export class World {
     this.labels.dispose();
     this.disposeObject(this.scene);
     this.bounce?.dispose();
+    this.movers?.dispose();
+    this.folk?.crowd.dispose();
     this.surfaces?.dispose();
     this.rowsController?.dispose();
     this.rowsController = null;

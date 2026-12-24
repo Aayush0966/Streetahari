@@ -455,7 +455,7 @@ function chhath(banks: readonly Bank[], level: THREE.IUniform<number>) {
       // Towards the sun as it goes down in late October.
       const [dx, dz] = [-0.95, 0.31];
       const shy = 0.1 + rand() * 0.3;
-      people.push({ x, z, y: water - 0.42, dx, dz, reach: 0, role: 'chhath', look, shy });
+      people.push({ x, z, y: water - 0.42, dx, dz, reach: 0, role: 'chhath', clip: 'pray', look, shy }); // prettier-ignore
     }
     for (let k = 0; k < (s.quay ? 4 : 3); k++) {
       const [x, y, z] = put((k - 1.4) * 0.95 + (rand() - 0.5) * 0.5, 1.5 + rand() * 4);
@@ -463,7 +463,8 @@ function chhath(banks: readonly Bank[], level: THREE.IUniform<number>) {
       if (look.kind === 'sari') look.a = pick(yellow);
       look.umbrella = false;
       const shy = 0.15 + rand() * 0.6;
-      people.push({ x, z, y, dx: s.nx, dz: s.nz, reach: 0, role: 'chhath', look, shy });
+      const clip = look.who < 0.45 ? ('pray' as const) : undefined;
+      people.push({ x, z, y, dx: s.nx, dz: s.nz, reach: 0, role: 'chhath', clip, look, shy });
     }
     // Somebody always walking up or down behind them.
     if (i % 3 === 0) {
@@ -658,6 +659,7 @@ export class Festivals {
           dz: -Math.sin(a),
           reach: 0,
           role: 'holi',
+          clip: 'cheer',
           look: { ...dress(rand), a: rand() < 0.6 ? '#F1EFE9' : '#C9D6E6' },
           shy: 0.3 + rand() * 0.4,
         });

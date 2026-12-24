@@ -1,0 +1,182 @@
+import * as THREE from 'three';
+import { BEND, type Bent } from '../kit/people';
+
+/**
+ * The sun's shadows of everything that moves. The city's own shadow map is only redrawn when
+ * the view moves on, so people and vehicles get a second, small one of their own: each frame
+ * they are drawn once, seen from the sun and pressed flat on the ground, keeping their height.
+ * Whatever lies lower along the same ray is in their shadow: road, pavement, other people.
+ */
+
+const SIZE = 1024;
+
+export const movingUniforms = {
+  tMovers: { value: null as THREE.Texture | null },
+  /** Middle of the picture (x, z), one over its half width, how strong; 0 = no sun. */
+  uMovers: { value: new THREE.Vector4(0, 0, 1 / 40, 0) },
+  /** How far a shadow leans per metre of height. */
+  uMoversLean: { value: new THREE.Vector2() },
+};
+
+/** How much of the sun is left at `p`, for bounce.ts to put in every lit material. */
+export const MOVING_READ = /* glsl */ `
+uniform sampler2D tMovers;
+uniform vec4 uMovers;
+uniform vec2 uMoversLean;
+#ifndef MOVER_BIAS
+  #define MOVER_BIAS 0.07
+#endif
+float moverLight(vec3 p) {
+  if (uMovers.w <= 0.0 || p.y > 5.0) return 1.0;
+  vec2 q = (p.xz - uMoversLean * p.y - uMovers.xy) * uMovers.z;
+  vec2 e = abs(q);
+  float edge = max(e.x, e.y);
+  if (edge > 0.99) return 1.0;
+  vec2 at = (q * 0.5 + 0.5) * ${SIZE.toFixed(1)} - 0.5;
+  vec2 f = fract(at);
+  ivec2 i = ivec2(floor(at));
+  float h = p.y + MOVER_BIAS;
+  // Sixteen comparisons in four rows: a soft edge three texels wide.
+  float s = 0.0;
+  for (int y = -1; y <= 2; y++) {
+    float wy = y == -1 ? 1.0 - f.y : y == 2 ? f.y : 1.0;
+    for (int x = -1; x <= 2; x++) {
+      float wx = x == -1 ? 1.0 - f.x : x == 2 ? f.x : 1.0;
+      s += step(h, texelFetch(tMovers, i + ivec2(x, y), 0).r) * wx * wy;
+    }
+  }
+  return 1.0 - s / 9.0 * uMovers.w * (1.0 - smoothstep(0.9, 0.99, edge));
+}`;
+
+export class MovingShadows {
+  private readonly target = new THREE.WebGLRenderTarget(SIZE, SIZE, {
+    format: THREE.RedFormat,
+    type: THREE.HalfFloatType,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    generateMipmaps: false,
+  });
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.Camera();
+  private readonly solid: THREE.ShaderMaterial;
+  private readonly bent = new Map<Bent, THREE.ShaderMaterial>();
+  private readonly clear = new THREE.Color();
+  private readonly focus = new THREE.Vector3();
+
+  constructor() {
+    movingUniforms.tMovers.value = this.target.texture;
+    this.scene.matrixWorldAutoUpdate = false;
+    this.solid = this.paint('', '');
+  }
+
+  private paint(pars: string, body: string, own: Record<string, THREE.IUniform> = {}) {
+    return new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      uniforms: {
+        ...own,
+        uMovers: movingUniforms.uMovers,
+        uMoversLean: movingUniforms.uMoversLean,
+      },
+      vertexShader: /* glsl */ `
+        uniform vec4 uMovers;
+        uniform vec2 uMoversLean;
+        varying float vHigh;
+        ${pars}
+        void main() {
+          vec4 p = vec4(position, 1.0);
+          ${body}
+          #ifdef USE_INSTANCING
+            p = instanceMatrix * p;
+          #endif
+          p = modelMatrix * p;
+          vHigh = p.y;
+          vec2 q = (p.xz - uMoversLean * p.y - uMovers.xy) * uMovers.z;
+          gl_Position = vec4(q, -p.y / 16.0, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying float vHigh;
+        void main() { gl_FragColor = vec4(vHigh, 0.0, 0.0, 1.0); }`,
+    });
+  }
+
+  /**
+   * Draw them for this frame. `half`: metres from the middle to the edge; `power` 0–1: how
+   * much sun there is. Meshes keep their own materials.
+   */
+  draw(
+    renderer: THREE.WebGLRenderer,
+    camera: THREE.PerspectiveCamera,
+    sun: THREE.Vector3,
+    power: number,
+    people: readonly Bent[],
+    things: readonly THREE.Mesh[],
+  ) {
+    const u = movingUniforms.uMovers.value;
+    u.w = sun.y > 0.05 ? power : 0;
+    if (u.w < 0.02 || camera.position.y > 260) {
+      u.w = 0;
+      return;
+    }
+    // Round the point the eye rests on, finer the closer it is to the street.
+    camera.getWorldDirection(this.focus);
+    const { x, y, z } = camera.position;
+    const half = THREE.MathUtils.clamp(26 + y * 1.1, 30, 150);
+    const down = this.focus.y < -0.05 ? Math.min(y / -this.focus.y, half * 3) : half * 0.72;
+    const flat = Math.hypot(this.focus.x, this.focus.z) || 1;
+    const ahead = Math.max(0, Math.min(down * flat, half * 0.72 + y));
+    const texel = (half * 2) / SIZE;
+    const snap = (v: number) => Math.round(v / texel) * texel;
+    u.set(
+      snap(x + (this.focus.x / flat) * ahead),
+      snap(z + (this.focus.z / flat) * ahead),
+      1 / half,
+      u.w,
+    );
+    // A very low sun would throw them out of the picture.
+    const slope = Math.max(sun.y, 0.26);
+    movingUniforms.uMoversLean.value.set(sun.x / slope, sun.z / slope);
+
+    const kept: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
+    const list: THREE.Object3D[] = [];
+    // From the street, those drawn plain are too far off for their shadows to be seen.
+    const street = y < 14;
+    const take = (mesh: THREE.Mesh, mat: THREE.Material) => {
+      if (!mesh.visible || (street && mesh.userData.plain)) return;
+      kept.push([mesh, mesh.material]);
+      mesh.material = mat;
+      list.push(mesh);
+    };
+    for (const mesh of people) {
+      let mat = this.bent.get(mesh);
+      if (!mat) {
+        mat = this.paint(
+          BEND,
+          'vec4 bx, by, bz; bend(bx, by, bz); p.xyz = vec3(dot(bx, p), dot(by, p), dot(bz, p));',
+          { ...mesh.userData.moves },
+        );
+        this.bent.set(mesh, mat);
+      }
+      take(mesh, mat);
+    }
+    for (const mesh of things) take(mesh, this.solid);
+    this.scene.children = list; // borrowed, not moved: their parents stay as they are
+    const before = renderer.getRenderTarget();
+    const alpha = renderer.getClearAlpha();
+    renderer.getClearColor(this.clear);
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(this.target);
+    renderer.clear();
+    renderer.render(this.scene, this.camera);
+    renderer.setRenderTarget(before);
+    renderer.setClearColor(this.clear, alpha);
+    this.scene.children = [];
+    for (const [mesh, mat] of kept) mesh.material = mat;
+  }
+
+  dispose() {
+    movingUniforms.uMovers.value.w = 0;
+    this.target.dispose();
+    this.solid.dispose();
+    for (const m of this.bent.values()) m.dispose();
+  }
+}
