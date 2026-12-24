@@ -143,6 +143,7 @@ export function createTransistor() {
   ];
   const at = [];
   const kind = [];
+  const chance = random(5);
   const nx = 31;
   const ny = 13;
   for (const z0 of SHEETS)
@@ -160,7 +161,7 @@ export function createTransistor() {
               at.push(px, py, pz + z0);
               // roughly one atom in a few hundred is a dopant
               kind.push(
-                Math.sin(px * 91.7 + py * 47.3 + pz * 13.9) > 0.9994 ? 1 : 0,
+                chance() < 0.003 ? 1 : 0,
                 z0 === 0 ? 1 : 0,
               );
             }
