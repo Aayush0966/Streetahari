@@ -103,8 +103,13 @@ export class Khola {
     this.heart = { x: s.x - s.dz * mid, z: s.z + s.dx * mid, dx: s.dx, dz: s.dz };
   }
 
+  private grass?: THREE.Object3D;
+
   update(dt: number, eye: THREE.Vector3) {
     this.traffic.update(dt, eye);
+    // Blades of grass are far too thin to see from the town.
+    if (this.grass)
+      this.grass.visible = Math.hypot(eye.x - this.heart.x, eye.y, eye.z - this.heart.z) < 1500;
   }
 
   private survey(course: readonly (readonly number[])[], fine: boolean) {
@@ -396,6 +401,7 @@ export class Khola {
     const mesh = new THREE.InstancedMesh(geo, mat, items.length);
     items.forEach((k, i) => mesh.setMatrixAt(i, k));
     mesh.name = 'kans grass';
+    this.grass = mesh;
     mesh.computeBoundingSphere();
     return mesh;
   }

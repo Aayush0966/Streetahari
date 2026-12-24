@@ -86,6 +86,8 @@ export class Mountains {
         float ends = smoothstep(0.0, 0.05, at.x) * smoothstep(1.0, 0.95, at.x);
         float cover = 1.0 - smoothstep(top - soft, top + soft * 0.6, at.y);
         if (cover < 0.004) discard;
+        // Right on the skyline the picture blends into empty sky: read just below it.
+        at.y = min(at.y, top - 14.0 / float(textureSize(uStrip, 0).y));
         vec2 slope = vec2(plane(0.0, at), plane(1.0, at)) * 2.0 - 1.0;
         float height = plane(2.0, at) * 8900.0;
         float away = plane(3.0, at);
@@ -100,11 +102,11 @@ export class Mountains {
         // Forest, then brown alp, then rock and snow.
         vec3 wood = mix(vec3(0.045, 0.105, 0.05), vec3(0.09, 0.15, 0.06), n(q * 1.3));
         vec3 alp = mix(vec3(0.15, 0.15, 0.09), vec3(0.2, 0.17, 0.13), n(q * 2.1 + 5.0));
-        vec3 rock = vec3(0.17, 0.17, 0.2);
+        vec3 rock = vec3(0.2, 0.2, 0.235);
         vec3 c = mix(wood, alp, smoothstep(2700.0, 3900.0, height + crag * 700.0));
         c = mix(c, rock, smoothstep(3900.0, 4700.0, height + crag * 400.0));
         float line = 4350.0 + 900.0 * smoothstep(0.35, 0.8, steep) - 700.0 * crag;
-        float snow = smoothstep(line, line + 420.0, height) * (1.0 - 0.8 * smoothstep(0.3, 0.52, steep + (crag - 0.35) * 0.3));
+        float snow = smoothstep(line, line + 420.0, height) * (1.0 - 0.78 * smoothstep(0.26, 0.58, steep + (crag - 0.35) * 0.3));
         c = mix(c, vec3(0.8, 0.84, 0.9), snow);
         float lit = max(dot(normal, uKeyDir), 0.0);
         vec3 sky = mix(uGround, uSky, normal.y * 0.5 + 0.5);
@@ -158,12 +160,14 @@ export class Mountains {
     const ang: number[] = [];
     const index: number[] = [];
     const rows = [FOOT, angles[0], 2, 6, angles[1]];
+    // The summits stand broad rather than as needles.
+    const drawn = (a: number) => (a > 2 ? 2 + (a - 2) * 0.92 : a);
     rows.forEach((a, j) => {
       for (let i = 0; i <= cols; i++) {
         const b = bearings[0] + ((bearings[1] - bearings[0]) * i) / cols;
         pos.push(
           Math.sin(b * RAD) * RADIUS,
-          Math.tan(a * RAD) * RADIUS,
+          Math.tan(drawn(a) * RAD) * RADIUS,
           -Math.cos(b * RAD) * RADIUS,
         );
         ang.push(b, a);

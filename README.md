@@ -68,6 +68,9 @@ Everything around it is data, not decoration:
   the shape of the bridge are not measured.
 - **Mechi Kali Pokhari** — the pond has its true outline and pavilion. The lotus, lamps and
   garden round it are an idea of how it could look, not a record.
+- **Round the town** — paddies, beds, hedges and garden trees between the last houses and
+  the fields. The land's colours come from the satellite; these small plots and trees are
+  typical, not surveyed.
 - **Live sky** — a real sun and moon over Itahari, daylight that follows the
   actual time, night lights after dark, and the Himalaya on the skyline. Monsoon rain
   leaves mirrors on the road; winter fog closes in on the lanes.
@@ -80,8 +83,11 @@ Everything around it is data, not decoration:
   uses the separate left lane, on every arm of the chowk. People walk
   the pavements and cross on the green man. Where they go is simulated, not recorded.
 
-The whole Phase 0 area renders in about 350 draw calls. Picture quality adapts to the
-device: phones skip the heavy effects, and a computer that struggles steps down by itself.
+On Medium the town and the country round it take 330–630 draw calls and under 2 million
+triangles, depending on the view. Picture quality adapts to the device: computers start at
+Medium, made for an ordinary laptop, and climb while the city runs smoothly. Medium can also
+step down when it doesn't. High and Low stay as chosen; High draws finer than the screen and
+shows small details from further away. Phones skip the effects.
 
 ## Getting around
 

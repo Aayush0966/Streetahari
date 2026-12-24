@@ -16,6 +16,7 @@ import { createFacadeAtlas, loadFacadeDoc, type FacadeAtlas } from '../kit/facad
 import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildLeftLanes } from '../kit/leftLanes';
 import { buildMarket } from '../kit/market';
+import { buildFringe } from './fringe';
 import { buildTrees, treeSpots } from '../kit/trees';
 import { buildSky, HORIZON, setSkyTime, SKY_MIST } from './sky';
 import { atItahariMinutes, itahariClock, itahariMinutes, sunPosition } from './celestial';
@@ -307,6 +308,7 @@ export class World {
   private readonly mountains = new Mountains();
   private north: North | null = null;
   private khola: Khola | null = null;
+  private fringe: ReturnType<typeof buildFringe> | null = null;
   private pokhari: Pokhari | null = null;
   private readonly swifts = buildSwifts();
   private readonly windTime = { value: 0 };
@@ -1589,6 +1591,9 @@ export class World {
         this.landscape.add(this.khola.group);
         this.scene.add(this.khola.group);
         this.extraLamps.push(...this.khola.lamps);
+        this.fringe = buildFringe(extras, khola, this.desktop);
+        this.landscape.add(this.fringe.group);
+        this.scene.add(this.fringe.group);
       }
       const slabs = compounds(result.data.buildings);
       const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
@@ -1803,6 +1808,7 @@ export class World {
     const eye = this.camera.position;
     this.north?.update(dt, eye);
     this.khola?.update(dt, eye);
+    this.fringe?.update(eye);
     this.pokhari?.update(dt, eye);
     this.sky.position.copy(eye);
     this.setNearPlane();
@@ -1813,6 +1819,9 @@ export class World {
       if (this.years.playing) this.setYear(this.years.year + dt * 0.62, true);
     } else {
       if (this.market) this.market.visible = now.market > 0.3;
+      const goods = this.market?.getObjectByName('vegetables') as THREE.InstancedMesh | undefined;
+      if (goods?.boundingSphere)
+        goods.visible = goods.boundingSphere.distanceToPoint(eye) < tier.details;
       this.festivals?.update(dt, NIGHT.value);
       this.folk?.update(
         dt,
