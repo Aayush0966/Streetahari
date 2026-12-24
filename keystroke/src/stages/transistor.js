@@ -1,5 +1,5 @@
 // 7. The transistor: three silicon sheets threaded through one gate. When the gate is on, current runs.
-import { THREE, random, FOG, FOG_GLSL, lerp } from '../util.js';
+import { THREE, random, FOG, FOG_GLSL, lerp, smooth } from '../util.js';
 
 const SHEETS = [-1.05, 0, 1.05];
 const GATE = 1.15; // half the gate's length along the sheets
@@ -21,7 +21,7 @@ void main(){
 // glassy blocks: bright at grazing angles, lit from within when current runs
 const GLASS = `
 varying vec3 vN, vP, vV, vW; varying float vZ;
-uniform vec3 color, hot; uniform float on, solid, lattice; ${FOG_GLSL}
+uniform vec3 color, hot; uniform float on, solid, lattice, fade; ${FOG_GLSL}
 void main(){
   float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.2);
   vec3 c = color * (.25 + .75 * max(0., vW.z) + .25 * abs(vW.x)) * mix(.55, 1., solid) + color * f * 1.5;
@@ -31,7 +31,7 @@ void main(){
   c *= 1. + lattice * .5 * smoothstep(.1, .8, at) * (1. - smoothstep(.2, .7, fw));
   c += hot * on * (.35 + f);
   float a = mix(.16 + f * .6 + on * .1, 1., solid);
-  gl_FragColor = vec4(fogged(c, vZ), a);
+  gl_FragColor = vec4(fogged(c, vZ), a * fade);
 }`;
 
 function glass(color, { solid = 0, hot = '#000000', lattice = 0, hotGain = 1 } = {}) {
@@ -47,6 +47,7 @@ function glass(color, { solid = 0, hot = '#000000', lattice = 0, hotGain = 1 } =
       on: { value: 0 },
       solid: { value: solid },
       lattice: { value: lattice },
+      fade: { value: 1 },
       ...FOG,
     },
   });
@@ -75,7 +76,8 @@ function faceted(w, d, h, cut) {
 export function createTransistor() {
   const group = new THREE.Group();
   const mats = {
-    sheet: glass('#5e86c9', { solid: 1, hot: '#7fb4ff', lattice: 1, hotGain: 1.5 }),
+    sheet: glass('#5e86c9', { solid: 1, hot: '#7fb4ff', lattice: 0.4, hotGain: 1.1 }),
+    core: glass('#22406e', { solid: 0.9, hot: '#3d6fc0', hotGain: 0.5 }),
     ends: glass('#2b6bd6', { solid: 0.25, hot: '#3f7dff', hotGain: 0.8 }),
     gate: glass('#ffae2b', { solid: 0.12, hot: '#ff9d1c', hotGain: 0.95 }),
     oxide: glass('#9fc4e8', { hot: '#ffffff', hotGain: 0.1 }),
@@ -93,7 +95,7 @@ export function createTransistor() {
   // shaders read local positions, so geometry is moved rather than the mesh
   const box = (w, d, h, x, y, z) => new THREE.BoxGeometry(w, d, h).translate(x, y, z);
   for (const z of SHEETS) {
-    add(box(5.2, 2.1, 0.3, 0, 0, z), mats.sheet, 0, 0, 0);
+    add(box(5.2, 2.06, 0.26, 0, 0, z), z ? mats.sheet : mats.core, 0, 0, 0);
     add(box(GATE * 2, 2.34, 0.54, 0, 0, z), mats.oxide, 0, 0, 0, 2);
   }
   add(box(GATE * 2, 3.5, 4.1, 0, 0, 0.18), mats.gate, 0, 0, 0, 4);
@@ -104,6 +106,9 @@ export function createTransistor() {
     add(new THREE.BoxGeometry(1.1, 20, 0.7), mats.metal, s * 2.95, 9.4, 5.2);
   }
   add(new THREE.BoxGeometry(0.9, 0.9, 2.4), mats.metal, 0, 1.0, 3.4);
+  for (const m of group.children)
+    if ([mats.gate, mats.oxide, mats.spacer, mats.metal].includes(m.material))
+      m.userData.shell = true;
   add(new THREE.BoxGeometry(200, 200, 1), mats.base, 0, 0, -2.9);
 
   // neighbours: billions more, fading into the fog
@@ -127,6 +132,87 @@ export function createTransistor() {
   crowd(box(GATE * 2, 3.5, 3.6, 0, 0, -0.1), dimGate);
   crowd(faceted(1.35, 1.75, 1.6, 0.55).translate(-2.85, 0, 0), dimEnds);
   crowd(faceted(1.35, 1.75, 1.6, 0.55).translate(2.85, 0, 0), dimEnds);
+
+  // the silicon itself: two interlocked face-centred lattices, the diamond structure
+  const A = LATTICE;
+  const base = [
+    [0, 0, 0],
+    [0, 0.5, 0.5],
+    [0.5, 0, 0.5],
+    [0.5, 0.5, 0],
+  ];
+  const at = [];
+  const kind = [];
+  const nx = 31;
+  const ny = 13;
+  for (const z0 of SHEETS)
+    for (let x = -nx; x < nx; x++)
+      for (let y = -ny; y < ny; y++)
+        for (let z = -2; z < 2; z++)
+          for (const b of base)
+            for (const q of [0, 0.25]) {
+              const px = (x + b[0] + q) * A;
+              const py = (y + b[1] + q) * A;
+              const pz = (z + b[2] + q) * A;
+              const skin = Math.abs(py) > ny * A - 0.05 || Math.abs(pz + 0.01) > 0.115;
+              const close = z0 === 0 && Math.abs(px) < 1.35 && Math.abs(py) < 0.95;
+              if (!skin && !close) continue;
+              at.push(px, py, pz + z0);
+              // roughly one atom in a few hundred is a dopant
+              kind.push(
+                Math.sin(px * 91.7 + py * 47.3 + pz * 13.9) > 0.9994 ? 1 : 0,
+                z0 === 0 ? 1 : 0,
+              );
+            }
+  const ag = new THREE.BufferGeometry();
+  ag.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  ag.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 2));
+  const au = {
+    size: { value: 1 },
+    on: { value: 0 },
+    time: { value: 0 },
+    deep: { value: 0 },
+    flow: { value: 0 },
+    finger: { value: new THREE.Vector2(9, 9) },
+    ...FOG,
+  };
+  const atoms = new THREE.Points(
+    ag,
+    new THREE.ShaderMaterial({
+      uniforms: au,
+      vertexShader: `
+      attribute vec2 kind; uniform float size, time, deep, on, flow; uniform vec2 finger; varying float vZ, vKind, vGlow;
+      void main(){
+        vec3 p = position;
+        // heat: every atom shivers in place
+        p += .0035 * vec3(sin(time * 9. + p.y * 400.), sin(time * 8. + p.z * 300.), sin(time * 10. + p.x * 500.));
+        vec2 d = p.xy - finger; float push = exp(-dot(d, d) * 90.) * deep * kind.y;
+        p.xy += normalize(d + 1e-4) * push * .035; p.z += push * .05;
+        vGlow = on * (.35 + .65 * pow(.5 + .5 * sin(p.x * 9. - flow * 30. + sin(p.y * 7.) * 1.4), 4.)) + push * .8;
+        vKind = kind.x;
+        vec4 m = modelViewMatrix * vec4(p, 1.); vZ = -m.z;
+        gl_Position = projectionMatrix * m;
+        gl_PointSize = kind.y < .5 && deep > .9 ? 0. : size * (1. + kind.x * .25) / vZ;
+      }`,
+      fragmentShader: `
+      varying float vZ, vKind, vGlow; ${FOG_GLSL}
+      void main(){
+        vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q);
+        if (r > 1.) discard;
+        vec3 n = vec3(q.x, -q.y, sqrt(1. - r));
+        vec3 base = mix(vec3(.16, .30, .52), vec3(.95, .55, .08), vKind);
+        float light = max(0., dot(n, normalize(vec3(-.5, .7, .6))));
+        vec3 h = normalize(vec3(-.5, .7, .6) + vec3(0., 0., 1.));
+        vec3 c = base * (.13 + light * 1.1) + pow(max(0., dot(n, h)), 40.) * .8;
+        c += vec3(.25, .4, .7) * pow(1. - n.z, 3.) * .7;
+        c += vec3(.16, .42, 1.) * vGlow * (.25 + .5 * n.z);
+        gl_FragColor = vec4(fogged(c, vZ), 1.);
+      }`,
+    }),
+  );
+  atoms.frustumCulled = false;
+  group.add(atoms);
+  const upper = group.children.filter((m) => m.material === mats.sheet);
 
   // electrons
   const N = 1500;
@@ -183,6 +269,7 @@ export function createTransistor() {
       }`,
     }),
   );
+  // the glow of a working channel, spilling out into the dark
   electrons.frustumCulled = false;
   electrons.renderOrder = 6;
   group.add(electrons);
@@ -195,7 +282,19 @@ export function createTransistor() {
       return g;
     },
     setLetter() {},
+    hover: (p) => au.finger.value.lerp(p, 0.5),
+    /** true when p is on the gold gate */
+    onGate: (p) => Math.abs(p.x) < GATE + 0.3 && Math.abs(p.y) < 2.2,
     update({ local, dt, t, gate, pointScale }) {
+      // past the switch, everything but the middle sheet gets out of the way
+      const deep = smooth(0.05, 0.26, local);
+      const clear = 1 - deep;
+      for (const m of [mats.gate, mats.oxide, mats.spacer, mats.ends])
+        m.uniforms.fade.value = clear;
+      for (const m of group.children) if (m.userData.shell ?? false) m.visible = deep < 0.99;
+      for (const m of upper) m.visible = deep < 0.3;
+      au.deep.value = deep;
+      au.time.value = t;
       // the gate has a little spring in it, so switching feels physical
       const h = Math.min(dt, 0.03);
       v += ((gate - g) * 260 - v * 22) * h;
@@ -208,7 +307,10 @@ export function createTransistor() {
       eu.on.value = Math.min(1, on);
       eu.flow.value += h * 0.42 * on;
       eu.time.value = t;
-      eu.size.value = pointScale * 0.1 * group.scale.x;
+      au.on.value = Math.min(1, on);
+      au.flow.value = eu.flow.value;
+      au.size.value = pointScale * 0.036 * group.scale.x;
+      eu.size.value = pointScale * lerp(0.1, 0.045, deep) * group.scale.x;
       electrons.visible = local > -0.6;
     },
   };

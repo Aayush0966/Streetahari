@@ -1,23 +1,22 @@
-// 2. The browser: the page's own nested boxes, stepped like an amphitheatre around the letter's outline.
-import { THREE, frameGeometry, textPlane, dispose, lerp } from '../util.js';
+// 2. The browser: the page's own nested boxes, stepped like an amphitheatre around the letter's
+// outline. The outline is soft: you can pull it out of shape.
+import { THREE, bevelFrame, textPlane, lerp, smooth } from '../util.js';
 import { SKIN } from '../scale.js';
+import { createBurst } from '../burst.js';
 
 const EM = 2.4;
-const TAGS = ['<html>', '<body>', '<header>', '<kbd>'];
-// the colours browser developer tools use for margin, border and padding
-const BOX = { margin: '#f2a25c', border: '#fbd98a', padding: '#8cc98a' };
-const PAPER = '#7db4ee';
+const DEEP = 0.66;
+const PULL = 0.42; // how far a tug spreads
+const TAGS = ['<html>', '<body>', '<main>', '<input>'];
+const STEP = ['#0f7f86', '#e0912c', '#e9efec'];
 
 export function createBrowser() {
   const group = new THREE.Group();
   const frames = new THREE.Group();
   group.add(frames);
-  const mat = Object.fromEntries(
-    Object.entries({ ...BOX, paper: PAPER }).map(([k, color]) => [
-      k,
-      new THREE.MeshStandardMaterial({ color, roughness: 0.85, envMapIntensity: 0.6 }),
-    ]),
-  );
+  const lacquer = (color, roughness = 0.38) =>
+    new THREE.MeshStandardMaterial({ color, roughness, envMapIntensity: 0.9 });
+  const mats = STEP.map((c) => lacquer(c));
   const levels = 12;
   const zAt = (i) => 9.5 * (1.32 / 9.5) ** (i / (levels - 1));
   const half = (z) => [0.7 * z + 0.5, 0.46 * z + 0.33];
@@ -27,122 +26,195 @@ export function createBrowser() {
     const [w, h] = half(z);
     const [ow, oh] = i ? half(zAt(i - 1)) : [w * 3, h * 3];
     const m = new THREE.Mesh(
-      frameGeometry(ow + 0.02 * z, oh + 0.02 * z, w, h, z * 0.13),
-      [mat.margin, mat.border, mat.padding][i % 3],
+      bevelFrame(ow + 0.04 * z, oh + 0.04 * z, w, h, 0.07 * z, z * 0.15, 0.022 * z),
+      mats[i % 3],
     );
     m.position.z = z;
     m.castShadow = m.receiveShadow = true;
     frames.add(m);
     steps.push({ m, i });
     if (i % 3 === 0) {
-      const label = textPlane(TAGS[i / 3], z * 0.075, { align: 'left', weight: 600 });
+      const label = textPlane(TAGS[i / 3], z * 0.075, {
+        align: 'left',
+        weight: 650,
+        color: '#fff',
+      });
       const topH = Math.min(oh, h * 1.18);
-      label.position.set(-w, (h + topH) / 2, z + 0.004 * z);
-      m.userData.label = label;
+      label.position.set(-w + 0.06 * z, (h + topH) / 2, z + 0.004 * z);
       frames.add(label);
-      steps.push({ m: label, i, dx: -w, dy: (h + topH) / 2 });
+      steps.push({ m: label, i, dx: -w + 0.06 * z, dy: (h + topH) / 2 });
     }
   }
 
-  const sheetMat = mat.paper;
-  const wallMat = new THREE.ShaderMaterial({
+  const sheetMat = lacquer('#f7faf9', 0.32);
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: '#12313a',
+    roughness: 0.3,
+    metalness: 0.2,
     side: THREE.DoubleSide,
-    vertexShader: `varying float vZ; void main(){ vZ = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `varying float vZ; void main(){
-      float k = clamp((${SKIN.toFixed(1)} - vZ) / .66, 0., 1.);
-      vec3 c = mix(vec3(.10, .34, .80), vec3(.004, .03, .62), smoothstep(0., .7, k));
-      gl_FragColor = vec4(c, 1.); }`,
   });
-  const onMat = new THREE.MeshBasicMaterial({ color: '#0b0b0b' });
-  const offMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const lineMat = new THREE.LineBasicMaterial({ color: '#0b0b0b' });
-  let text = null;
-  let points = new THREE.Group();
+  const floorMat = new THREE.MeshBasicMaterial({ color: '#06127a' });
+  const onMat = new THREE.MeshStandardMaterial({
+    color: '#0f7f86',
+    roughness: 0.25,
+    metalness: 0.3,
+  });
+  const offMat = new THREE.MeshStandardMaterial({
+    color: '#f0a51e',
+    roughness: 0.2,
+    metalness: 0.1,
+  });
+  const lineMat = new THREE.LineBasicMaterial({ color: '#0f3a42' });
+
+  const text = new THREE.Group();
+  group.add(text);
+  const top = new THREE.Mesh(new THREE.BufferGeometry(), sheetMat);
+  top.position.z = SKIN;
+  top.receiveShadow = true;
+  const wall = new THREE.Mesh(new THREE.BufferGeometry(), wallMat);
+  wall.receiveShadow = true;
+  // the way down: opens onto the deep blue of the system below
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 7), floorMat);
+  floor.position.z = SKIN - DEEP;
+  text.add(top, wall, floor);
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const ball = new THREE.SphereGeometry(0.5, 18, 12);
+  let dots = [];
+  let lines = null;
+  let loops = [];
+  let holes = [];
+  let handles = [];
+  const tug = {
+    at: new THREE.Vector2(),
+    d: new THREE.Vector2(),
+    v: new THREE.Vector2(),
+    held: false,
+    live: false,
+  };
+
+  const burst = createBurst({
+    count: 442,
+    reach: 0.7,
+    size: 0.075,
+    shape: 'cube',
+    fall: 1.9,
+    spin: 12,
+    seed: 5,
+    material: lacquer('#f4f8f8', 0.25),
+  });
+  group.add(burst.mesh);
+
+  const move = (p) => {
+    if (!tug.live) return p;
+    const k = Math.exp(-p.distanceToSquared(tug.at) / (2 * PULL * PULL));
+    return p.clone().addScaledVector(tug.d, k);
+  };
+  function build() {
+    const L = loops.map((l) => l.map(move));
+    const sheet = new THREE.Shape([
+      new THREE.Vector2(-6, -5),
+      new THREE.Vector2(6, -5),
+      new THREE.Vector2(6, 5),
+      new THREE.Vector2(-6, 5),
+    ]);
+    L.forEach((l, i) => holes[i] % 2 === 0 && sheet.holes.push(new THREE.Path(l)));
+    const shapes = [sheet];
+    L.forEach((l, i) => holes[i] % 2 === 1 && shapes.push(new THREE.Shape(l)));
+    top.geometry.dispose();
+    top.geometry = new THREE.ShapeGeometry(shapes);
+    const pos = [];
+    const nor = [];
+    const idx = [];
+    for (const l of L) {
+      const n = l.length;
+      for (let i = 0; i < n; i++) {
+        const p = l[i];
+        const r = l[(i + 1) % n];
+        const b = pos.length / 3;
+        const dx = r.x - p.x;
+        const dy = r.y - p.y;
+        const m = Math.hypot(dx, dy) || 1;
+        pos.push(p.x, p.y, SKIN, p.x, p.y, SKIN - DEEP, r.x, r.y, SKIN, r.x, r.y, SKIN - DEEP);
+        for (let q = 0; q < 4; q++) nor.push(dy / m, -dx / m, 0);
+        idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3);
+      }
+    }
+    wall.geometry.dispose();
+    wall.geometry = new THREE.BufferGeometry();
+    wall.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    wall.geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    wall.geometry.setIndex(idx);
+    const o = new THREE.Object3D();
+    for (const { mesh, list, kind, size } of dots) {
+      list.forEach((q, i) => {
+        const p = move(q);
+        o.position.set(p.x, p.y, SKIN + (kind ? 0.03 : 0.12));
+        o.scale.setScalar(kind ? size : size * 1.05);
+        o.updateMatrix();
+        mesh.setMatrixAt(i, o.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (lines) {
+      const a = lines.geometry.attributes.position;
+      handles.forEach((h, i) => {
+        const p = move(h.p);
+        a.setXYZ(i, p.x, p.y, h.z);
+      });
+      a.needsUpdate = true;
+    }
+  }
 
   return {
     group,
     setLetter(L) {
-      if (text) {
-        text.traverse((o) => o.geometry?.dispose());
-        text.removeFromParent();
-      }
-      text = new THREE.Group();
       const [ix, iy] = L.ink;
       const P = ([x, y]) => new THREE.Vector2((x - ix) * EM, (y - iy) * EM);
-      const loops = L.shape.contours.map((c) => c.line.map(P));
-
-      // the page surface with the letter cut out of it; counters stay as islands
-      const depthOf = loops.map(
-        (l, i) => loops.filter((o, j) => j !== i && inside(l[0], o)).length,
-      );
-      const sheet = new THREE.Shape([
-        new THREE.Vector2(-6, -5),
-        new THREE.Vector2(6, -5),
-        new THREE.Vector2(6, 5),
-        new THREE.Vector2(-6, 5),
-      ]);
-      loops.forEach((l, i) => depthOf[i] % 2 === 0 && sheet.holes.push(new THREE.Path(l)));
-      const shapes = [sheet];
-      loops.forEach((l, i) => depthOf[i] % 2 === 1 && shapes.push(new THREE.Shape(l)));
-      const top = new THREE.Mesh(new THREE.ShapeGeometry(shapes), sheetMat);
-      top.position.z = SKIN;
-      top.receiveShadow = true;
-      text.add(top);
-
-      const pos = [];
-      const idx = [];
-      for (const l of loops) {
-        const n = l.length;
-        const b = pos.length / 3;
-        for (const p of l) pos.push(p.x, p.y, SKIN, p.x, p.y, SKIN - 0.66);
-        for (let i = 0; i < n; i++) {
-          const a = b + i * 2;
-          const c = b + ((i + 1) % n) * 2;
-          idx.push(a, a + 1, c, c, a + 1, c + 1);
-        }
+      loops = L.shape.contours.map((c) => c.line.map(P));
+      holes = loops.map((l, i) => loops.filter((o, j) => j !== i && inside(l[0], o)).length);
+      tug.live = tug.held = false;
+      tug.d.set(0, 0);
+      for (const d of dots) {
+        d.mesh.dispose();
+        d.mesh.removeFromParent();
       }
-      const wallGeo = new THREE.BufferGeometry();
-      wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      wallGeo.setIndex(idx);
-      text.add(new THREE.Mesh(wallGeo, wallMat));
-
-      // the points and handles the type designer placed
-      points = new THREE.Group();
-      text.add(points);
       const nodes = L.shape.contours.flatMap((c) => c.nodes);
-      const many = nodes.length > 90;
-      const size = many ? 0.018 : 0.036;
-      const box = new THREE.BoxGeometry(1, 1, 1);
-      const o = new THREE.Object3D();
-      for (const kind of [1, 0]) {
-        const list = nodes.filter((q) => q[2] === kind);
-        if (!list.length) continue;
-        const geo = kind ? box : new THREE.SphereGeometry(0.5, 14, 10);
-        const inst = new THREE.InstancedMesh(geo, kind ? onMat : offMat, list.length);
-        list.forEach((q, i) => {
-          const p = P(q);
-          o.position.set(p.x, p.y, SKIN + (kind ? 0.03 : 0.12));
-          o.scale.setScalar(kind ? size : size * 0.95);
-          o.updateMatrix();
-          inst.setMatrixAt(i, o.matrix);
-        });
-        inst.castShadow = true;
-        points.add(inst);
+      const size = nodes.length > 90 ? 0.022 : 0.046;
+      dots = [1, 0]
+        .map((kind) => ({ kind, size, list: nodes.filter((q) => q[2] === kind).map(P) }))
+        .filter((d) => d.list.length);
+      for (const d of dots) {
+        d.mesh = new THREE.InstancedMesh(
+          d.kind ? box : ball,
+          d.kind ? onMat : offMat,
+          d.list.length,
+        );
+        d.mesh.castShadow = true;
+        d.mesh.frustumCulled = false;
+        text.add(d.mesh);
       }
-      const hp = [];
+      handles = [];
       for (const c of L.shape.contours)
         for (const [x0, y0, x1, y1] of c.handles) {
           const on0 = c.nodes.some((q) => q[2] && near(q, x0, y0));
-          const a = P([x0, y0]);
-          const b = P([x1, y1]);
-          hp.push(a.x, a.y, SKIN + (on0 ? 0.03 : 0.12), b.x, b.y, SKIN + (on0 ? 0.12 : 0.03));
+          handles.push(
+            { p: P([x0, y0]), z: SKIN + (on0 ? 0.03 : 0.12) },
+            { p: P([x1, y1]), z: SKIN + (on0 ? 0.12 : 0.03) },
+          );
         }
-      const lg = new THREE.BufferGeometry();
-      lg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3));
-      points.add(new THREE.LineSegments(lg, lineMat));
-      group.add(text);
-
-      // boxes nearer the letter are centred on it, outer ones on our path
+      if (lines) {
+        lines.geometry.dispose();
+        lines.removeFromParent();
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute(
+        'position',
+        new THREE.BufferAttribute(new Float32Array(handles.length * 3), 3),
+      );
+      lines = new THREE.LineSegments(g, lineMat);
+      lines.frustumCulled = false;
+      text.add(lines);
+      build();
       const cx = -ix * EM;
       const cy = (L.shape.mid[1] - iy) * EM;
       for (const s of steps) {
@@ -151,10 +223,45 @@ export function createBrowser() {
         s.m.position.y = cy * k + (s.dy ?? 0);
       }
     },
-    update({ local }) {
-      points.visible = local < 0.6;
+    /** Take hold of the outline near p. */
+    grab(p) {
+      let best = 0.5;
+      for (const l of loops)
+        for (const q of l) {
+          const d = Math.hypot(q.x - p.x, q.y - p.y);
+          if (d < best) {
+            best = d;
+            tug.at.copy(q);
+          }
+        }
+      if (best === 0.5) return false;
+      tug.d.set(0, 0);
+      tug.v.set(0, 0);
+      tug.held = tug.live = true;
+      tug.start = p.clone();
+      return true;
     },
-    dispose: () => dispose(group),
+    drag(p) {
+      tug.d.subVectors(p, tug.start).clampLength(0, 1.1);
+    },
+    release: () => (tug.held = false),
+    update({ local, dt }) {
+      for (const d of dots) d.mesh.visible = local < 0.56;
+      if (lines) lines.visible = local < 0.56;
+      floor.visible = local < 0.7;
+      floorMat.color.setRGB(0.004, 0.02, 0.22).multiplyScalar(0.6 + 1.6 * smooth(0.2, 0.7, local));
+      if (tug.live) {
+        if (!tug.held) {
+          // it springs back like rubber
+          const h = Math.min(dt, 0.03);
+          tug.v.addScaledVector(tug.d, -240 * h).multiplyScalar(Math.exp(-7 * h));
+          tug.d.addScaledVector(tug.v, h);
+          if (tug.d.length() < 0.002 && tug.v.length() < 0.02) tug.live = false;
+        }
+        build();
+      }
+      burst.update(local);
+    },
   };
 }
 

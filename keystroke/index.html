@@ -5,16 +5,19 @@
     <title>Keystroke</title>
     <meta
       name="claude:search"
-      content="Keystroke is an interactive 3D website. You press one key and fall inside the computer in one continuous zoom: through the screen's pixels, the browser, the operating system, the processor and its copper wiring, down to a single transistor that switches for the letter you pressed. It works like a powers-of-ten film with sound, scrolling to steer and dragging to look around."
+      content="Keystroke is an interactive 3D website. You press one key on a sunlit desk and fall inside the computer in one continuous zoom: into the monitor, through its pixels, the browser, the operating system, the processor and its copper wiring, down to a single transistor that switches for the letter you pressed, and the silicon atoms it is made of. It works like a powers-of-ten film with a recorded score, and every layer can be touched: draw with pixels, bend the letter, spin the system dial, flip the bits."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#d21208" />
+    <meta name="theme-color" content="#5d7f74" />
     <link rel="preload" href="fonts/national-park.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="modulepreload" href="vendor/three.module.min.js" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <canvas id="view" aria-label="A 3D journey from a keyboard down to one transistor"></canvas>
+    <canvas
+      id="view"
+      aria-label="A 3D journey from a desk down to one transistor and its atoms"
+    ></canvas>
     <div id="veil"></div>
 
     <header>
@@ -23,7 +26,9 @@
       </p>
       <div id="tools">
         <button type="button" id="play">Pause</button>
-        <button type="button" id="sound">Sound on</button>
+        <label id="sound"
+          >Sound <input type="range" id="volume" min="0" max="100" step="5"
+        /></label>
       </div>
     </header>
 
@@ -32,7 +37,7 @@
         <h1 id="again">Press any key</h1>
         <p>
           You’ll fall through the screen, the browser, the operating system and the chip, down to
-          one transistor switching for your letter.
+          the one switch that knows your letter.
         </p>
         <button type="button" id="native">Use my phone’s keyboard</button>
         <input
@@ -48,9 +53,13 @@
       <section id="story" aria-live="polite">
         <h2 id="title"></h2>
         <p id="text"></p>
+        <p id="touch"></p>
+        <p id="credit" hidden>
+          Piano: Salamander Grand by Alexander Holm, CC BY 3.0. Room light: Poly Haven.
+        </p>
         <div id="actions">
           <button type="button" id="flip" hidden></button>
-          <button type="button" id="up" hidden>Rise back to the keyboard</button>
+          <button type="button" id="up" hidden>Rise back to the desk</button>
         </div>
       </section>
 

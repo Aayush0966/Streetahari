@@ -1,7 +1,8 @@
 // 1. The screen: every pixel is three lights, and the letter is where they are off.
 import { THREE, smooth } from '../util.js';
 import { GRID, PX_PER_EM } from '../letter.js';
-import { LEGEND_EM } from './keyboard.js';
+import { LEGEND_EM } from './desk.js';
+import { createBurst } from '../burst.js';
 import { RATIO, SKIN } from '../scale.js';
 
 const CELL = (LEGEND_EM * RATIO) / PX_PER_EM;
@@ -15,11 +16,13 @@ void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * v
 const FRAG = `
 varying vec3 vP;
 uniform sampler2D glyph; uniform vec2 target; uniform vec3 eye;
-uniform float cell, split, open, alpha, time, wave, depth, gain; uniform vec2 sub;
+uniform sampler2D paint;
+uniform float cell, split, open, alpha, time, wave, depth, gain, touch; uniform vec2 sub, finger, from;
 float ink(vec2 id, float s){
   vec2 uv = (vec2(id.x * 3. + s, id.y) + .5) / vec2(${GRID}. * 3., ${GRID}.);
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 0.;
-  return texture2D(glyph, uv).r;
+  float p = texture2D(paint, (id + .5) / ${GRID}.).r;
+  return abs(texture2D(glyph, uv).r - step(.5, p));
 }
 float rr(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 void main(){
@@ -45,9 +48,12 @@ void main(){
   vec2 hit = q + rd.xy * tHit;
   float lit = side < floorT ? .22 + .78 * down * down : 1.15 - .35 * dot(hit / sub, hit / sub) * .5;
   float shimmer = 1. + .05 * sin(time * 3. + id.x * 1.7 + id.y * 2.3);
-  float w = length(vP.xy) - wave;
+  // the lamps lean towards your finger
+  float near_ = exp(-dot(vP.xy - finger, vP.xy - finger) * .55) * touch;
+  float w = length(vP.xy - from) - wave;
   float ring = exp(-w * w * .8) * step(.01, wave);
-  vec3 c = lamp * lit * on * gain * shimmer * (1. + ring * .9);
+  vec3 c = lamp * lit * on * gain * shimmer * (1. + ring * 1.6 + near_ * .7);
+  c += lamp * near_ * (1. - on) * .1;
   c += lamp * (1. - on) * (.012 + .02 * (1. - down)) ;
   vec3 rim = vec3(.03) * smoothstep(.012 * cell, 0., abs(edge));
   vec3 metal = vec3(.006) + rim;
@@ -92,7 +98,15 @@ export function createPixels() {
     wave: { value: 0 },
     gain: { value: 3 },
     depth: { value: CELL * 0.5 },
+    finger: { value: new THREE.Vector2(0, 0) },
+    touch: { value: 0 },
+    from: { value: new THREE.Vector2() },
+    paint: { value: null },
   };
+  const paint = new THREE.DataTexture(new Uint8Array(GRID * GRID), GRID, GRID, THREE.RedFormat);
+  paint.unpackAlignment = 1;
+  paint.needsUpdate = true;
+  uniforms.paint.value = paint;
   const sheet = new THREE.Mesh(
     new THREE.PlaneGeometry(90, 90).translate(0, 0, SKIN),
     new THREE.ShaderMaterial({
@@ -119,6 +133,35 @@ export function createPixels() {
   );
   shaft.geometry.setIndex([...shaft.geometry.index.array.slice(0, 24)]); // no top, no floor
   group.add(shaft);
+  // the cover glass, once it goes
+  const burst = createBurst({
+    count: 408,
+    reach: 0.62,
+    size: 0.11,
+    thick: 0.1,
+    seed: 2,
+    material: new THREE.MeshStandardMaterial({
+      color: '#cfe9ef',
+      roughness: 0.04,
+      metalness: 0.95,
+      envMapIntensity: 1.6,
+      transparent: true,
+      opacity: 0.62,
+    }),
+  });
+  group.add(burst.mesh);
+  const cellAt = (p) => [
+    Math.floor(p.x / CELL + 0.5) + uniforms.target.value.x,
+    Math.floor(p.y / CELL + 0.5) + uniforms.target.value.y,
+  ];
+  let brush = 0;
+  let ripple = 0;
+  const dab = (p) => {
+    const [x, y] = cellAt(p);
+    if (x < 0 || y < 0 || x >= GRID || y >= GRID) return;
+    paint.image.data[y * GRID + x] = brush;
+    paint.needsUpdate = true;
+  };
 
   return {
     group,
@@ -126,15 +169,35 @@ export function createPixels() {
       tex.image.data.set(L.raster);
       tex.needsUpdate = true;
       uniforms.target.value.set(L.target.x, L.target.y);
+      paint.image.data.fill(0);
+      paint.needsUpdate = true;
     },
-    update({ local, t, camera, pulse }) {
+    /** Press a pixel to switch it; keep dragging to draw. */
+    grab(p) {
+      const [x, y] = cellAt(p);
+      brush = paint.image.data[y * GRID + x] ? 0 : 255;
+      uniforms.from.value.copy(p);
+      ripple = 0.001;
+      dab(p);
+      return true;
+    },
+    drag: dab,
+    release() {},
+    hover(p) {
+      uniforms.finger.value.lerp(p, 0.35);
+    },
+    update({ local, t, dt, camera, pulse, pointing }) {
+      uniforms.touch.value += (pointing - uniforms.touch.value) * (1 - Math.exp(-dt * 6));
+      if (ripple) ripple = ripple > 1.2 ? 0 : ripple + dt;
+      if (pulse) uniforms.from.value.set(0, 0);
+      burst.update(local);
       uniforms.time.value = t;
       uniforms.alpha.value = smooth(-0.2, -0.05, local);
       sheet.visible = uniforms.alpha.value > 0;
       uniforms.split.value = smooth(-0.06, 0.14, local);
       uniforms.gain.value = 2.7 - 1.1 * smooth(0.1, 0.6, local);
       uniforms.open.value = smooth(0.52, 0.62, local);
-      uniforms.wave.value = pulse * 26;
+      uniforms.wave.value = pulse ? pulse * 26 : ripple * 16;
       uniforms.eye.value.copy(camera.position).divideScalar(group.scale.x);
       shaft.visible = local > 0.5;
       su.dawn.value = smooth(0.66, 0.9, local);

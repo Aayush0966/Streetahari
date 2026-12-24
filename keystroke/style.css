@@ -22,7 +22,7 @@ body {
   overscroll-behavior: none;
 }
 body {
-  background: #d21208;
+  background: #5d7f74;
   color: var(--ink);
   font:
     500 17px/1.45 'National Park',
@@ -128,6 +128,29 @@ button:focus-visible {
 #tools button:hover {
   background: rgb(var(--paper) / 0.6);
 }
+#sound {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: rgb(var(--paper) / 0.3);
+  font-weight: 600;
+  pointer-events: auto;
+}
+#volume {
+  width: 92px;
+  height: 44px;
+  margin: 0;
+  accent-color: #f0a51e;
+  cursor: pointer;
+}
+#volume:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -6px;
+  border-radius: 10px;
+}
 #play {
   visibility: hidden;
 }
@@ -135,37 +158,37 @@ button:focus-visible {
   visibility: visible;
 }
 
+/* the words are on the monitor; these are for screen readers, and for browsers without 3D */
 #intro {
   position: fixed;
-  top: clamp(84px, 13vh, 150px);
   left: var(--edge);
   right: var(--edge);
+  bottom: max(18px, env(safe-area-inset-bottom));
   text-align: center;
   pointer-events: none;
-  transition:
-    opacity 0.35s,
-    transform 0.6s cubic-bezier(0.5, 0, 0.8, 0.4);
+  transition: opacity 0.3s;
 }
-h1 {
-  font-size: clamp(46px, 8.4vw, 124px);
-  font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.02em;
-}
+#intro h1,
 #intro p {
-  max-width: 34em;
-  margin: 14px auto 0;
-  font-size: clamp(17px, 1.45vw, 21px);
-  text-wrap: balance;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.no-3d #intro {
+  bottom: 40vh;
+}
+.no-3d #intro h1 {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font-size: clamp(46px, 8vw, 110px);
 }
 .diving #intro {
   opacity: 0;
   visibility: hidden;
-  transform: scale(1.5);
-  transition:
-    opacity 0.35s,
-    transform 0.6s cubic-bezier(0.5, 0, 0.8, 0.4),
-    visibility 0s 0.4s;
 }
 #native {
   display: none;
@@ -207,8 +230,8 @@ h1 {
   inset: 0 -140px -110px -160px;
   background: radial-gradient(
     closest-side,
-    rgb(var(--paper) / 0.72),
-    rgb(var(--paper) / 0.5) 45%,
+    rgb(var(--paper) / 0.86),
+    rgb(var(--paper) / 0.66) 50%,
     transparent
   );
 }
@@ -228,6 +251,23 @@ h2 {
   margin-top: 12px;
   max-width: 29em;
   font-size: clamp(16px, 1.3vw, 19px);
+}
+#touch {
+  margin-top: 12px;
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 700;
+  color: #ffc95a;
+}
+.dark-ink #touch {
+  color: #7a4a00;
+}
+#credit {
+  margin-top: 10px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+#touch:empty {
+  display: none;
 }
 #actions {
   display: flex;
@@ -361,7 +401,10 @@ nav {
   inset: auto var(--edge) 12vh;
   text-align: center;
 }
-.no-3d #intro p,
+#fallback {
+  max-width: 40em;
+  margin-inline: auto;
+}
 .no-3d #native {
   display: none;
 }
@@ -375,14 +418,19 @@ nav {
     display: none;
   }
   nav {
-    top: 40%;
+    top: 35%;
+  }
+  .diving #brand {
+    font-size: 0;
   }
   #rail button {
-    min-height: 44px;
+    min-height: 40px;
+  }
+  #volume {
+    width: 64px;
   }
 }
 @media (max-height: 520px) {
-  #intro p,
   #rail b,
   #hint {
     display: none;
@@ -399,12 +447,6 @@ nav {
   #text {
     font-size: 15px;
     margin-top: 6px;
-  }
-  #intro {
-    top: 56px;
-  }
-  h1 {
-    font-size: 40px;
   }
   #rail button {
     min-height: 32px;

@@ -1,6 +1,7 @@
 // 4. The processor: a bare die on its green board.
 import { THREE, random, canvas, canvasTexture, smooth, FOG, FOG_GLSL } from '../util.js';
 import { SKIN } from '../scale.js';
+import { createBurst } from '../burst.js';
 
 const HALF = 3.6;
 
@@ -59,7 +60,7 @@ function boardTexture() {
   const N = 2048;
   const rnd = random(8);
   return canvas(N, N, (g) => {
-    g.fillStyle = '#0b7d3e';
+    g.fillStyle = '#0a4a3b';
     g.fillRect(0, 0, N, N);
     g.lineCap = 'round';
     g.lineJoin = 'round';
@@ -69,7 +70,7 @@ function boardTexture() {
       let d = Math.floor(rnd() * 8);
       const lanes = 1 + Math.floor(rnd() * 5);
       const legs = Array.from({ length: 3 }, () => [40 + rnd() * 260, rnd() < 0.5 ? 1 : -1]);
-      g.strokeStyle = i % 3 ? '#0f9049' : '#096b34';
+      g.strokeStyle = i % 3 ? '#10604c' : '#083d31';
       g.lineWidth = 3.4;
       for (let l = 0; l < lanes; l++) {
         g.beginPath();
@@ -88,7 +89,7 @@ function boardTexture() {
         g.beginPath();
         g.arc(px, py, 5, 0, 7);
         g.fill();
-        g.fillStyle = '#07502a';
+        g.fillStyle = '#06352a';
         g.beginPath();
         g.arc(px, py, 2.2, 0, 7);
         g.fill();
@@ -99,7 +100,7 @@ function boardTexture() {
 
 const FRAG = `
 varying vec3 vP; varying float vZ;
-uniform sampler2D plan; uniform vec3 eye; uniform float open, time, wave;
+uniform sampler2D plan; uniform vec3 eye; uniform float open, time, wave, touch, tap; uniform vec2 finger, tapAt;
 ${FOG_GLSL}
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 spectrum(float t){ return .5 + .5 * cos(6.2831 * (t + vec3(0., .33, .67))); }
@@ -139,14 +140,39 @@ void main(){
   col += vec3(1.4, 1.5, 1.8) * blink * (1. - smoothstep(.01, .06, fw));
   col += vec3(.9, 1., 1.3) * exp(-pow((r - wave) * 5., 2.)) * step(.01, wave) * (1. - gap);
 
+  // your pointer is a lamp; a tap sends work across the chip, block by block
+  float d = length(p - finger);
+  col *= 1. + touch * .9 * exp(-d * d * 1.1);
+  col += vec3(.35, .75, 1.2) * touch * exp(-d * d * 5.) * tex * .8 * (1. - gap);
+  float work = exp(-pow((length(p - tapAt) + (id - .5) * .7 - tap) * 3., 2.)) * step(.01, tap);
+  col += vec3(.9, .62, .26) * work * (.25 + tex) * (1. - gap);
+
   float cut = open * 2.2 - r * 1.3 + (n1 - .5) * .35 * step(.001, open);
   if (open > 0. && cut > .2) discard;
-  col += vec3(1.6, .5, .16) * smoothstep(.02, .2, cut) * step(.001, open) * 1.4;
+  col += vec3(1.1, .4, .14) * smoothstep(.02, .2, cut) * step(.001, open) * 1.4;
   gl_FragColor = vec4(fogged(col, vZ), 1.);
 }`;
 
 export function createChip() {
   const group = new THREE.Group();
+  const finger = new THREE.Vector2();
+  const tapAt = new THREE.Vector2();
+  let tap = 0;
+  const burst = createBurst({
+    count: 476,
+    reach: 0.7,
+    size: 0.12,
+    thick: 0.09,
+    seed: 12,
+    start: 0.42,
+    colours: ['#8f7fd6', '#4fb7a8', '#c9a13a', '#b05a9c', '#5a8fd6', '#7d8590', '#a3adb8'],
+    material: new THREE.MeshStandardMaterial({
+      roughness: 0.22,
+      metalness: 0.55,
+      envMapIntensity: 1.8,
+    }),
+  });
+  group.add(burst.mesh);
   const plan = new THREE.CanvasTexture(floorplan());
   plan.magFilter = plan.minFilter = THREE.NearestFilter;
   plan.generateMipmaps = false;
@@ -156,6 +182,10 @@ export function createChip() {
     open: { value: 0 },
     time: { value: 0 },
     wave: { value: 0 },
+    touch: { value: 0 },
+    tap: { value: 0 },
+    finger: { value: finger },
+    tapAt: { value: tapAt },
     ...FOG,
   };
   const die = new THREE.Mesh(
@@ -186,7 +216,7 @@ export function createChip() {
     box(HALF * 2, 0.02, 0.7, 0, s * HALF, SKIN - 0.352, side);
   }
   // package, epoxy bead, board
-  box(12, 12, 0.5, 0, 0, 0.05, std('#0a5c2f', 0.5));
+  box(12, 12, 0.5, 0, 0, 0.05, std('#0b4a3c', 0.42));
   box(HALF * 2 + 0.5, HALF * 2 + 0.5, 0.12, 0, 0, 0.34, std('#0c0d0f', 0.25));
   const boardMat = std('#ffffff', 0.45);
   const bt = canvasTexture(boardTexture());
@@ -215,7 +245,7 @@ export function createChip() {
       spots.push([x, y, -0.4, rnd() < 0.5 ? 0 : 1]);
   }
   const body = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.26, 0.24, 0.2),
+    new THREE.BoxGeometry(0.28, 0.23, 0.21),
     std('#8a6a4c', 0.6),
     spots.length,
   );
@@ -255,7 +285,18 @@ export function createChip() {
   return {
     group,
     setLetter() {},
-    update({ local, t, camera, pulse }) {
+    hover: (p) => finger.lerp(p, 0.4),
+    grab(p) {
+      if (Math.max(Math.abs(p.x), Math.abs(p.y)) > HALF) return false;
+      tapAt.copy(p);
+      tap = 0.001;
+      return false; // the drag still turns the camera
+    },
+    update({ local, t, dt, camera, pulse, pointing }) {
+      uniforms.touch.value += (pointing - uniforms.touch.value) * (1 - Math.exp(-dt * 5));
+      if (tap) tap = tap > 9 ? 0 : tap + dt * 5;
+      uniforms.tap.value = tap;
+      burst.update(local);
       uniforms.eye.value.copy(camera.position).divideScalar(group.scale.x);
       uniforms.time.value = t;
       uniforms.open.value = smooth(0.38, 0.72, local);

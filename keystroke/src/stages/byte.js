@@ -2,6 +2,7 @@
 import {
   THREE,
   frameGeometry,
+  bevelFrame,
   textPlane,
   dispose,
   lerp,
@@ -11,6 +12,7 @@ import {
   FOG_GLSL,
 } from '../util.js';
 import { SKIN } from '../scale.js';
+import { createBurst } from '../burst.js';
 
 const STEP = 1.2;
 const W = 0.44;
@@ -19,12 +21,21 @@ const DEEP = 0.8;
 
 const VERT = `varying vec3 vP; varying float vZ; void main(){ vP = position; vec4 m = modelViewMatrix * vec4(position, 1.); vZ = -m.z; gl_Position = projectionMatrix * m; }`;
 const GLOW = `
-varying vec3 vP; varying float vZ; uniform float on, alpha; ${FOG_GLSL}
+varying vec3 vP; varying float vZ; uniform float on, alpha, near, dim; ${FOG_GLSL}
 void main(){
   float k = clamp(-vP.z / ${DEEP.toFixed(2)}, 0., 1.);
   vec3 off = mix(vec3(.05, .06, .09), vec3(.004, .005, .01), sqrt(k));
   vec3 lit = mix(vec3(.10, .22, .95), vec3(1.05, 1.25, 1.7), k * k);
-  gl_FragColor = vec4(fogged(mix(off, lit, on), vZ), alpha);
+  vec3 c = mix(off, lit, on);
+  if (k > .995) {
+    // the lamp itself: a soft element behind ribbed glass
+    vec2 q = vP.xy / vec2(${W.toFixed(2)}, ${H.toFixed(2)});
+    float rib = .86 + .14 * cos(vP.y * 60.);
+    c = mix(off * 1.4, lit * (.55 + 1.1 * exp(-dot(q, q) * 1.5)) * rib, on);
+  }
+  c *= dim;
+  c += vec3(.05, .16, .5) * near * (.3 + k);
+  gl_FragColor = vec4(fogged(c, vZ), alpha);
 }`;
 
 export function createByte() {
@@ -32,11 +43,26 @@ export function createByte() {
   const row = new THREE.Group();
   group.add(row);
   const metal = new THREE.MeshStandardMaterial({
-    color: '#23262e',
-    roughness: 0.42,
-    metalness: 0.7,
+    color: '#39434d',
+    roughness: 0.3,
+    metalness: 0.9,
   });
-  const frameGeo = frameGeometry(STEP / 2 - 0.03, H + 0.2, W, H, DEEP + 0.4);
+  const frameGeo = bevelFrame(STEP / 2, H + 0.2, W, H, 0.12, DEEP + 0.4, 0.05, true);
+  const burst = createBurst({
+    count: 340,
+    reach: 0.6,
+    size: 0.016,
+    shape: 'ball',
+    seed: 19,
+    material: (() => {
+      const m = new THREE.MeshBasicMaterial();
+      m.color.setRGB(1, 1.7, 3.2);
+      return m;
+    })(),
+  });
+  group.add(burst.mesh);
+  let aim = -1;
+  const dim = { value: 1 }; // the lamp would blind us as we pass through it
   const wellGeo = new THREE.BoxGeometry(W * 2 - 0.02, H * 2 - 0.02, DEEP).translate(
     0,
     0,
@@ -85,7 +111,7 @@ export function createByte() {
           const n = L.bits.length;
           g.position.set((i - (n - 1) / 2) * STEP, 0, SKIN);
           const frame = new THREE.Mesh(frameGeo.clone(), metal);
-          const uniforms = { on: { value: 0 }, ...FOG };
+          const uniforms = { on: { value: 0 }, near: { value: 0 }, dim, ...FOG };
           const alpha = { value: 1 };
           const glow = (own, transparent) =>
             new THREE.ShaderMaterial({
@@ -97,6 +123,7 @@ export function createByte() {
             });
           const well = new THREE.Mesh(wellGeo.clone(), glow({ value: 1 }, false));
           const floor = new THREE.Mesh(floorGeo.clone(), glow(alpha, true));
+          frame.castShadow = frame.receiveShadow = true;
           g.add(frame, well, floor);
           const digit = [0, 1].map((d) => {
             const m = textPlane(String(d), 1.25, { color: '#fff', weight: 700 });
@@ -108,7 +135,7 @@ export function createByte() {
           place.position.set(0, -H - 0.55, 0.02);
           g.add(place);
           row.add(g);
-          return { g, uniforms, alpha, digit, place, floor, v: 0, want: 0 };
+          return { g, uniforms, alpha, digit, place, floor, v: 0, want: 0, no: 0 };
         });
         count = L.bits.length;
         slab.geometry.dispose();
@@ -117,7 +144,20 @@ export function createByte() {
       bits.forEach((b, i) => (b.want = L.bits[i]));
       offset = bits[bits.length - 6].g.position.x;
     },
-    update({ local, dt, t, span }) {
+    /** Which bit is under p, counted from the left, or -1. */
+    bitAt(p) {
+      const x = (p.x - row.position.x) / row.scale.x;
+      if (Math.abs(p.y / row.scale.x) > H + 0.35) return -1;
+      const i = Math.round(x / STEP + (count - 1) / 2);
+      return i >= 0 && i < count ? i : -1;
+    },
+    hover(p) {
+      aim = this.bitAt(p);
+    },
+    refuse: (i) => (bits[i].no = 1),
+    update({ local, dt, t, span, pointing }) {
+      burst.update(local);
+      dim.value = 1 - 0.78 * smooth(0.18, 0.5, local);
       // first the whole number fits the screen, then we close in on the 32
       const go = smooth(0.05, 0.45, local);
       const size = lerp(Math.min(1, (span * 0.8) / (count * STEP)), 1, go);
@@ -127,7 +167,11 @@ export function createByte() {
       const fade = 1 - smooth(0.3, 0.5, local);
       bits.forEach((b, i) => {
         b.v += (b.want - b.v) * (1 - Math.exp(-dt * 9));
-        b.uniforms.on.value = b.v;
+        b.no *= Math.exp(-dt * 5);
+        b.uniforms.on.value = b.v + b.no * Math.sin(t * 50) * 0.5;
+        const lean = i === aim && pointing ? 1 : 0;
+        b.uniforms.near.value += (lean - b.uniforms.near.value) * (1 - Math.exp(-dt * 10));
+        b.g.position.z = SKIN + b.uniforms.near.value * 0.1;
         const s = b.want ? b.v : 1 - b.v;
         b.digit[0].visible = !b.want;
         b.digit[1].visible = !!b.want;

@@ -1,10 +1,13 @@
-import { THREE, clamp, lerp, smooth, FOG, FONT } from './util.js';
-import { RATIO } from './scale.js';
+import { THREE, clamp, lerp, smooth, roomLight, FOG, FONT } from './util.js';
+import { RATIO, SKIN } from './scale.js';
 import { makeLetter, KEYS } from './letter.js';
 import { STOPS, SCRIPT } from './story.js';
+import { SHOT, sky, dustTint, shadeTint, lightTint, darkInk } from './shot.js';
+import { STUDIO, WINDOW } from './hdri.js';
+import { createDust } from './burst.js';
 import { createPost } from './post.js';
 import { createAudio } from './audio.js';
-import { createKeyboard } from './stages/keyboard.js';
+import { createDesk } from './stages/desk.js';
 import { createPixels } from './stages/pixels.js';
 import { createBrowser } from './stages/browser.js';
 import { createSystem } from './stages/system.js';
@@ -16,266 +19,8 @@ import { createTransistor } from './stages/transistor.js';
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-// ---------- how the shot changes with depth ----------
-// Depth `u` counts stages: 0 is the keyboard, 7 the transistor. Each track is [depth, value].
 const D = 10; // the camera never moves closer than this; the world grows instead
-const END = 6.93;
-
-function track(points) {
-  const n = points.length;
-  const slope = points.map((p, i) => {
-    if (i === 0 || i === n - 1) return 0;
-    const a = points[i - 1];
-    const b = points[i + 1];
-    const l = (p[1] - a[1]) / (p[0] - a[0]);
-    const r = (b[1] - p[1]) / (b[0] - p[0]);
-    return l * r <= 0 ? 0 : (2 * l * r) / (l + r); // no overshoot
-  });
-  return (u) => {
-    if (u <= points[0][0]) return points[0][1];
-    if (u >= points[n - 1][0]) return points[n - 1][1];
-    let i = 0;
-    while (u > points[i + 1][0]) i++;
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    const h = x1 - x0;
-    const k = (u - x0) / h;
-    const k2 = k * k;
-    const k3 = k2 * k;
-    return (
-      (2 * k3 - 3 * k2 + 1) * y0 +
-      (k3 - 2 * k2 + k) * h * slope[i] +
-      (3 * k2 - 2 * k3) * y1 +
-      (k3 - k2) * h * slope[i + 1]
-    );
-  };
-}
-const colours = (points) => {
-  const ch = ['r', 'g', 'b'].map((c) =>
-    track(points.map(([u, hex]) => [u, new THREE.Color(hex)[c]])),
-  );
-  return (u, into) => into.setRGB(ch[0](u), ch[1](u), ch[2](u), THREE.LinearSRGBColorSpace);
-};
-
-const SHOT = {
-  tilt: track([
-    [0, 0.5],
-    [0.55, 0.12],
-    [0.85, 0],
-    [1.12, 0.62],
-    [1.55, 0.02],
-    [1.7, 0],
-    [2.12, 0.36],
-    [2.35, 0.26],
-    [2.62, 0],
-    [3.03, 0.2],
-    [3.4, 0.04],
-    [4.0, 0.82],
-    [4.3, 0.6],
-    [4.62, 0],
-    [5.08, 0.3],
-    [5.5, 0.12],
-    [5.8, 0.09],
-    [6.0, 0.5],
-    [6.3, 0.42],
-    [6.62, 0],
-    [6.92, 1.02],
-  ]),
-  yaw: track([
-    [0.3, 0],
-    [0.85, 0],
-    [1.12, 0.5],
-    [1.55, 0],
-    [2.12, -0.42],
-    [2.62, 0.1],
-    [3.03, 0.12],
-    [3.5, 0.9],
-    [4.0, 0.62],
-    [4.7, 1.1],
-    [5.08, 0.95],
-    [5.6, 0.3],
-    [6.0, 0],
-    [6.62, 0],
-    [6.92, 0.34],
-  ]),
-  roll: track([
-    [0.85, 0],
-    [1.12, -0.05],
-    [1.6, 0],
-    [2.12, 0.05],
-    [2.7, -0.1],
-    [3.03, 0],
-    [3.5, -0.5],
-    [4.0, 0],
-    [4.7, -0.7],
-    [5.08, -0.5],
-    [5.6, -0.2],
-    [6.0, 0],
-    [7.0, 0],
-  ]),
-  // how far the visitor may swing the camera; tight where the shaft walls are close
-  free: track([
-    [0, 0.5],
-    [0.6, 0.1],
-    [1.1, 1],
-    [1.5, 0.05],
-    [1.75, 0.05],
-    [2.05, 1],
-    [2.5, 0.08],
-    [2.8, 0.08],
-    [3.05, 0.7],
-    [3.5, 0.2],
-    [4.05, 1],
-    [4.5, 0.08],
-    [4.8, 0.08],
-    [5.1, 0.6],
-    [5.6, 0.2],
-    [6.0, 1],
-    [6.45, 0.05],
-    [6.7, 0.05],
-    [6.98, 1.4],
-  ]),
-  aside: track([
-    [0.3, 0],
-    [1.0, 1],
-    [5.5, 1],
-    [6.0, 0.3],
-    [6.7, 1],
-  ]),
-  fogN: track([
-    [0, 14],
-    [1.0, 8],
-    [1.5, 1],
-    [1.68, 1],
-    [1.9, 10],
-    [2.3, 10],
-    [2.75, 6],
-    [3.0, 11],
-    [3.5, 9],
-    [4.0, 14],
-    [4.55, 6],
-    [4.75, 2],
-    [5.05, 8],
-    [5.6, 6],
-    [6.0, 11],
-    [6.6, 8],
-    [6.9, 9],
-  ]),
-  fogF: track([
-    [0, 60],
-    [1.0, 50],
-    [1.5, 7],
-    [1.68, 7],
-    [1.9, 34],
-    [2.3, 34],
-    [2.75, 26],
-    [3.0, 30],
-    [3.5, 40],
-    [4.0, 60],
-    [4.55, 26],
-    [4.75, 10],
-    [5.05, 27],
-    [5.6, 24],
-    [6.0, 34],
-    [6.6, 26],
-    [6.9, 26],
-  ]),
-  sun: track([
-    [0, 2.0],
-    [0.9, 2.1],
-    [1.2, 0],
-    [1.7, 0],
-    [1.85, 2.1],
-    [2.5, 2.1],
-    [2.8, 0],
-    [3.6, 0],
-    [4.0, 3],
-    [4.7, 0.6],
-    [5.1, 0.45],
-    [5.8, 0.6],
-    [6.0, 1.1],
-    [6.9, 1.5],
-  ]),
-  sky: track([
-    [0, 0.62],
-    [0.9, 0.9],
-    [1.7, 1],
-    [1.85, 1.25],
-    [2.5, 1.25],
-    [3.6, 1],
-    [4.0, 0.9],
-    [4.7, 0.2],
-    [6.0, 0.5],
-    [7.0, 0.6],
-  ]),
-  env: track([
-    [0, 0.45],
-    [1.7, 0.3],
-    [2.5, 0.35],
-    [3.6, 0.4],
-    [4.0, 0.7],
-    [4.8, 0.5],
-    [5.6, 0.42],
-    [6.0, 0.5],
-    [6.9, 0.55],
-  ]),
-  bloom: track([
-    [0, 0.1],
-    [0.9, 0.1],
-    [1.15, 0.3],
-    [1.7, 0.3],
-    [1.95, 0.05],
-    [3.5, 0.1],
-    [4.0, 0.3],
-    [5.0, 0.4],
-    [6.0, 0.32],
-    [6.9, 0.45],
-  ]),
-  vignette: track([
-    [0, 0.3],
-    [1.2, 0.6],
-    [1.75, 0.5],
-    [1.95, 0.1],
-    [2.6, 0.12],
-    [3.0, 0.45],
-    [4.0, 0.4],
-    [5.0, 0.6],
-    [7.0, 0.55],
-  ]),
-  dof: track([
-    [0, 0.35],
-    [0.9, 0.2],
-    [1.2, 0.8],
-    [1.6, 0.4],
-    [2.0, 0.8],
-    [3.0, 0.75],
-    [4.0, 0.8],
-    [4.6, 0.3],
-    [5.0, 0.9],
-    [6.0, 0.75],
-    [7.0, 0.75],
-  ]),
-};
-const sky = colours([
-  [0, '#d21208'],
-  [0.85, '#d21208'],
-  [1.05, '#000000'],
-  [1.7, '#000000'],
-  [1.88, '#ffffff'],
-  [2.08, '#1a3fe0'],
-  [2.75, '#0a1fc4'],
-  [3.45, '#0716a0'],
-  [3.8, '#0a6b36'],
-  [4.2, '#0a6b36'],
-  [4.6, '#0c0405'],
-  [5.1, '#1c0605'],
-  [5.55, '#120407'],
-  [5.95, '#04060c'],
-  [6.6, '#02040a'],
-  [7.0, '#050b18'],
-]);
-// where the words must be dark
-const darkInk = (u) => (u > 0.4 && u < 0.98) || (u > 1.86 && u < 2.55);
+const END = STOPS.at(-1).hold;
 
 // ---------- the world ----------
 const view = $('view');
@@ -287,16 +32,18 @@ try {
   throw new Error('WebGL is not available');
 }
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color();
 scene.fog = new THREE.Fog(0, 5, 40);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.06, 420);
 const sun = new THREE.DirectionalLight('#fff6ec', 2.5);
-sun.position.set(-9, 11, 17);
+const SUN = new THREE.Vector3(-9, 11, 17);
+const MORNING = new THREE.Vector3(-13, -5, 12); // over the desk, before it is turned to the camera
+sun.position.copy(SUN);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.radius = 5;
+sun.shadow.radius = 3;
 sun.shadow.normalBias = 0.03;
 sun.shadow.bias = -0.0004;
 Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 1, far: 60 });
@@ -304,28 +51,11 @@ const fill = new THREE.HemisphereLight('#ffffff', '#c9c9c9', 1);
 fill.position.set(0, 0.3, 1);
 scene.add(sun, sun.target, fill);
 
-// soft boxes for metal to reflect
-{
-  const room = new THREE.Scene();
-  room.background = new THREE.Color('#15171c');
-  const card = (w, h, x, y, z, power, tint = '#ffffff') => {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
-    );
-    m.material.color.set(tint).multiplyScalar(power);
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    room.add(m);
-  };
-  card(9, 4, -4, 6, 7, 7);
-  card(3, 12, 9, 0, 3, 3.5, '#dfe8ff');
-  card(14, 1.4, 0, -8, 4, 3);
-  card(5, 5, -9, -3, -2, 1.4, '#ffd9c4');
-  const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(room, 0.03).texture;
-  pm.dispose();
-}
+// two real rooms for things to reflect: a bright one with a window, then a photo studio
+const pmrem = new THREE.PMREMGenerator(renderer);
+const light = { room: roomLight(pmrem, WINDOW), studio: roomLight(pmrem, STUDIO) };
+pmrem.dispose();
+scene.environment = light.room;
 
 const post = createPost(renderer);
 const audio = createAudio();
@@ -336,10 +66,10 @@ await Promise.race([
   new Promise((r) => setTimeout(r, 2500)),
 ]).catch(() => {});
 
-const keyboard = createKeyboard();
+const desk = createDesk();
 const transistor = createTransistor();
 const stages = [
-  keyboard,
+  desk,
   createPixels(),
   createBrowser(),
   createSystem(),
@@ -349,6 +79,8 @@ const stages = [
   transistor,
 ];
 for (const s of stages) scene.add(s.group);
+const dust = createDust();
+scene.add(dust.mesh);
 
 // ---------- state ----------
 let surface = 0; // resting depth, a little further back on narrow screens
@@ -364,15 +96,24 @@ let pulse = 0;
 let gate = 0;
 let gateAt = Infinity;
 let handsOff = 0; // seconds since the visitor last steered
-let slant = 0; // on tall screens the keyboard lies diagonally, so its keys stay big enough to tap
+let tall = null;
+let grabbed = null; // the stage a drag is acting on
+let pointing = 0;
+// what a blow does to the picture
+const blow = { ring: 9, power: 0, flash: 0, shake: 0 };
+const flashTint = new THREE.Color();
 const orbit = { x: 0, y: 0, tx: 0, ty: 0, hx: 0, hy: 0 };
 
 function setLetter(char, code) {
   letter = makeLetter(char, code);
   for (const s of stages) s.setLetter(letter);
+  audio.setLetter(letter);
   $('letter').textContent = char === ' ' ? '␣' : char;
   if (u > 6.85) {
-    if (gate !== letter.bit5) audio.switchTo(letter.bit5);
+    if (gate !== letter.bit5) {
+      audio.switchTo(letter.bit5);
+      strike(0.35, letter.bit5 ? 0.16 : 0.03, '#ffc070');
+    }
     gate = letter.bit5;
     gateAt = Infinity;
   }
@@ -381,9 +122,9 @@ function setLetter(char, code) {
 
 function press(char, code) {
   audio.start();
-  audio.keyDown();
   setLetter(char, code);
-  keyboard.press(letter.code, true);
+  audio.keyDown(desk.pan(letter.code));
+  desk.press(letter.code, true);
   $('brandkey').animate?.(
     [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'none' }],
     { duration: 220 },
@@ -392,8 +133,46 @@ function press(char, code) {
     mode = 'press';
     pressAt = clock;
     playing = true;
+    desk.type(true);
+    strike(0.5, 0.25);
     document.body.classList.add('diving');
   } else if (mode === 'dive') pulse = 0.0001;
+}
+
+/** A blow: a ring runs through the picture, the camera jolts, light flares. */
+function strike(power, flash, tint = '#ffffff') {
+  if (calm.matches) return;
+  blow.ring = 0;
+  blow.power = power;
+  blow.flash = flash;
+  blow.shake = Math.max(blow.shake, power);
+  flashTint.set(tint);
+}
+// the boundaries: [depth, sound, power, flash, colour]
+const BREAKS = [
+  [0.72, 2, 0.45, 0.12, '#ffffff'],
+  [1.56, 1, 1, 0.5, '#bfe6ff'],
+  [2.56, 3, 0.9, 0.35, '#7fb0ff'],
+  [3.56, 4, 0.9, 0.35, '#ffd27a'],
+  [4.54, 5, 1.1, 0.6, '#ff9a4a'],
+  [5.56, 6, 0.9, 0.45, '#ffb070'],
+  [6.56, 7, 1.1, 0.7, '#8fb4ff'],
+];
+function crossings(before, now) {
+  if (before === now || calm.matches) return;
+  for (const [at, sound, power, flash, tint] of BREAKS) {
+    if (before < at && now >= at) {
+      audio.hit(sound, clamp(0.6 + uv * 0.7));
+      strike(power, flash, tint);
+    } else if (before >= at && now < at) {
+      strike(power * 0.45, flash * 0.4, tint);
+      if (Math.abs(uv) < 2.6) audio.hit(sound, 0.35);
+    }
+  }
+  if (now > before)
+    for (const s of STOPS)
+      if (s.hold && s.hold < 6.5 && before < s.hold + 0.13 && now >= s.hold + 0.13)
+        audio.riser(clamp(0.4 / Math.max(uv, 0.2), 0.5, 2));
 }
 
 function rise() {
@@ -442,6 +221,7 @@ function land() {
   document.body.classList.remove('diving');
   document.body.classList.add('returned');
   $('again').textContent = 'Press another key';
+  desk.again();
   audio.keyUp();
 }
 
@@ -457,12 +237,22 @@ rail.addEventListener('click', (e) => {
   if (b) goTo(+b.dataset.i);
 });
 
+/** Depth as a share of the rail, whose stops are evenly spaced. */
+function railAt(d) {
+  let i = 0;
+  while (i < STOPS.length - 2 && d > STOPS[i + 1].hold) i++;
+  const [a, b] = [STOPS[i].hold, STOPS[i + 1].hold];
+  return clamp((i + (d - a) / (b - a)) / (STOPS.length - 1));
+}
 let shown = -1;
 let swap = 0;
+const LAST = STOPS.length - 1;
 function caption(force) {
-  const i = mode === 'surface' || mode === 'press' ? 0 : clamp(Math.round(u), 0, 7);
+  let i = 0;
+  if (mode === 'dive' || mode === 'rise')
+    STOPS.forEach((s, j) => Math.abs(u - s.hold) < Math.abs(u - STOPS[i].hold) && (i = j));
   const past = u - STOPS[i].hold;
-  const near = i > 0 && past > (i === 7 ? -0.12 : -0.09) && past < 0.25;
+  const near = i > 0 && past > -0.1 && past < (i === 7 ? 0.13 : 0.25);
   $('story').classList.toggle('on', near && mode !== 'rise');
   if (i !== shown) {
     railButtons.forEach((b, j) => b.setAttribute('aria-current', j === i ? 'step' : 'false'));
@@ -471,13 +261,14 @@ function caption(force) {
   if (i !== shown || force) {
     shown = i;
     clearTimeout(swap);
-    const [t, p] = SCRIPT[i](letter);
+    const [t, p, touch] = SCRIPT[i](letter);
     if (i) {
       $('title').textContent = t;
       $('text').textContent = p;
+      $('touch').textContent = touch ?? '';
     }
     $('flip').hidden = !(i === 7 && letter.twin);
-    $('up').hidden = i !== 7;
+    $('up').hidden = $('credit').hidden = i !== LAST;
     if (letter.twin) $('flip').textContent = `Switch to ${letter.twin}`;
   }
 }
@@ -488,21 +279,22 @@ function setPlaying(on) {
   $('play').textContent = on ? 'Pause' : 'Play';
 }
 $('play').addEventListener('click', () => {
-  if (calm.matches) return goTo(Math.min(7, shown + 1));
+  if (calm.matches) return goTo(Math.min(LAST, shown + 1));
   if (!playing && u > END - 0.05) return rise();
   setPlaying(!playing);
 });
 if (calm.matches) $('play').textContent = 'Next';
-const soundLabel = () => ($('sound').textContent = audio.muted ? 'Sound off' : 'Sound on');
-soundLabel();
-$('sound').addEventListener('click', () => {
-  audio.toggle();
-  soundLabel();
-});
+const volume = $('volume');
+volume.value = Math.round(audio.level * 100);
+const setVolume = (v) => {
+  audio.setLevel(v);
+  volume.value = Math.round(audio.level * 100);
+};
+volume.addEventListener('input', () => setVolume(volume.value / 100));
 $('up').addEventListener('click', rise);
 $('flip').addEventListener('click', () => {
   press(letter.twin, letter.code);
-  setTimeout(() => keyboard.press(letter.code, false), 120);
+  setTimeout(() => desk.press(letter.code, false), 120);
 });
 // a mouse click should not leave a button holding the keyboard
 document.addEventListener('click', (e) => {
@@ -513,11 +305,12 @@ document.addEventListener('click', (e) => {
 // ---------- input ----------
 addEventListener('keydown', (e) => {
   if (e.key === 'Shift') {
-    keyboard.setShift(true);
-    keyboard.press(e.code, true);
+    desk.setShift(true);
+    desk.press(e.code, true);
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.isComposing) return;
+  if (e.target.id === 'volume' && /^(Arrow|Page|Home|End)/.test(e.key)) return;
   const onButton = e.target.closest?.('button');
   if (e.key === 'Escape') return rise();
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -525,12 +318,12 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     const step = e.key === 'ArrowDown' ? 1 : -1;
     const from = goal === null ? shown : STOPS.findIndex((s) => s.hold === goal);
-    goTo(clamp(from + step, 0, 7));
+    goTo(clamp(from + step, 0, LAST));
     return;
   }
   if (onButton && (e.key === ' ' || e.key === 'Enter')) return;
   if ([...e.key].length !== 1) {
-    keyboard.press(e.code, true);
+    desk.press(e.code, true);
     return;
   }
   if (e.target.id === 'typed') return; // the phone keyboard path below handles it
@@ -538,13 +331,13 @@ addEventListener('keydown', (e) => {
   press(e.key, e.code);
 });
 addEventListener('keyup', (e) => {
-  if (e.key === 'Shift') keyboard.setShift(false);
-  keyboard.press(e.code, false);
+  if (e.key === 'Shift') desk.setShift(false);
+  desk.press(e.code, false);
   if (mode === 'surface' || mode === 'press') audio.keyUp();
 });
 addEventListener('blur', () => {
-  keyboard.setShift(false);
-  Object.values(KEYS).forEach((k) => keyboard.press(k.code, false));
+  desk.setShift(false);
+  Object.values(KEYS).forEach((k) => desk.press(k.code, false));
 });
 const typed = $('typed');
 $('native').addEventListener('click', () => typed.focus());
@@ -553,68 +346,171 @@ typed.addEventListener('input', () => {
   typed.value = '';
   if (!ch) return;
   press(ch);
-  setTimeout(() => keyboard.press(letter.code, false), 160);
+  setTimeout(() => desk.press(letter.code, false), 160);
   if (mode === 'press') typed.blur();
 });
 
 const ray = new THREE.Raycaster();
 const pt = new THREE.Vector2();
-function keyUnder(e) {
+const aim = (e) => {
   pt.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   ray.setFromCamera(pt, camera);
-  return ray.intersectObjects(keyboard.caps, false)[0]?.object.userData.code;
+};
+function thingUnder(e) {
+  aim(e);
+  return ray.intersectObjects(desk.targets, false)[0]?.object.userData ?? {};
 }
+/** Where the pointer touches the stage we are looking at, in that stage's own units. */
+const spot = new THREE.Vector3();
+function touchPoint(e) {
+  const i = clamp(Math.round(u), 1, 7);
+  const s = stages[i].group.scale.x;
+  const plane = (i === 7 ? 0 : SKIN) * s;
+  aim(e);
+  const { origin: o, direction: d } = ray.ray;
+  const t = (plane - o.z) / d.z;
+  spot.copy(o).addScaledVector(d, t).divideScalar(s).setZ(0);
+  return { stage: stages[i], i, p: new THREE.Vector2(spot.x, spot.y), ok: t > 0 };
+}
+const atRest = () => mode === 'dive' && STOPS.some((s) => s.hold && Math.abs(u - s.hold) < 0.24);
+
 let drag = null;
 let stickyShift = false;
 view.addEventListener('pointerdown', (e) => {
   audio.start();
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    x0: e.clientX,
+    y0: e.clientY,
+    moved: false,
+  };
   try {
     view.setPointerCapture(e.pointerId);
   } catch {
     /* the pointer can already be gone */
   }
+  if (mode === 'dive' && atRest()) {
+    const { stage, p, ok } = touchPoint(e);
+    if (!ok) return;
+    if (e.pointerType === 'touch') stage.hover?.(p);
+    if (stage.grab?.(p)) {
+      grabbed = stage;
+      audio.tick(Math.round(p.x * 3));
+    } else if (stage.grab) audio.pluck(Math.round(p.x));
+    return;
+  }
   if (mode !== 'surface') return;
-  const code = keyUnder(e);
+  const { code, knob, screen } = thingUnder(e);
+  if (knob) {
+    drag.knob = audio.level;
+    return;
+  }
+  if (screen) {
+    if (matchMedia('(pointer: coarse)').matches) typed.focus();
+    else press(letter.char, letter.code);
+    return;
+  }
   if (!code) return;
   drag.code = code;
   if (code.startsWith('Shift')) {
     stickyShift = !stickyShift;
-    keyboard.setShift(stickyShift);
-    keyboard.press('ShiftLeft', stickyShift);
-    audio.keyDown();
+    desk.setShift(stickyShift);
+    desk.press('ShiftLeft', stickyShift);
+    audio.keyDown(-0.4);
     return;
   }
   const k = KEYS.find((q) => q.code === code);
   if (k || code === 'Space') press(k ? (stickyShift ? k.upper : k.lower) : ' ', code);
   else {
-    keyboard.press(code, true);
-    audio.keyDown();
+    desk.press(code, true);
+    audio.keyDown(desk.pan(code));
   }
 });
+let over = '';
 view.addEventListener('pointermove', (e) => {
   orbit.hx = e.clientX / innerWidth - 0.5;
   orbit.hy = e.clientY / innerHeight - 0.5;
+  pointing = 1;
   if (!drag) {
-    view.style.cursor = mode === 'surface' ? (keyUnder(e) ? 'pointer' : '') : 'grab';
+    if (mode === 'surface') {
+      const { code, knob, screen } = thingUnder(e);
+      if (code !== over) {
+        over = code;
+        desk.hover(code);
+        if (code) audio.tick(Math.round(e.clientX / 90), 0.06);
+      }
+      view.style.cursor = code || screen ? 'pointer' : knob ? 'ns-resize' : '';
+    } else if (mode === 'dive' && atRest()) {
+      const { stage, p, i } = touchPoint(e);
+      stage.hover?.(p);
+      const click = (i === 6 && stage.bitAt(p) >= 0) || (i === 7 && letter.twin && stage.onGate(p));
+      view.style.cursor = click ? 'pointer' : 'grab';
+    }
     return;
   }
-  if (e.pointerId !== drag.id || mode === 'surface' || mode === 'press') return;
+  if (e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x;
   const dy = e.clientY - drag.y;
   drag.x = e.clientX;
   drag.y = e.clientY;
+  if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 6) drag.moved = true;
+  if (drag.knob !== undefined) {
+    const was = Math.round(audio.level * 24);
+    setVolume(clamp(drag.knob + (drag.y0 - e.clientY + (e.clientX - drag.x0)) / 180));
+    if (Math.round(audio.level * 24) !== was) audio.tick(was);
+    return;
+  }
+  if (grabbed) {
+    const { p, stage } = touchPoint(e);
+    if (stage === grabbed) {
+      stage.hover?.(p);
+      stage.drag(p, audio.tick);
+      handsOff = 0;
+    }
+    return;
+  }
+  if (mode === 'press') return;
   orbit.tx = clamp(orbit.tx - dx * 0.005, -1.6, 1.6);
-  if (e.pointerType === 'touch') steer(-dy * 0.0035);
+  if (e.pointerType === 'touch' && mode === 'dive') steer(-dy * 0.0035);
   else orbit.ty = clamp(orbit.ty - dy * 0.004, -0.7, 0.7);
 });
-const letGo = () => {
+view.addEventListener('pointerleave', () => {
+  pointing = 0;
+  desk.hover(null);
+});
+
+/** Flip one bit of the letter, if some character has that number. */
+function flipBit(stage, i) {
+  const n = letter.bits.length;
+  const code = letter.unit ^ (1 << (n - 1 - i));
+  const char = String.fromCharCode(code);
+  if (code < 32 || code === 127 || !/^[\p{L}\p{N}\p{P}\p{S} ]$/u.test(char)) {
+    stage.refuse(i);
+    audio.switchTo(false);
+    $('touch').textContent = `No character is number ${code}, so that one stays put.`;
+    return;
+  }
+  setLetter(char);
+  audio.switchTo(letter.bits[i]);
+  strike(0.25, 0.08, '#8fb4ff');
+}
+const letGo = (e) => {
+  if (drag && !drag.moved && e.type === 'pointerup' && mode === 'dive' && atRest()) {
+    const { stage, p, i, ok } = touchPoint(e);
+    const bit = i === 6 && ok ? stage.bitAt(p) : -1;
+    if (bit >= 0) flipBit(stage, bit);
+    if (i === 7 && letter.twin && stage.onGate(p)) $('flip').click();
+  }
+  grabbed?.release();
+  grabbed = null;
   if (drag?.code && !drag.code.startsWith('Shift')) {
-    keyboard.press(drag.code, false);
+    desk.press(drag.code, false);
     if (stickyShift) {
       stickyShift = false;
-      keyboard.press('ShiftLeft', false);
-      keyboard.setShift(false);
+      desk.press('ShiftLeft', false);
+      desk.setShift(false);
     }
   }
   drag = null;
@@ -633,6 +529,8 @@ addEventListener(
   (e) => {
     e.preventDefault();
     const px = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+    // scrolling on the desk starts the fall too
+    if (mode === 'surface' && px > 30) return press(letter.char, letter.code);
     steer(clamp(px, -120, 120) * 0.0009);
   },
   { passive: false },
@@ -652,10 +550,15 @@ function resize() {
   camera.userData.fov =
     a > 1.5 ? 40 : a > 1 ? lerp(48, 40, (a - 1) / 0.5) : clamp(48 / a ** 0.45, 48, 66);
   const before = surface;
-  // pull back until the whole keyboard fits
-  const wide = 2 * D * Math.tan((camera.userData.fov * Math.PI) / 360) * a;
-  slant = a < 0.8 ? 1.02 : 0;
-  surface = Math.min(0, Math.log(wide / (slant ? 9.6 : 14.2)) / Math.log(RATIO));
+  // pull back until the whole desk fits
+  const high = 2 * D * Math.tan((camera.userData.fov * Math.PI) / 360);
+  if (tall !== a < 0.85) {
+    tall = a < 0.85;
+    desk.shape(tall);
+  }
+  surface =
+    Math.log(Math.min((high * a) / (tall ? 9.8 : 16.6), high / (tall ? 12.4 : 10.4))) /
+    Math.log(RATIO);
   if (mode === 'surface' || u === before) u = surface;
 }
 addEventListener('resize', resize);
@@ -663,9 +566,9 @@ resize();
 
 function move(dt) {
   if (mode === 'press') {
-    if (clock - pressAt > 0.55) {
+    if (clock - pressAt > 0.42) {
       mode = 'dive';
-      audio.boom();
+      audio.launch();
       if (calm.matches) goTo(1);
     }
     return;
@@ -694,7 +597,8 @@ function move(dt) {
     // linger at each stop, fall fast between them
     let d = 1;
     for (const s of STOPS) if (s.hold) d = Math.min(d, Math.abs(u - s.hold));
-    want = lerp(0.036, 0.46, smooth(0.07, 0.36, d));
+    want = lerp(0.032, 0.52, smooth(0.07, 0.36, d));
+    if (u > 6.8) want = u < 7 ? 0.018 : Math.max(0.03, 0.16 * smooth(END, END - 0.1, u));
   }
   const grip = handsOff < 1.6 ? 2.2 : 3;
   uv += (want - uv) * (1 - Math.exp(-dt * grip));
@@ -706,6 +610,7 @@ function move(dt) {
   if (u < 0.02 && uv < 0) land();
 }
 
+const tint = new THREE.Color();
 const q = new THREE.Quaternion();
 const qa = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0);
@@ -713,7 +618,13 @@ const Z = new THREE.Vector3(0, 0, 1);
 
 function frame(dt) {
   clock += dt;
+  const before = u;
   move(dt);
+  crossings(before, u);
+  blow.ring += dt * 1.9;
+  blow.power *= Math.exp(-dt * 2.6);
+  blow.flash *= Math.exp(-dt * 7);
+  blow.shake *= Math.exp(-dt * 4.2);
   if (pulse > 0) pulse = pulse + dt / 1.5 >= 1 ? 0 : pulse + dt / 1.5;
 
   // on arrival the switch waits a breath, then takes the letter's bit
@@ -723,6 +634,7 @@ function frame(dt) {
       gate = letter.bit5;
       gateAt = Infinity;
       audio.switchTo(gate);
+      if (gate) strike(0.4, 0.2, '#ffc070');
     }
   } else if (u < 6.6) {
     gate = letter.bit5 ? 0 : 1;
@@ -739,22 +651,32 @@ function frame(dt) {
   orbit.x += (orbit.tx + orbit.hx * -0.22 * lean - orbit.x) * e;
   orbit.y += (orbit.ty + orbit.hy * -0.16 * lean - orbit.y) * e;
   const free = SHOT.free(u);
-  const lying = slant * smooth(0.5, 0, u);
   const drift = u > 6.85 && !calm.matches ? Math.sin(clock * 0.16) * 0.3 : 0;
-  const tilt = clamp(SHOT.tilt(u) + orbit.y * free, u > 6.7 ? 0.2 : -0.9, 1.35);
-  q.setFromAxisAngle(Z, SHOT.yaw(u) - lying + orbit.x * free + drift);
+  const tilt = clamp(
+    SHOT.tilt(u) + orbit.y * free * (u < 0.5 ? 0.5 : 1),
+    u > 6.7 ? 0.2 : -0.9,
+    1.35,
+  );
+  q.setFromAxisAngle(Z, SHOT.yaw(u) + orbit.x * free * (u < 0.5 ? 0.35 : 1) + drift);
   q.multiply(qa.setFromAxisAngle(X, tilt));
   q.multiply(qa.setFromAxisAngle(Z, SHOT.roll(u)));
-  camera.quaternion.copy(q);
   camera.position.set(0, 0, D).applyQuaternion(q);
-  camera.fov = camera.userData.fov + rushing * 9;
+  // a jolt, then a hand that never holds perfectly still
+  const j = blow.shake ** 1.4 * 0.05 + rushing * 0.0035;
+  if (!calm.matches) {
+    q.multiply(qa.setFromAxisAngle(X, j * Math.sin(clock * 47) + 0.002 * Math.sin(clock * 0.9)));
+    q.multiply(
+      qa.setFromAxisAngle(Z, j * 0.8 * Math.sin(clock * 39 + 1) + 0.003 * Math.sin(clock * 0.6)),
+    );
+  }
+  camera.quaternion.copy(q);
+  camera.fov = camera.userData.fov + rushing * 17 - blow.shake * 2.5;
 
   // leave room for the words: beside them on wide screens, above them on tall ones
   const aside = SHOT.aside(u);
   const wide = camera.aspect > 1.15;
   const sx = wide ? 0.1 * aside : 0;
-  const drop = smooth(0.45, 0, u); // the keyboard sits below the title
-  const sy = (wide ? 0.02 : 0.13) * aside - (wide ? 0.17 : slant ? 0.12 : 0.1) * drop;
+  const sy = (wide ? 0.02 : 0.13) * aside + SHOT.lift(u);
   const w = innerWidth;
   const h = innerHeight;
   camera.setViewOffset(w, h, -sx * w, sy * h, w, h);
@@ -768,9 +690,9 @@ function frame(dt) {
   FOG.fogN.value = scene.fog.near;
   FOG.fogF.value = scene.fog.far;
   sun.intensity = SHOT.sun(u);
-  fill.intensity = SHOT.sky(u);
+  fill.intensity = SHOT.fill(u);
   scene.environmentIntensity = SHOT.env(u);
-  sun.castShadow = sun.intensity > 0.3;
+  scene.environment = u < 1.3 ? light.room : light.studio;
 
   const ctx = {
     dt,
@@ -779,17 +701,30 @@ function frame(dt) {
     pulse,
     gate,
     idle: mode === 'surface' && !calm.matches,
+    pointing: pointing && !drag?.moved ? 1 : grabbed ? 1 : 0,
+    volume: audio.level,
+    beat: audio.pulse,
     span: 18 * Math.tan((camera.userData.fov * Math.PI) / 360) * camera.aspect,
     pointScale: h * renderer.getPixelRatio() * 0.5 * camera.projectionMatrix.elements[5],
   };
   stages.forEach((s, i) => {
     const local = u - i;
     // the transistor stays hidden until we are inside its window
-    s.group.visible = local > (i === 7 ? -0.6 : -1.05) && local < 1.12;
+    s.group.visible = local > (i === 7 ? -0.6 : -1.05) && local < 1.05;
     if (!s.group.visible) return;
     s.group.scale.setScalar(RATIO ** local);
     s.update({ ...ctx, local });
   });
+  // the light belongs to the desk, so it turns with it; dragging moves the sun
+  const lay = smooth(1.2, 0.95, u);
+  sun.position
+    .copy(MORNING)
+    .applyAxisAngle(Z, orbit.x * 0.9)
+    .applyAxisAngle(X, -desk.pose.angle);
+  sun.position.lerp(SUN, 1 - lay);
+  scene.environmentRotation.set(Math.PI / 2 - desk.pose.angle * lay, 0, 0);
+  dustTint(u, tint);
+  dust.update(u, calm.matches ? 0 : uv, clock, tint, SHOT.dust(u));
 
   const p = post.uniforms;
   p.centre.value.set(0.5 + sx, 0.5 + sy);
@@ -799,21 +734,47 @@ function frame(dt) {
   p.vignette.value = SHOT.vignette(u);
   p.speed.value = calm.matches ? 0 : rushing;
   p.time.value = clock;
+  p.beam.value = SHOT.beam(u) * (1 + blow.power);
+  p.aoAmount.value = SHOT.ao(u);
+  p.exposure.value = SHOT.exposure(u);
+  p.ring.value = blow.ring;
+  p.ringPower.value = blow.ring < 3 ? blow.power : 0;
+  p.flash.value.set(flashTint.r, flashTint.g, flashTint.b).multiplyScalar(blow.flash);
+  shadeTint(u, tint);
+  p.shadows.value.set(tint.r, tint.g, tint.b);
+  lightTint(u, tint);
+  p.lights.value.set(tint.r, tint.g, tint.b);
   post.render(scene, camera);
 
   document.body.classList.toggle('dark-ink', darkInk(u));
-  rail.style.setProperty('--at', clamp(u / 7).toFixed(4));
+  rail.style.setProperty('--at', railAt(u).toFixed(4));
   caption();
   audio.update(dt, u, mode === 'surface' ? 0 : uv, mode !== 'surface');
 }
 
 for (const s of stages) s.setLetter(letter);
+
+// Build every shader and send every model to the graphics card now, behind the fade-in, so that
+// nothing has to stop and load in the middle of the fall.
+{
+  const hidden = [];
+  scene.traverse((o) => {
+    if (o.visible) return;
+    hidden.push(o);
+    o.visible = true;
+  });
+  for (const s of stages) s.group.scale.setScalar(0.01);
+  await renderer.compileAsync(scene, camera).catch(() => {});
+  post.render(scene, camera);
+  for (const o of hidden) o.visible = false;
+}
 if (new URLSearchParams(location.search).has('still')) {
   // for screenshots and debugging: window.keystroke.at(3.2, 'k') draws exactly one moment
   window.keystroke = {
     at(depth, char, settle = 60) {
       if (char) setLetter(char);
       mode = depth > 0 ? 'dive' : 'surface';
+      desk.type(depth > 0);
       document.body.classList.toggle('diving', depth > 0);
       playing = false;
       u = depth || surface;
@@ -829,6 +790,7 @@ if (new URLSearchParams(location.search).has('still')) {
               t: clock,
               camera,
               pulse: 0,
+              pointing: 0,
               gate: letter.bit5,
               local,
               idle: false,
@@ -840,6 +802,9 @@ if (new URLSearchParams(location.search).has('still')) {
       frame(0.001);
     },
     frame,
+    strike,
+    desk,
+    stages,
     state: () => ({ u, uv, mode, playing, gate, letter: letter.char }),
   };
   document.body.classList.add('ready');

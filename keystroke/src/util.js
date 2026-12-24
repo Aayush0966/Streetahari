@@ -129,3 +129,66 @@ export const FOG = {
 export const FOG_GLSL = `
 uniform vec3 fogC; uniform float fogN, fogF;
 vec3 fogged(vec3 c, float z){ return mix(c, fogC, smoothstep(fogN, fogF, z)); }`;
+
+/** A slab with a rounded opening and soft edges, top face at z = 0. */
+export function bevelFrame(ow, oh, iw, ih, r, depth, b, square = false) {
+  const at = (w, h, rad, z) => ({ pts: roundRect(w * 2, h * 2, rad, 8), z });
+  return loft(
+    [
+      // square: the outside is left sharp, so that frames can sit flush in a row
+      ...(square
+        ? [at(ow, oh, 0.004, -depth), at(ow, oh, 0.004, 0)]
+        : [
+            at(ow, oh, r * 1.1, -depth),
+            at(ow, oh, r * 1.1, -b),
+            at(ow - b * 0.3, oh - b * 0.3, r * 1.1, -b * 0.3),
+            at(ow - b, oh - b, r * 1.1, 0),
+          ]),
+      at(iw + b, ih + b, r + b, 0),
+      at(iw + b * 0.3, ih + b * 0.3, r + b * 0.3, -b * 0.3),
+      at(iw, ih, r, -b),
+      at(iw, ih, r, -depth),
+    ],
+    false,
+  );
+}
+
+/** Fine even grain, for bump and roughness maps. */
+export function grain(size, seed, soft = 1) {
+  const rnd = random(seed);
+  const cv = canvas(size, size, (g) => {
+    const d = g.createImageData(size, size);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = 128 + (rnd() - 0.5) * 200;
+      d.data.set([v, v, v, 255], i);
+    }
+    g.putImageData(d, 0, 0);
+    if (soft > 1) {
+      g.imageSmoothingEnabled = true;
+      g.globalAlpha = 0.6;
+      g.drawImage(g.canvas, 0, 0, size / soft, size / soft, 0, 0, size, size);
+    }
+  });
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Turns one of the images in hdri.js into light for reflections. */
+export function roomLight(pmrem, data) {
+  const raw = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const half = new Uint16Array(raw.length);
+  for (let i = 0; i < raw.length; i += 4) {
+    const k = 2 ** (raw[i + 3] - 128) / 255;
+    for (let c = 0; c < 3; c++) half[i + c] = THREE.DataUtils.toHalfFloat(raw[i + c] * k);
+    half[i + 3] = 15360;
+  }
+  const t = new THREE.DataTexture(half, 256, 128, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.flipY = true;
+  t.needsUpdate = true;
+  const out = pmrem.fromEquirectangular(t).texture;
+  t.dispose();
+  return out;
+}

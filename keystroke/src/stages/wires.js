@@ -1,5 +1,6 @@
 // 5. The wiring: layer under layer of copper, each finer than the last, with the signal running through it.
 import { THREE, random } from '../util.js';
+import { createBurst } from '../burst.js';
 
 const LAYERS = 17;
 const TOP = 26;
@@ -9,22 +10,31 @@ const SHAFT = 0.4; // half the width of the open shaft, relative to height
 export function createWires() {
   const group = new THREE.Group();
   const rnd = random(3);
-  const mat = new THREE.MeshStandardMaterial({ color: '#ff9d6e', roughness: 0.46, metalness: 1 });
-  const uniforms = { time: { value: 0 }, surge: { value: 0 } };
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffc49a', roughness: 0.3, metalness: 1 });
+  const uniforms = {
+    time: { value: 0 },
+    surge: { value: 0 },
+    tap: { value: 0 },
+    tapAt: { value: new THREE.Vector2() },
+  };
+  let tap = 0;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader =
-      `attribute vec3 seed; varying vec3 vSeed; varying float vLen;\n${s.vertexShader}`.replace(
+      `attribute vec3 seed; varying vec3 vSeed; varying float vLen; varying vec3 vAt;\n${s.vertexShader}`.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvSeed = seed; vLen = position.x;',
+        '#include <begin_vertex>\nvSeed = seed; vLen = position.x; vAt = (instanceMatrix * vec4(position, 1.)).xyz;',
       );
     s.fragmentShader =
-      `uniform float time, surge; varying vec3 vSeed; varying float vLen;\n${s.fragmentShader}`.replace(
+      `uniform float time, surge, tap; uniform vec2 tapAt; varying vec3 vSeed; varying float vLen; varying vec3 vAt;\n${s.fragmentShader}`.replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         float ph = fract(vLen * 1. - time * vSeed.y + vSeed.x);
         float bit = smoothstep(.93, .985, ph) * smoothstep(1., .992, ph) * vSeed.z;
         totalEmissiveRadiance += vec3(3.4, 3.1, 3.6) * bit * (1. + surge * 2.);
+        // a tap runs down the layers as a ring of current
+        float ring = length(vAt.xy / max(vAt.z, .4) - tapAt) + abs(log(max(vAt.z, .4))) * .22 - tap;
+        totalEmissiveRadiance += vec3(.3, .75, 1.25) * exp(-ring * ring * 60.) * step(.001, tap);
         totalEmissiveRadiance += vec3(.9, .28, .08) * smoothstep(.55, .985, ph) * step(ph, .985) * .35 * vSeed.z;`,
       );
   };
@@ -97,12 +107,33 @@ export function createWires() {
   });
   mesh.geometry.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 3));
   mesh.frustumCulled = false;
+  mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
+  const sparks = new THREE.MeshBasicMaterial();
+  sparks.color.setRGB(3.4, 2, 0.8);
+  const burst = createBurst({
+    count: 408,
+    reach: 0.6,
+    size: 0.013,
+    shape: 'ball',
+    fall: 2,
+    seed: 14,
+    material: sparks,
+  });
+  group.add(burst.mesh);
 
   return {
     group,
     setLetter() {},
-    update({ t, pulse, local }) {
+    grab(p) {
+      uniforms.tapAt.value.copy(p);
+      tap = 0.001;
+      return false;
+    },
+    update({ t, dt, pulse, local }) {
+      burst.update(local);
+      if (tap) tap = tap > 3.4 ? 0 : tap + dt * 2;
+      uniforms.tap.value = tap;
       mesh.visible = local > -0.58; // before this it would show around the edge of the die
       uniforms.time.value = t;
       uniforms.surge.value = pulse > 0 ? 1 - pulse : 0;
