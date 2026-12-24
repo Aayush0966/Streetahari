@@ -7,6 +7,7 @@ import type { CollisionWorld } from '../world/collision';
 import type { Ring } from '../world/phase0';
 import { pavingFloors, pavingStrip, type PavingPoint } from './qfxStreetRow';
 import sheetUrl from './chowk-rows.webp';
+import { splitMesh } from './split';
 
 /**
  * Building kit for the Chowk frontages beyond the QFX row. Each mapped lot keeps its
@@ -253,7 +254,10 @@ export class Buckets {
       mesh.name = `${name} ${kind}`;
       mesh.castShadow = kind === 'masonry' || kind === 'paint';
       mesh.receiveShadow = kind !== 'glow';
-      out.push(mesh);
+      // A whole street front in one piece would be drawn even when it is behind you.
+      if (kind === 'masonry' && geometry.getAttribute('position').count > 90_000)
+        out.push(...(splitMesh(mesh, 70).children as THREE.Mesh[]));
+      else out.push(mesh);
     }
     return out;
   }

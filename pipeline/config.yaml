@@ -1,4 +1,4 @@
-# Phase 0 area: ~1 km x 1 km around Itahari Chowk.
+# The modelled city: about 1 km out from Itahari Chowk in every direction.
 # Origin checked against the Mahendra × Koshi Highway junction in OSM/Overture data
 # (within ~10 m, inside the roundabout). If it ever changes, update it here, in
 # client/src/world/geo.ts.
@@ -7,11 +7,11 @@ origin:            # local ENU origin (metres), Itahari Chowk
   lat: 26.6630
   lon: 87.2745
 
-bbox:              # WGS84, ±500 m around the origin
-  west: 87.2695
-  south: 26.6585
-  east: 87.2795
-  north: 26.6675
+bbox:              # WGS84, ±1.05 km around the origin
+  west: 87.26395
+  south: 26.65352
+  east: 87.28505
+  north: 26.67248
 
 tiles:
   size_m: 250

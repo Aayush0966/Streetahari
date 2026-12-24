@@ -17,7 +17,7 @@ import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildLeftLanes } from '../kit/leftLanes';
 import { buildMarket } from '../kit/market';
 import { buildFringe } from './fringe';
-import { buildTrees, treeSpots } from '../kit/trees';
+import { buildTrees, TownTrees, treeSpots, type TreeSpot } from '../kit/trees';
 import { buildSky, HORIZON, setSkyTime, SKY_MIST } from './sky';
 import { atItahariMinutes, itahariClock, itahariMinutes, sunPosition } from './celestial';
 import { daylightAt, NIGHT, type Daylight } from './daylight';
@@ -28,13 +28,8 @@ import { buildSwifts } from './swifts';
 import { NightLights } from './nightLights';
 import { buildAreas, WATER_LEVEL } from './areas';
 import { Khola } from './khola';
-import { Pokhari } from './pokhari';
-import {
-  cityDistance as cityDistanceAt,
-  compounds,
-  townGroundColour,
-  trimToCity,
-} from './cityBounds';
+import { mainPond, Pokhari } from './pokhari';
+import { clipPolyline, coreDistance, compounds, trimToCity } from './cityBounds';
 import { AIR } from './atmosphere';
 import { castTown } from './cast';
 import { CollisionWorld } from './collision';
@@ -45,6 +40,17 @@ import { layerFixes, loadColours, loadFixes, type Fixes } from './fixes';
 import { Growth } from './growth';
 import { FIRST_YEAR, LAST_YEAR } from './growthYears';
 import { Houses } from './houses';
+import { buildLaneRoads, laneMaterial } from './laneRoads';
+import { loadPlaces } from './places';
+import { Animals, loadAnimals } from './animals';
+import { loadGreen, type Green } from './green';
+import { buildStreams } from './streams';
+import { hangNames, Streetside } from './streetside';
+import { Nameboards } from '../kit/nameboards';
+import { buildGrounds } from '../kit/grounds';
+import { cullFar } from '../kit/split';
+import { plantGardens } from './gardens';
+import { buildTownGround } from './townGround';
 import { buildLand, buildOutskirts } from './outskirts';
 import { TownIndex } from './townIndex';
 import { BikeRide } from './bikeRide';
@@ -170,7 +176,8 @@ const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 const airFog = (height: number) => [900 + height, 25000 + height * 11] as const;
 const NEAR_PLANE = 0.3;
 const HOLD = 4; // metres the point in view sits below the hillside
-const AREA_HALF = 520; // metres; Phase 0 data covers ±500 m around the chowk
+/** Milliseconds a frame may spend on dressing the blocks one comes near. */
+const BUILD_MS = 2.5;
 
 // Golden hour (owner's reference captures: late afternoon, sun low in the west): the sun
 // sits ~14° up, west-south-west, so a 37 m tower throws a ~150 m shadow. Used for
@@ -253,6 +260,15 @@ export class World {
   private folk: Townsfolk | null = null;
   private market: THREE.Group | null = null;
   private houses: Houses | null = null;
+  private trees: TownTrees | null = null;
+  private streetside: Streetside | null = null;
+  private streams: THREE.Group | null = null;
+  /** Seconds since something was built that has no shadow yet. */
+  private unshaded = 0;
+  private animals: Animals | null = null;
+  private green: Green | null = null;
+  /** Where running water can be heard. */
+  private brooks: { x: number; z: number; w: number }[] = [];
   private festivals: Festivals | null = null;
   private readonly weather = new WeatherShow();
   private readonly sound = new CitySound(false);
@@ -1351,37 +1367,7 @@ export class World {
     const land = buildLand();
     this.scene.add(land);
 
-    // Built-up area: dusty earth under the town, fading through scrub into the fields
-    // along the town edge (cityBounds.ts) instead of stopping on a square.
-    const townGeo = new THREE.PlaneGeometry(AREA_HALF * 2, AREA_HALF * 2, 96, 96).rotateX(
-      -Math.PI / 2,
-    );
-    const tp = townGeo.getAttribute('position');
-    const rgba = new Float32Array(tp.count * 4);
-    const tint = new THREE.Color();
-    for (let i = 0; i < tp.count; i++) {
-      townGroundColour(tp.getX(i), tp.getZ(i), tint).toArray(rgba, i * 4);
-      const d = cityDistanceAt(tp.getX(i), tp.getZ(i));
-      rgba[i * 4 + 3] = THREE.MathUtils.clamp((1.32 - d) / 0.22, 0, 1);
-    }
-    townGeo.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
-    const town = new THREE.Mesh(
-      // Flat layers: fields at y = -0.05, town at 0, roads just above with a polygon
-      // offset. Both planes are subdivided: depth interpolated across one huge
-      // triangle is too imprecise near the walk camera, and the fields below show
-      // through. Offsets use constant units only; a slope factor pushes near,
-      // grazing pixels past the near plane.
-      townGeo,
-      new THREE.MeshLambertMaterial({
-        vertexColors: true,
-        transparent: true,
-        polygonOffset: true,
-        polygonOffsetFactor: 0,
-        polygonOffsetUnits: -2,
-      }),
-    );
-    town.receiveShadow = true;
-    town.name = 'town-ground';
+    const town = buildTownGround();
     this.scene.add(town);
     for (const o of [sky, this.mountains.group, this.weather.rain, this.hemi, sun, sun.target])
       this.landscape.add(o);
@@ -1412,6 +1398,9 @@ export class World {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
       const extrasRequest = loadExtras(this.abort.signal);
+      const placesRequest = loadPlaces(this.abort.signal);
+      const greenRequest = loadGreen();
+      const animalsRequest = loadAnimals(this.abort.signal);
       const peopleRequest = loadPeople(this.abort.signal, anisotropy).catch((err: unknown) => {
         console.warn('the people are not loaded; the streets stay empty', err);
         return null;
@@ -1492,7 +1481,9 @@ export class World {
       }
       if (await progress(0.4)) return;
       // Only the town inside the owner's limits is modelled; see cityBounds.ts.
-      const { data, townRoads } = trimToCity(result.data);
+      const { data, townRoads, coreRoads } = trimToCity(result.data);
+      const [real, green] = await Promise.all([placesRequest, greenRequest]);
+      this.green = green;
       // Facade textures are optional: without them every building stays procedural.
       const plazaSet = doc?.sets.central_plaza;
       const footprint = plazaFootprint(
@@ -1614,9 +1605,24 @@ export class World {
       for (const p of leftLanes.posts) collider.addCircle(p.x, p.z, 0.08, 0, 3, 6);
       pendingAsphalt.push(leftLanes.surface);
       // Baked ground AO + dust, potholes, puddles on the flat layers.
-      const groundAO = buildGroundAO(data.buildings);
-      const roads = buildRoadsMesh(data.roads);
-      const pond = data.areas.find((a) => a.kind === 'water')?.polys[0]?.[0];
+      const yardKinds = new Set(['school', 'pitch', 'buses', 'depot', 'hospital']);
+      const groundAO = buildGroundAO(
+        data.buildings,
+        real.fields,
+        real.grounds.filter((g) => yardKinds.has(g.k)).map((g) => g.ring),
+        green,
+      );
+      // The surveyed middle and the highways in detail, the lanes round them in tiles.
+      const wide = new Set(['trunk', 'primary']);
+      const roads = buildRoadsMesh([...coreRoads.filter((r) => !wide.has(r.cls)), ...data.roads.filter((r) => wide.has(r.cls))]); // prettier-ignore
+      const laneLook = { asphalt: laneMaterial(), earth: laneMaterial() };
+      applyGroundDetail(laneLook.asphalt, 'asphalt', groundAO);
+      applyGroundDetail(laneLook.earth, 'track', groundAO);
+      const outer = data.roads
+        .filter((r) => !wide.has(r.cls))
+        .flatMap((r) => clipPolyline(r.pts, 1, (x, z) => 2 - coreDistance(x, z)).map((pts) => ({ ...r, pts }))); // prettier-ignore
+      const lanes = buildLaneRoads(outer, laneLook);
+      const pond = mainPond(data);
       if (pond) {
         const pavilion = data.landmarks.find((lm) => lm.id === 'mechikali_pokhari') ?? null;
         const solid = (x: number, z: number) => collider.insideSolid(x, z);
@@ -1639,8 +1645,17 @@ export class World {
       }
       for (const m of pendingAsphalt)
         applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
-      const town = this.scene.getObjectByName('town-ground') as THREE.Mesh | undefined;
-      if (town) applyGroundDetail(town.material as THREE.MeshLambertMaterial, 'earth', groundAO);
+      // The ground again, now that the fields inside the city are known.
+      const bare = this.scene.getObjectByName('town-ground');
+      if (bare) {
+        this.landscape.delete(bare);
+        this.disposeObject(bare);
+      }
+      const town = buildTownGround(real.fields);
+      for (const m of town.children as THREE.Mesh[])
+        applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'earth', groundAO);
+      this.landscape.add(town);
+      this.scene.add(town);
       this.groundAO = groundAO;
       const extras = await extrasRequest;
       this.sharedFixes = await fixesRequest;
@@ -1659,14 +1674,42 @@ export class World {
           !collider.insideSolid(t.x, t.z),
       );
       for (const t of trees) if (t.h > 3) collider.addCircle(t.x, t.z, 0.3, 0, 3, 6);
+      for (const { tree } of this.houses.yards.values()) if (tree) trees.push(tree);
+      const streams = buildStreams(real.streams, index, this.windTime);
+      this.brooks = streams.heard;
+      this.streams = streams.group;
+      this.landscape.add(streams.group);
+      this.scene.add(streams.group);
+      const boards = new Nameboards();
+      const grounds = buildGrounds(real.grounds, index, collider, boards);
+      this.scene.add(grounds.group);
+      const inTraffic = Traffic.lanes(data.roads);
+      this.streetside = new Streetside({
+        lanes: outer,
+        highways: data.roads.filter((r) => wide.has(r.cls)),
+        plans: this.houses.plans.values(),
+        town: index,
+        collider,
+        inTraffic,
+      });
+      this.extraLamps.push(...this.streetside.lamps);
+      this.scene.add(this.streetside.group);
+      const names = real.places.filter((p) => coreDistance(p.x, p.z) > 0.8);
+      hangNames(boards, names, this.houses.plans.values());
+      this.scene.add(boards.build());
+      const free = (t: TreeSpot) => !index.building(t.x, t.z) && !index.onRoad(t.x, t.z, 0.6) && !collider.insideSolid(t.x, t.z); // prettier-ignore
+      trees.push(...streams.trees.filter(free));
+      trees.push(...plantGardens({ green, town: index, collider, real, known: trees }));
+      this.trees = new TownTrees(trees);
       const country = [
         roads,
+        lanes,
         ...areas,
-        buildTrees(treeSpots(extras.farTrees), 'far'),
+        buildTrees(treeSpots(extras.farTrees)),
         buildOutskirts(extras),
       ];
       for (const o of country) this.landscape.add(o);
-      this.scene.add(...country, this.houses.group, buildTrees(trees, 'near'));
+      this.scene.add(...country, this.houses.group, this.trees.group);
       // The forest, Dharan, Bhedetar and the ranges behind them.
       const [region, ground, strip] = (await northRequest) ?? [];
       if (region && ground && strip) {
@@ -1692,9 +1735,8 @@ export class World {
       const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
       const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
       // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
-      const inTraffic = Traffic.lanes(data.roads);
       const life = buildStreetLife(
-        townRoads,
+        coreRoads,
         data.buildings,
         centre,
         2024,
@@ -1702,7 +1744,8 @@ export class World {
         this.rowsController?.turnLane,
         inTraffic,
       );
-      this.traffic = Traffic.create(data.roads);
+      const lanesOnly = data.roads.filter((r) => !wide.has(r.cls) && r.w >= 3);
+      this.traffic = Traffic.create(data.roads, lanesOnly);
       if (this.traffic) this.scene.add(this.traffic.group);
       this.bike = new BikeRide(
         this.camera,
@@ -1711,14 +1754,21 @@ export class World {
         this.traffic?.rules() ?? null,
       );
       this.bike.park(life.vehicles);
-      const standing: Parked[] = [...life.vehicles];
+      const standing: Parked[] = [...life.vehicles, ...this.streetside.parked, ...grounds.vehicles];
       this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
       this.parked = new ParkedVehicles(standing);
+      const models = await animalsRequest;
+      if (models && green) {
+        const highways = data.roads.filter((r) => wide.has(r.cls));
+        const { stalls } = this.streetside;
+        this.animals = new Animals(models, { highways, stalls, green, town: index, collider, inTraffic }, this.windTime); // prettier-ignore
+        this.scene.add(this.animals.group);
+      }
       this.scene.add(this.parked.group);
       if (pond) this.bike.parked.addRing([...pond], 0, 3);
       this.scene.add(this.bike.group);
       // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
-      const spots = [...life.people];
+      const spots = [...life.people, ...grounds.people];
       this.scene.traverse((o) => {
         for (const p of (o.userData.people ?? []) as typeof spots) spots.push({ ...p, reach: 0 });
       });
@@ -1747,7 +1797,7 @@ export class World {
       this.scene.add(
         life.group,
         // Flex banners, hanging boards and AC units over the shopfronts (captures).
-        buildFacadeClutter(data.buildings, townRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
+        buildFacadeClutter(data.buildings, coreRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
       );
       for (const lm of data.landmarks) {
         if (lm.monument === 'sangit_chowk') {
@@ -1878,6 +1928,13 @@ export class World {
     await Promise.race([compiled, new Promise((done) => setTimeout(done, 8000))]);
   }
 
+  /** Where the visitor is: from the air, the place in the middle of the view. */
+  private lookedAt() {
+    return this.mode === 'orbit' && (!this.film || this.camera.position.y > 40)
+      ? this.orbit.target
+      : this.camera.position;
+  }
+
   private frame(time: number) {
     this.timer.update(time);
     const frameSeconds = this.timer.getDelta();
@@ -1908,6 +1965,7 @@ export class World {
       riding?.obstacles(),
       this.camera.position,
       TIERS[this.watch.tier]!.shade > 10 ? 1.5 : 1,
+      this.lookedAt(),
     );
     if (this.folk) this.folk.rider = riding?.bike ?? null;
     this.blend.restore();
@@ -1940,12 +1998,25 @@ export class World {
     this.khola?.update(dt, eye);
     this.fringe?.update(eye);
     this.parked?.update(eye);
+    this.animals?.update(eye);
     this.pokhari?.update(dt, eye);
     this.sky.position.copy(eye);
     this.setNearPlane();
     const low = !!this.film && eye.y < 14;
     const street = low || (this.mode !== 'orbit' && !this.blend.active);
-    this.houses?.update(eye, street, tier.walkBuildings, tier.details);
+    const budget = { until: performance.now() + (this.film || this.settleLight ? 60 : BUILD_MS) };
+    const built = [
+      this.houses?.update(eye, street, tier.walkBuildings, tier.details, budget),
+      this.streetside?.update(eye, tier.details * 1.7, budget),
+    ].includes(true);
+    // New things cast their shadows twice a second, not with every block that comes in.
+    this.unshaded = built || this.unshaded > 0 ? this.unshaded + dt : 0;
+    if (this.unshaded > 0.5 || (this.unshaded > 0 && !built)) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.unshaded = 0;
+    }
+    if (this.streams) cullFar(this.streams, eye);
+    this.trees?.update(eye, tier.details * 0.6);
     if (this.years) {
       if (this.years.playing) this.setYear(this.years.year + dt * 0.62, true);
     } else {
@@ -1972,6 +2043,8 @@ export class World {
     fog.near += (near - fog.near) * ease;
     fog.far += (far - fog.far) * ease;
     this.updateClock(frameSeconds);
+    const seen = this.lookedAt();
+    this.bounce?.follow(seen.x, seen.z);
     this.bounce?.update(this.settleLight);
     this.settleLight = false;
     this.mountains.update(this.camera);
@@ -2069,6 +2142,11 @@ export class World {
       const d = Math.hypot(t.x - eye.x, t.z - eye.z, eye.y);
       if (!temple || d < temple.d) temple = { d, pan: pan(t.x, t.z) };
     }
+    let water: { d: number; pan: number } | null = null;
+    for (const b of this.brooks) {
+      const d = Math.hypot(b.x - eye.x, b.z - eye.z, eye.y);
+      if (d < 90 && (!water || d < water.d)) water = { d, pan: pan(b.x, b.z) };
+    }
     this.sound.update(this.listen, {
       height: eye.y,
       hour: AIR.hour.value,
@@ -2078,6 +2156,8 @@ export class World {
       vehicle,
       temple,
       festival: this.festivals?.now ?? null,
+      water,
+      green: this.green?.near(eye.x, eye.z) ?? 0,
     });
     this.listen = 0;
   }

@@ -51,6 +51,8 @@ export interface LandmarkRecord {
 }
 
 export interface RoadRecord {
+  /** What it is made of, where the map says so. */
+  s?: 'paved' | 'earth';
   cls: string;
   /** Width in metres. */
   w: number;

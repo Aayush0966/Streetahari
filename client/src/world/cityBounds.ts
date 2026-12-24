@@ -3,21 +3,25 @@ import { insideRing } from '../kit/facadeAtlas';
 import type { AreaRecord, BuildingRecord, Phase0Data, RoadRecord } from './phase0';
 
 /**
- * How much of Itahari is modelled. The owner's limits (Dec 2026): Aitabare Path to the
- * north, Golden Chowk on the Koshi road to the south (the junction by RR Hotel), Itahari
- * Mall to the east and Pathibhara Mandir to the west, all on the highway axes. The
- * town ends on a rounded, slightly irregular line: a few small houses in the fringe, then
- * the real land from the satellite, with its real roads and trees (outskirts.ts).
+ * How much of Itahari is modelled: about a kilometre from the chowk on every side (the
+ * owner's wish, Dec 2026), from the army ground in the north to the paddy fields in the
+ * south-east, the bus park in the west and Budhi Khola in the east. The town ends on a
+ * rounded, slightly irregular line, then comes the real land from the satellite, with its
+ * real roads and trees (outskirts.ts).
+ *
+ * The middle, out to Aitabare Path, Golden Chowk, Itahari Mall and Pathibhara Mandir, was
+ * surveyed by eye and has hand-built streets (`coreDistance`).
  */
-const CITY_LIMITS = { north: -234, south: 338, east: 382, west: -252 } as const;
+type Limits = Readonly<Record<'north' | 'south' | 'east' | 'west', number>>;
+const CITY_LIMITS: Limits = { north: -985, south: 1000, east: 1010, west: -1035 };
+const CORE_LIMITS: Limits = { north: -234, south: 338, east: 382, west: -252 };
 const SHAPE = 3.2; // superellipse exponent: rounded corners, straight-ish sides
 /** Fringe width, as a fraction of the city radius, where small houses still stand. */
-const FRINGE = 0.28;
+const FRINGE = 0.06;
 
-/** 0 at the chowk, 1 on the city edge, >1 outside. */
-export function cityDistance(x: number, z: number) {
-  const u = x / (x >= 0 ? CITY_LIMITS.east : -CITY_LIMITS.west);
-  const w = z / (z >= 0 ? CITY_LIMITS.south : -CITY_LIMITS.north);
+function reach(l: Limits, x: number, z: number) {
+  const u = x / (x >= 0 ? l.east : -l.west);
+  const w = z / (z >= 0 ? l.south : -l.north);
   const d = (Math.abs(u) ** SHAPE + Math.abs(w) ** SHAPE) ** (1 / SHAPE);
   // Low-frequency wobble so the edge reads as a grown town, not a stencil.
   const a = Math.atan2(z, x);
@@ -26,6 +30,12 @@ export function cityDistance(x: number, z: number) {
     (1 + 0.045 * Math.sin(3 * a + 0.7) + 0.03 * Math.sin(7 * a + 2.1) + 0.015 * Math.sin(13 * a))
   );
 }
+
+/** 0 at the chowk, 1 on the city edge, >1 outside. */
+export const cityDistance = (x: number, z: number) => reach(CITY_LIMITS, x, z);
+
+/** The same for the surveyed middle of town. */
+export const coreDistance = (x: number, z: number) => reach(CORE_LIMITS, x, z);
 
 function hash(id: string) {
   let h = 2166136261;
@@ -72,11 +82,15 @@ export function compounds(buildings: readonly BuildingRecord[]) {
   return out;
 }
 
-/** Keep the parts of a polyline with cityDistance <= limit (edge points interpolated). */
-export function clipPolyline(pts: readonly number[], limit: number): number[][] {
+/** Keep the parts of a polyline with `distance` <= limit (edge points interpolated). */
+export function clipPolyline(
+  pts: readonly number[],
+  limit: number,
+  distance = cityDistance,
+): number[][] {
   const runs: number[][] = [];
   let run: number[] = [];
-  const inside = (i: number) => cityDistance(pts[i]!, pts[i + 1]!) <= limit;
+  const inside = (i: number) => distance(pts[i]!, pts[i + 1]!) <= limit;
   const edge = (i: number, j: number) => {
     let a = 0,
       b = 1;
@@ -85,7 +99,7 @@ export function clipPolyline(pts: readonly number[], limit: number): number[][] 
       const m = (a + b) / 2;
       const x = pts[i]! + (pts[j]! - pts[i]!) * m,
         z = pts[i + 1]! + (pts[j + 1]! - pts[i + 1]!) * m;
-      if (cityDistance(x, z) <= limit === ai) a = m;
+      if (distance(x, z) <= limit === ai) a = m;
       else b = m;
     }
     const m = (a + b) / 2;
@@ -108,9 +122,14 @@ export function clipPolyline(pts: readonly number[], limit: number): number[][] 
 
 const HIGHWAYS = new Set(['trunk', 'primary']);
 
-function clipRoads(roads: readonly RoadRecord[], minorLimit: number, highwayLimit: number) {
+function clipRoads(
+  roads: readonly RoadRecord[],
+  minorLimit: number,
+  highwayLimit: number,
+  distance = cityDistance,
+) {
   return roads.flatMap((r) =>
-    clipPolyline(r.pts, HIGHWAYS.has(r.cls) ? highwayLimit : minorLimit).map((pts) => ({
+    clipPolyline(r.pts, HIGHWAYS.has(r.cls) ? highwayLimit : minorLimit, distance).map((pts) => ({
       ...r,
       pts,
     })),
@@ -121,6 +140,8 @@ export interface TrimmedCity {
   data: Phase0Data;
   /** Roads inside the edge only: street life and clutter stay in town. */
   townRoads: RoadRecord[];
+  /** Those of the surveyed middle, which has its own street furniture. */
+  coreRoads: RoadRecord[];
 }
 
 export function trimToCity(data: Phase0Data): TrimmedCity {
@@ -138,13 +159,14 @@ export function trimToCity(data: Phase0Data): TrimmedCity {
       buildings: data.buildings.filter(
         (b) => !yards.has(b.id) && (within.has(b.id) || keepBuilding(b)),
       ),
-      roads: clipRoads(data.roads, 1.12, 2.6),
+      roads: clipRoads(data.roads, 1.4, 2.6),
       areas: data.areas.filter(keepArea),
       landmarks: data.landmarks.filter(
-        (lm) => cityDistance(lm.x, lm.z) <= 1.04 || known.has(lm.id),
+        (lm) => cityDistance(lm.x, lm.z) <= 1.08 || known.has(lm.id),
       ),
     },
     townRoads: clipRoads(data.roads, 1.0, 1.0),
+    coreRoads: clipRoads(data.roads, 1.0, 1.0, coreDistance),
   };
 }
 

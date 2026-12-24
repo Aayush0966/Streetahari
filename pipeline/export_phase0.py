@@ -1,6 +1,6 @@
 """Phase 0 export: one JSON file with every building and road, in local metres.
 
-A stand-in for step 07's binary tiles while the area is only ~1 km². Coordinates
+Covers about 1 km round the chowk in every direction. Coordinates
 use the client's convention: x = east, z = -north, metres from Itahari Chowk.
 
 Format (client/src/world/phase0.ts reads it):
@@ -10,7 +10,7 @@ Format (client/src/world/phase0.ts reads it):
     "attribution": "...",
     "buildings": [{"id", "seed", "floors", "h", "hs", "polys": [[ring, hole, ...], ...],
                    "paint"?, "lm"?, "roof"?, "a"? (archetype)}],
-    "roads": [{"cls", "w", "pts": [x0, z0, x1, z1, ...]}],
+    "roads": [{"cls", "w", "pts": [x0, z0, x1, z1, ...], "s"? ("paved" | "earth")}],
     "areas": [{"kind": "water" | "asphalt", "polys": [[ring, hole, ...], ...]}],
     "landmarks": [{"id", "en", "ne"?, "kind", "status", "x", "z", "top", "monument"?}]
   }
@@ -179,13 +179,16 @@ def main() -> None:
         for line in lines:
             if isinstance(line, LineString) and len(line.coords) >= 2:
                 cls = row["class"] or "unknown"
-                roads.append(
-                    {
-                        "cls": cls,
-                        "w": ROAD_WIDTHS.get(cls, DEFAULT_ROAD_WIDTH),
-                        "pts": flat_line(line),
-                    }
-                )
+                rec = {
+                    "cls": cls,
+                    "w": ROAD_WIDTHS.get(cls, DEFAULT_ROAD_WIDTH),
+                    "pts": flat_line(line),
+                }
+                if row.get("surface") in ("unpaved", "gravel", "dirt"):
+                    rec["s"] = "earth"
+                elif row.get("surface") in ("paved", "paving_stones"):
+                    rec["s"] = "paved"
+                roads.append(rec)
 
     landmarks_path = cfg.data_dir / "landmarks.json"
     landmarks = (

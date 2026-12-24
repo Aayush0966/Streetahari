@@ -195,6 +195,26 @@ export interface PlanContext {
   fix?: HouseFix;
 }
 
+/** No opening where the house next door stands right in front of it, no balcony into it. */
+function clearOf(town: TownIndex, w: Wall) {
+  for (let i = 0; i < w.bays; i++) {
+    const along = ((i + 0.5) / w.bays) * w.len;
+    const built = (out: number) =>
+      [-0.7, 0, 0.7].some((d) =>
+        town.building(
+          w.ax + w.tx * (along + d) + w.nx * out,
+          w.az + w.tz * (along + d) + w.nz * out,
+        ),
+      );
+    const near = built(0.3) || built(0.6);
+    if (near) {
+      w.windows &= ~(1 << i);
+      if (w.door === i) w.door = -1;
+    }
+    if (near || built(1.2)) w.balcony &= ~(1 << i);
+  }
+}
+
 export function planHouse(b: BuildingRecord, { town, tin, fix }: PlanContext = {}): HousePlan {
   const rand = mulberry32(b.seed ^ 0x2f6e2b1);
   const paint = paintFor(b.seed);
@@ -321,6 +341,7 @@ export function planHouse(b: BuildingRecord, { town, tin, fix }: PlanContext = {
         w.windows |= w.balcony;
       }
     }
+    if (town) clearOf(town, w);
   }
   return {
     id: b.id,

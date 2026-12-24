@@ -1,3 +1,4 @@
+import type { LaneVehicle } from '../sim/lanes';
 import * as THREE from 'three';
 import type { Parked } from './parkedVehicles';
 import { Motorbike } from '../kit/motorbike';
@@ -83,7 +84,7 @@ export class BikeRide {
   private hooting = false;
   private on = false;
   private inside = false;
-  private near: Vehicle[] = [];
+  private near: (Vehicle | LaneVehicle)[] = [];
   private note: { kind: RideNote; left: number } | null = null;
   private lit = 1;
   private litIn = 0;
@@ -94,7 +95,7 @@ export class BikeRide {
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
     private readonly walls: CollisionWorld,
-    private readonly traffic: () => Iterable<Vehicle>,
+    private readonly traffic: () => Iterable<Vehicle | LaneVehicle>,
     private readonly rules: BikeRules | null,
   ) {
     this.bike = new Bike({ floor: this.floor, clear: this.clear });

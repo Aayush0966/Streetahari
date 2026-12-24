@@ -35,7 +35,12 @@ heart of this build: one paved junction wrapped around a hand-modelled monument,
 ringed by the shop rows, hoardings, median fences, zebra crossings and signboards
 you'd actually see standing there.
 
-Everything around it is data, not decoration:
+From there the city reaches about a kilometre in every direction: some 10,000 buildings,
+1,000 streets and lanes, the canals and the Tengra khola, schools, the hospital, the stadium
+and the paddy at the edge of town. Only what is near you is built in detail, a few
+milliseconds at a time, so it stays smooth in a browser.
+
+Everything around the chowk is data, not decoration:
 
 - **Real footprints** — buildings and roads from OpenStreetMap and Overture Maps,
   merged and deduplicated in an offline Python pipeline.
@@ -46,7 +51,7 @@ Everything around it is data, not decoration:
   and sunshades, shops below with homes above, old tin roofs, unfinished floors with
   rebar, washing, water tanks and dishes. The rest of each house is typical of the town,
   not surveyed.
-- **True colours** — about 160 of the 900 houses, mostly north and west of the chowk, have
+- **True colours** — about 160 houses, mostly north and west of the chowk, have
   the wall and roof colours they had in August 2023. A script read them from an openly
   licensed drone photo, so a few may be a neighbour's. Big blue and red roofs elsewhere come
   from satellite pictures. The other houses follow the mix the photo shows, and anyone who
@@ -54,6 +59,11 @@ Everything around it is data, not decoration:
 - **Named landmarks** — the places people know, hand-curated with English and
   Nepali names, each backed by an evidence note. Public places only; private
   homes are never labelled.
+- **Real places** — over 370 shops, schools, clinics, banks, hotels and temples carry their
+  own names, where Overture Maps has them. Which wall a board hangs on is our choice, and
+  some shops will have moved. Tell us and it can be corrected.
+- **Street life** — motorbikes and electric rickshaws ride the lanes by the visitor, cows rest
+  on the verge, dogs wait at the tea stalls. These are typical of the town, not surveyed.
 - **Facade atlas** — hero buildings carry their own painted facades from a single
   texture atlas, picked per wall in the shader. Zero extra draw calls.
 - **Real trees and fields** — trees stand where a 1 m canopy height map sees them, at the
@@ -162,6 +172,8 @@ uv run python 06_surroundings.py  # → client/public/tiles/extras.json, texture
 uv run python 07_drone_photo.py   # → client/public/tiles/colours.json
 uv run --group facades python 08_region.py  # → client/public/tiles/region.*, textures/region.webp, himalaya.webp
 uv run --group people python 09_people.py   # → client/public/people/
+uv run --group facades python 10_places.py  # → client/public/tiles/places.json
+python 11_animals.py   # → client/public/tiles/animals.json; needs `pip install bpy` (Blender)
 ```
 
 What the yearly view shows is an estimate: Google's Open Buildings 2.5D reads heights from
@@ -204,7 +216,8 @@ homes are never labelled.
 
 ## Attribution
 
-Map data © OpenStreetMap contributors (ODbL). Building data from Overture Maps and
+Map data © OpenStreetMap contributors (ODbL). Buildings, land use and places from
+Overture Maps (ODbL, CDLA-Permissive 2.0) and
 Google Open Buildings 2.5D Temporal (CC BY 4.0 / ODbL). Tree heights: High Resolution
 Canopy Height by Meta and World Resources Institute (CC BY 4.0). Land picture and roof
 colours: contains modified Copernicus Sentinel data 2023. Hills and mountains:

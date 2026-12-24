@@ -1,4 +1,4 @@
-# Landmarks around Itahari Chowk (Phase 0 area).
+# Landmarks around Itahari Chowk, out to about 1 km.
 #
 # Each entry names a place people know and points at the data that draws it:
 #   buildings: OSM ids of its footprint(s) (as in data/buildings.geojson `osm_id`)
@@ -237,3 +237,80 @@
     lane running south from the Mahendra Highway opposite Bishal Bazaar, four- and
     five-storey blocks on both sides, clothes shops with kurtas and saris hung out front,
     a beauty salon and mobile shops, red balconies and a tangle of overhead wires.
+
+- id: rangasala
+  name_en: Itahari Rangasala (stadium)
+  name_ne: इटहरी रंगशाला
+  kind: ground
+  at: [415.0, 990.0]
+  status: from_data
+  evidence: OSM leisure=stadium outline "Itahari Rangasala"; Overture place "Itahari Stadium".
+
+- id: bus_park
+  name_en: Itahari Bus Park
+  name_ne: इटहरी बसपार्क
+  kind: civic
+  at: [-1090.0, 66.0]
+  status: from_data
+  evidence: OSM bus_station outline "Itahari Bus Park" on the Mahendra Highway west of town.
+
+- id: itahari_hospital
+  name_en: Itahari Hospital
+  name_ne: इटहरी अस्पताल
+  kind: civic
+  at: [-130.0, 410.0]
+  status: from_data
+  evidence: OSM amenity=hospital outline "Itahari Hospital" off Hospital Line.
+
+- id: janata_ground
+  name_en: Sano Janata Ground
+  name_ne: सानो जनता मैदान
+  kind: ground
+  at: [-192.0, 262.0]
+  status: from_data
+  evidence: OSM leisure=pitch outline "Sano Janata Ground" beside Shree Janata school.
+
+- id: koshi_st_james
+  name_en: Koshi Saint James School
+  kind: school
+  at: [-560.0, 432.0]
+  status: from_data
+  evidence: OSM amenity=school outline of the same name, with the Koshi Playground beside it.
+
+- id: vishwa_adarsha
+  name_en: Vishwa Adarsha College
+  name_ne: विश्व आदर्श कलेज
+  kind: school
+  at: [-190.0, -345.0]
+  status: from_data
+  evidence: OSM amenity=college outline "Vishwa Adarsha College".
+
+- id: sushma_koirala
+  name_en: Sushma Koirala Memorial College
+  kind: school
+  buildings: [way/1173063175]
+  status: from_data
+  evidence: OSM building=school named "Sushma Koirala Memorial College".
+
+- id: aitabare_church
+  name_en: Aitabare Church
+  kind: temple
+  buildings: [way/457653089]
+  status: from_data
+  evidence: OSM building named "Aitabare Church".
+
+- id: tengra_khola
+  name_en: Tengra Khola
+  name_ne: टेङ्ग्रा खोला
+  kind: water
+  at: [304.0, 384.0]
+  status: from_data
+  evidence: OSM waterway "Tengra khola" and "Tengra river bridge" where Pashupati Marg crosses.
+
+- id: paddy_fields
+  name_en: Paddy fields and canals
+  name_ne: धान खेत
+  kind: ground
+  at: [640.0, 760.0]
+  status: from_data
+  evidence: OSM landuse=farmland with irrigation ditches off the Chatra Main Canal.

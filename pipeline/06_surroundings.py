@@ -51,7 +51,7 @@ SCENES = (
 S2_URL = "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/45/R/WK"
 CANOPY_URL = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/"
 LAND_HALF_M = 8000
-TOWN_HALF_M = 560
+TOWN_HALF_M = 1100
 TREES_HALF_M = 2600
 MIN_TREE_M = 2
 MAX_TOWN_TREE_M = 20  # taller "crowns" in town are towers, not trees
@@ -287,7 +287,7 @@ def overture(cfg: Config) -> dict[str, list[dict[str, Any]]]:
     base = ("id", "geometry", "bbox", "names", "subtype", "class")
     jobs = [
         (step2.Theme("roads", "transportation", "segment", base), around(cfg, 7600)),
-        (step2.Theme("infrastructure", "base", "infrastructure", base), around(cfg, 700)),
+        (step2.Theme("infrastructure", "base", "infrastructure", base), around(cfg, 1200)),
     ]
 
     def run(job: tuple[Any, BBox]) -> tuple[str, list[dict[str, Any]]]:
@@ -373,7 +373,7 @@ def main() -> None:
         )
 
     limit = box(-LAND_HALF_M, -LAND_HALF_M, LAND_HALF_M, LAND_HALF_M)
-    inner = box(-480, -480, 480, 480)
+    inner = box(-1040, -1040, 1040, 1040)
     outskirts_roads = []
     for r in layers["roads"]:
         w = ROAD_WIDTHS.get(r["class"])
@@ -389,7 +389,7 @@ def main() -> None:
         if r["class"] in ("wall", "fence")
         for part in getattr(r["geom"], "geoms", [r["geom"]])
         for g in lines(part.exterior if isinstance(part, Polygon) else part)
-        if g.within(box(-600, -600, 600, 600))
+        if g.within(box(-1100, -1100, 1100, 1100))
     ]
 
     out = {
