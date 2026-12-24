@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import type { Parked } from './parkedVehicles';
 import { Motorbike } from '../kit/motorbike';
 import { Bike, type BikeInput } from '../sim/bike';
 import { beyondTown, type BikeRules, type RideNote } from '../sim/bikeRules';
-import { VEHICLES, type Obstacle, type Vehicle, type VehicleKind } from '../sim/traffic';
+import { VEHICLES, type Obstacle, type Vehicle } from '../sim/traffic';
 import type { BikeVoice } from './bikeSound';
 import { BikeShadow } from './bikeShadow';
 import { CollisionWorld } from './collision';
@@ -15,14 +16,6 @@ const KERB = 0.26;
 /** Half the width a rider needs. */
 const ROOM = 0.36;
 const NOTE_TIME = 3.2;
-/** Names of the still vehicles' meshes (streetLife.ts). */
-const STILL: Record<string, VehicleKind> = {
-  tempos: 'tempo',
-  buses: 'bus',
-  microbuses: 'microbus',
-  cars: 'car',
-  motorbikes: 'bike',
-};
 const KEYS: Record<string, 'go' | 'stop' | 'left' | 'right' | 'hand' | 'horn'> = {
   KeyW: 'go',
   ArrowUp: 'go',
@@ -143,22 +136,11 @@ export class BikeRide {
   }
 
   /** Everything standing still along the streets. */
-  park(root: THREE.Object3D) {
-    const m = new THREE.Matrix4();
-    root.updateMatrixWorld(true);
-    root.traverse((o) => {
-      const kind = STILL[o.name];
-      if (!kind || !(o instanceof THREE.InstancedMesh)) return;
+  park(vehicles: readonly Parked[]) {
+    for (const { kind, x, z, yaw } of vehicles) {
       const { length, half } = VEHICLES[kind];
-      for (let i = 0; i < o.count; i++) {
-        o.getMatrixAt(i, m);
-        m.premultiply(o.matrixWorld);
-        const [dx, , dz] = m.elements as unknown as number[];
-        const [x, z] = [m.elements[12], m.elements[14]];
-        const angle = Math.atan2(dz!, dx!);
-        this.parked.addBox(x, z, length / 2, half, angle, 0, 2);
-      }
-    });
+      this.parked.addBox(x, z, length / 2, half, -yaw, 0, 2);
+    }
   }
 
   // ------------------------------------------------------------------------- the ground

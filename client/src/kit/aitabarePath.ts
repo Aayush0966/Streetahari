@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { VehicleKind } from '../sim/traffic';
+import type { Parked } from '../world/parkedVehicles';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CollisionWorld } from '../world/collision';
 import type { BuildingRecord } from '../world/phase0';
@@ -21,14 +23,7 @@ import {
   type Win,
 } from './chowkKit';
 import { mulberry32 } from './random';
-import {
-  carGeometry,
-  microbusGeometry,
-  motorbikeGeometry,
-  poleGeometry,
-  tempoGeometry,
-  trunkGeometry,
-} from './streetKit';
+import { poleGeometry, trunkGeometry } from './streetKit';
 import { ashokaCrown, leafMaterial, roadsideCrown } from './trees';
 
 /**
@@ -1848,6 +1843,7 @@ export class Props {
   private readonly parts: THREE.BufferGeometry[] = [];
   private readonly white = new THREE.Color(1, 1, 1);
   private readonly people: { x: number; z: number; dx: number; dz: number }[] = [];
+  private readonly vehicles: Parked[] = [];
 
   private readonly crowns: Record<
     'roadside' | 'ashoka',
@@ -1910,6 +1906,11 @@ export class Props {
     this.people.push({ x, z, dx: Math.cos(yaw), dz: -Math.sin(yaw) });
   }
 
+  /** Something parked here: drawn with the rest of the town's (parkedVehicles.ts). */
+  vehicle(kind: VehicleKind, x: number, z: number, yaw: number, colour = '#2c2f33') {
+    this.vehicles.push({ kind, x, z, yaw, colour });
+  }
+
   raw(geo: THREE.BufferGeometry, colour: string) {
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (g !== geo) geo.dispose();
@@ -1959,6 +1960,7 @@ export class Props {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.people = this.people;
+    mesh.userData.vehicles = this.vehicles;
     for (const [kind, list] of Object.entries(this.crowns)) {
       if (!list.length) continue;
       const crowns = new THREE.InstancedMesh(
@@ -1991,7 +1993,6 @@ function streetProps(col: CollisionWorld | null) {
   const props = new Props(col);
   const rand = mulberry32(20261206);
   const pole = poleGeometry(),
-    bike = motorbikeGeometry(),
     trunk = trunkGeometry(),
     ashoka = ashokaTrunk();
   const roadYaw = yawAlong(U.x, U.z);
@@ -2063,26 +2064,26 @@ function streetProps(col: CollisionWorld | null) {
     const t = side * (HALF_ROAD - 0.95);
     const [x, z] = aitabareAt(s, t);
     const yaw = acrossYaw + (side < 0 ? Math.PI : 0) + (rand() - 0.5) * 0.5;
-    props.add(bike, x, z, yaw, bikeTints[Math.floor(rand() * bikeTints.length)]);
+    props.vehicle('bike', x, z, yaw, bikeTints[Math.floor(rand() * bikeTints.length)]);
     props.solidBox(x, z, 0.75, 0.25, yaw);
   }
   for (let x = -9; x > -58; x -= 1.1 + rand() * 2.2) {
     if (rand() < 0.72) continue;
     const z = LANE_NORTH + 0.9 + rand() * 0.3;
     const yaw = Math.PI / 2 + (rand() - 0.5) * 0.4;
-    props.add(bike, x, z, yaw, bikeTints[Math.floor(rand() * bikeTints.length)]);
+    props.vehicle('bike', x, z, yaw, bikeTints[Math.floor(rand() * bikeTints.length)]);
     props.solidBox(x, z, 0.75, 0.25, yaw);
   }
 
   // Vehicles seen in the photos: a red car, a white van, an e-rickshaw.
-  const vehicles: [THREE.BufferGeometry, number, number, string, number][] = [
-    [carGeometry(), 30, 1.3, '#b8222a', 2.1],
-    [microbusGeometry(), 71, -1.4, '#f1f0ec', 2.6],
-    [tempoGeometry(), 64, 1.6, '#2f8b4d', 1.6],
+  const vehicles: [VehicleKind, number, number, string, number][] = [
+    ['car', 30, 1.3, '#b8222a', 2.1],
+    ['microbus', 71, -1.4, '#f1f0ec', 2.6],
+    ['tempo', 64, 1.6, '#2f8b4d', 1.6],
   ];
-  for (const [geo, s, t, tint, half] of vehicles) {
+  for (const [kind, s, t, tint, half] of vehicles) {
     const [x, z] = aitabareAt(s, t);
-    props.add(geo, x, z, roadYaw + (t > 0 ? Math.PI : 0), tint);
+    props.vehicle(kind, x, z, roadYaw + (t > 0 ? Math.PI : 0), tint);
     props.solidBox(x, z, half, 0.95, roadYaw, 1.8);
   }
 
@@ -2147,7 +2148,6 @@ function streetProps(col: CollisionWorld | null) {
   for (let i = 0; i < 9; i++) person(-8 - rand() * 50, -108.4 - rand() * 2.6, rand() * Math.PI * 2);
 
   pole.dispose();
-  bike.dispose();
   trunk.dispose();
   ashoka.dispose();
   return props.mesh('Aitabare street props');

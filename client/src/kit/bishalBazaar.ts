@@ -12,13 +12,7 @@ import {
 import { Props, yawAlong } from './aitabarePath';
 import { art, Buckets, Elev, Face, Lot, v, type P, type Skin } from './chowkKit';
 import { mulberry32 } from './random';
-import {
-  motorbikeGeometry,
-  dummyClothesGeometry,
-  dummyHeadGeometry,
-  poleGeometry,
-  tempoGeometry,
-} from './streetKit';
+import { dummyClothesGeometry, dummyHeadGeometry, poleGeometry } from './streetKit';
 
 /**
  * The clothing quarter on the Mahendra Highway west of the chowk, from the owner's Street
@@ -387,16 +381,14 @@ function bishalBazaar(
   }
 
   // Bikes nose-in along the front and two green e-rickshaws waiting at the kerb.
-  const bike = motorbikeGeometry(),
-    tempo = tempoGeometry();
   const nose = yawAlong(-front.out.x, -front.out.y);
   const tints = ['#b3262a', '#1b1d20', '#1f4f9a', '#7d8288', '#1b1d20', '#a3a6aa', '#2b2b2b'];
   for (let x = 0.8; x < W - 0.6; x += 0.95 + rand() * 0.4) {
     if (x > lane0 - 0.4 && x < lane1 + 0.4) continue;
     if (rand() < 0.25) continue;
     const p = e.world(x, 1.6 + rand() * 0.3);
-    props.add(
-      bike,
+    props.vehicle(
+      'bike',
       p.x,
       p.y,
       nose + (rand() - 0.5) * 0.3,
@@ -407,7 +399,7 @@ function bishalBazaar(
   col?.addRing(e.rect(lane1 + 0.4, 0.9, W - lane1 - 0.9, 1.4), 0, 1.1);
   for (const x of [W * 0.18, W * 0.8]) {
     const p = e.world(x, 4.4);
-    props.add(tempo, p.x, p.y, yaw, '#2f8f4e');
+    props.vehicle('tempo', p.x, p.y, yaw, '#2f8f4e');
     props.solidBox(p.x, p.y, 1.4, 0.7, yaw, 1.8);
   }
   // Tube lights under the arcade slab, every other bay.
@@ -667,8 +659,7 @@ function galli(
   }
 
   // Concrete poles at the lane edge, bikes parked in clusters, people shopping.
-  const pole = poleGeometry(),
-    bike = motorbikeGeometry();
+  const pole = poleGeometry();
   const at = (s: number, offset: number) => {
     let acc = 0;
     for (let i = 0; i < GALLI.length - 1; i++) {
@@ -699,7 +690,7 @@ function galli(
     const side = rand() < 0.5 ? -1 : 1;
     const { p, dir } = at(s, side * 2.1);
     const yaw = yawAlong(-dir.y * side, dir.x * side) + (rand() - 0.5) * 0.4;
-    props.add(bike, p.x, p.y, yaw, tints[Math.floor(rand() * tints.length)]);
+    props.vehicle('bike', p.x, p.y, yaw, tints[Math.floor(rand() * tints.length)]);
     props.solidBox(p.x, p.y, 0.7, 0.25, yaw, 1.0);
   }
   for (let i = 0; i < 16; i++) {

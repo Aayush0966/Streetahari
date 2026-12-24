@@ -22,6 +22,8 @@ const GRADE = {
     film: { value: 0 },
     warmth: { value: 0 },
     uTime: { value: 0 },
+    /** More contrast, for the softer film response of AgX. */
+    punch: { value: 0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -33,6 +35,7 @@ const GRADE = {
     uniform float film;
     uniform float warmth;
     uniform float uTime;
+    uniform float punch;
     varying vec2 vUv;
     vec3 at(vec2 uv) { return texture2D(tDiffuse, uv).rgb; }
     void main() {
@@ -56,7 +59,7 @@ const GRADE = {
       // Leaves in the sun lean to yellow, not to emerald.
       float leaf = smoothstep(0.03, 0.22, c.g - max(c.r, c.b));
       c = mix(c, vec3(c.r + 0.3 * (c.g - c.r), c.g * 0.95, c.b), 0.55 * leaf);
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.28 + 0.12 * film);
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.28 + 0.12 * film + 0.42 * punch);
       // Amber in the light, teal in the shade.
       float shade = (1.0 - l) * (1.0 - l);
       c += (l - 0.42) * vec3(0.03, 0.007, -0.026) * (1.0 + 0.6 * film);
@@ -120,6 +123,7 @@ export class PostFx {
     u.film!.value = film ? 1 : 0;
     u.warmth!.value = film?.warmth ?? 0;
     u.uTime!.value = time;
+    u.punch!.value = this.renderer.toneMapping === THREE.AgXToneMapping ? 1 : 0;
   }
 
   /** What the scene is drawn into. */

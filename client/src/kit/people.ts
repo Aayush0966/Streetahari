@@ -1,343 +1,27 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AIR_GLSL, airUniforms } from '../world/atmosphere';
+import {
+  BONES,
+  CLIP_ROW,
+  CLIPS,
+  Mover,
+  moves,
+  ROWS,
+  type Bone,
+  type Body,
+  type Clip,
+} from './gait';
 
 /**
- * People as they dress in Itahari: shirt and trousers, sari, kurta suruwal with a shawl,
- * school uniform, and an older man in waistcoat and dhaka topi. Feet at y = 0, facing +x,
- * about 1.65 m tall. Each kind is one instanced mesh; legs and arms swing in the vertex
- * shader, so a walking crowd costs no more than a standing one.
+ * The people of Itahari: twelve modelled bodies with faces, hair and local dress
+ * (pipeline/09_people.py), each worn by many in their own colours, size and shade of skin.
+ * A walking crowd costs no more than a standing one: the graphics card bends every body from
+ * a picture of their movements (gait.ts), and those further off are drawn with fewer triangles.
  */
 
 export const KINDS = ['man', 'sari', 'kurta', 'pupil', 'elder'] as const;
 export type Kind = (typeof KINDS)[number];
-
-const OWN = 0;
-const TOP = 1; // main garment, tinted per person
-const LOWER = 2; // second garment
-const SKIN = 3;
-const BODY = 0;
-const LEGS = [1, 2] as const;
-const ARMS = [3, 4] as const;
-const SKIRT = 5;
-
-type Piece = { g: THREE.BufferGeometry; colour?: string; tint?: number; limb?: number };
-type Point = [number, number, number];
-
-/** Round body part from [radius, height] pairs, flattened front to back. */
-const turned = (profile: [number, number][], depth = 0.62, seg = 9) =>
-  new THREE.LatheGeometry(
-    profile.map(([r, y]) => new THREE.Vector2(r, y)),
-    seg,
-  ).scale(depth, 1, 1);
-
-function limb(a: Point, b: Point, r0: number, r1: number, seg = 6) {
-  const from = new THREE.Vector3(...a);
-  const to = new THREE.Vector3(...b);
-  const len = from.distanceTo(to);
-  const q = new THREE.Quaternion().setFromUnitVectors(
-    new THREE.Vector3(0, 1, 0),
-    to.clone().sub(from).normalize(),
-  );
-  return new THREE.CylinderGeometry(r1, r0, len, seg, 1)
-    .applyQuaternion(q)
-    .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-}
-const ball = (r: Point, at: Point, w = 8, h = 6) =>
-  new THREE.SphereGeometry(1, w, h).scale(...r).translate(...at);
-const slab = (s: Point, at: Point, turn: Point = [0, 0, 0]) =>
-  new THREE.BoxGeometry(...s)
-    .rotateX(turn[0])
-    .rotateY(turn[1])
-    .rotateZ(turn[2])
-    .translate(...at);
-
-const HAIR = '#1B1512';
-const SHOE = '#2A2522';
-
-const head = (): Piece[] => [
-  { g: limb([-0.005, 1.4, 0], [0.005, 1.52, 0], 0.052, 0.046), tint: SKIN },
-  { g: ball([0.094, 0.122, 0.082], [0.012, 1.585, 0], 9, 7), tint: SKIN },
-  { g: ball([0.018, 0.024, 0.014], [0.108, 1.575, 0], 5, 4), tint: SKIN },
-];
-const hair = (back = 0): Piece[] => [
-  {
-    g: new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI * 0.56)
-      .scale(0.103, 0.118, 0.092)
-      .rotateZ(0.42)
-      .translate(-0.006, 1.6, 0),
-    colour: HAIR,
-  },
-  ...(back ? [{ g: ball([0.05, 0.055, 0.055], [-0.11, 1.57, 0], 6, 5), colour: HAIR }] : []),
-];
-const legs = (tint: number, colour: string, wide = 1): Piece[] =>
-  ([1, -1] as const).flatMap((s, i) => [
-    {
-      g: limb([0, 0.9, 0.075 * s], [0, 0.07, 0.085 * s], 0.088 * wide, 0.056 * wide),
-      tint,
-      colour,
-      limb: LEGS[i],
-    },
-    {
-      g: ball([0.115, 0.045, 0.045], [0.045, 0.045, 0.085 * s], 7, 4),
-      colour: SHOE,
-      limb: LEGS[i],
-    },
-  ]);
-/** `sleeve`: how much of the arm the garment covers, 0–1. */
-const arms = (tint: number, sleeve: number, wide = 1): Piece[] =>
-  ([1, -1] as const).flatMap((s, i) => {
-    const shoulder: Point = [0, 1.365, 0.185 * s];
-    const elbow: Point = [-0.01, 1.11, 0.225 * s];
-    const wrist: Point = [0.07, 0.88, 0.215 * s];
-    const out: Piece[] = [
-      { g: ball([0.058 * wide, 0.06, 0.055], shoulder, 6, 5), tint, limb: ARMS[i] },
-      { g: limb(shoulder, elbow, 0.05 * wide, 0.043 * wide), tint, limb: ARMS[i] },
-      {
-        g: limb(elbow, wrist, sleeve > 0.6 ? 0.044 * wide : 0.036, sleeve > 0.6 ? 0.036 : 0.026),
-        tint: sleeve > 0.6 ? tint : SKIN,
-        limb: ARMS[i],
-      },
-      { g: ball([0.04, 0.045, 0.022], [0.085, 0.845, 0.213 * s], 6, 4), tint: SKIN, limb: ARMS[i] },
-    ];
-    return out;
-  });
-
-const MODELS: Record<Kind, () => Piece[]> = {
-  man: () => [
-    ...head(),
-    ...hair(),
-    ...legs(LOWER, '#ffffff'),
-    ...arms(TOP, 0.4),
-    {
-      g: turned([
-        [0.0, 0.84], [0.158, 0.84], [0.163, 0.95], [0.158, 1.08], [0.178, 1.25], [0.176, 1.35], [0.11, 1.425], [0.05, 1.44],
-      ]), // prettier-ignore
-      tint: TOP,
-    },
-    { g: slab([0.02, 0.5, 0.018], [0.107, 1.12, 0]), tint: TOP, colour: '#d8d8d8' },
-  ],
-  sari: () => [
-    ...head(),
-    ...hair(1),
-    ...arms(LOWER, 0.3),
-    {
-      g: turned([[0.13, 1.0], [0.136, 1.1], [0.165, 1.24], [0.158, 1.34], [0.1, 1.42], [0.05, 1.435]], 0.7), // prettier-ignore
-      tint: LOWER,
-    },
-    {
-      g: turned(
-        [[0.245, 0.03], [0.235, 0.12], [0.205, 0.45], [0.2, 0.75], [0.196, 0.88], [0.15, 1.0], [0.13, 1.04]],
-        0.8,
-        12,
-      ), // prettier-ignore
-      tint: TOP,
-      limb: SKIRT,
-    },
-    // Pleats in front, the end of the cloth over the left shoulder and down the back.
-    {
-      g: slab([0.03, 0.86, 0.12], [0.172, 0.48, 0.02], [0, 0, 0.05]),
-      tint: TOP,
-      colour: '#e2e2e2',
-      limb: SKIRT,
-    },
-    { g: slab([0.025, 0.52, 0.15], [0.112, 1.18, -0.01], [0.62, 0, 0.04]), tint: TOP },
-    { g: slab([0.2, 0.025, 0.12], [0.0, 1.415, -0.125], [-0.25, 0, 0]), tint: TOP },
-    {
-      g: slab([0.02, 0.72, 0.24], [-0.135, 1.06, -0.07], [0, 0, -0.06]),
-      tint: TOP,
-      colour: '#e8e8e8',
-    },
-    ...([1, -1] as const).map((s) => ({
-      g: ball([0.09, 0.03, 0.04], [0.1, 0.03, 0.07 * s], 6, 3),
-      tint: SKIN,
-    })),
-  ],
-  kurta: () => [
-    ...head(),
-    ...hair(1),
-    { g: limb([-0.115, 1.55, 0], [-0.125, 1.12, 0], 0.03, 0.018, 5), colour: HAIR },
-    ...legs(LOWER, '#ffffff', 1.12),
-    ...arms(TOP, 0.9),
-    {
-      g: turned(
-        [[0.225, 0.48], [0.205, 0.68], [0.188, 0.86], [0.146, 1.04], [0.168, 1.24], [0.16, 1.34], [0.1, 1.42], [0.05, 1.435]],
-        0.68,
-        11,
-      ), // prettier-ignore
-      tint: TOP,
-      limb: SKIRT,
-    },
-    // Shawl: over the chest, both ends hanging behind.
-    { g: slab([0.03, 0.09, 0.3], [0.105, 1.33, 0], [0, 0, 0.35]), tint: LOWER },
-    ...([1, -1] as const).flatMap((s) => [
-      { g: slab([0.17, 0.03, 0.08], [0.01, 1.42, 0.12 * s], [0.35 * s, 0, 0]), tint: LOWER },
-      {
-        g: slab([0.02, 0.62, 0.09], [-0.13, 1.1, 0.12 * s], [0, 0, -0.05]),
-        tint: LOWER,
-        colour: '#ececec',
-      },
-    ]),
-  ],
-  pupil: () => [
-    ...head(),
-    ...hair(),
-    ...legs(LOWER, '#ffffff'),
-    ...arms(TOP, 0.4),
-    {
-      g: turned([[0.0, 0.84], [0.15, 0.84], [0.152, 1.0], [0.166, 1.25], [0.162, 1.35], [0.1, 1.42], [0.05, 1.44]]), // prettier-ignore
-      tint: TOP,
-    },
-    { g: slab([0.014, 0.3, 0.05], [0.108, 1.22, 0]), tint: LOWER },
-    { g: ball([0.1, 0.2, 0.15], [-0.17, 1.14, 0], 8, 6), colour: '#3C4A78' },
-    ...([1, -1] as const).map((s) => ({
-      g: slab([0.015, 0.36, 0.035], [0.108, 1.22, 0.1 * s], [0, 0, 0.12]),
-      colour: '#2F3A60',
-    })),
-  ],
-  elder: () => [
-    ...head(),
-    ...legs(LOWER, '#ffffff', 1.05),
-    ...arms(TOP, 0.9),
-    {
-      g: turned([[0.2, 0.66], [0.186, 0.8], [0.17, 0.95], [0.168, 1.1], [0.178, 1.26], [0.17, 1.35], [0.1, 1.42], [0.05, 1.44]]), // prettier-ignore
-      tint: TOP,
-      limb: SKIRT,
-    },
-    // Waistcoat, open in front.
-    {
-      g: new THREE.CylinderGeometry(0.186, 0.182, 0.5, 10, 1, true, 0.45, Math.PI * 2 - 0.9)
-        .rotateY(Math.PI / 2)
-        .scale(0.68, 1, 1)
-        .translate(0, 1.13, 0),
-      colour: '#3B352E',
-    },
-    // Dhaka topi: higher at one side, creased along the top.
-    {
-      g: new THREE.CylinderGeometry(0.066, 0.1, 0.095, 9)
-        .scale(1.05, 1, 0.9)
-        .rotateX(0.12)
-        .translate(-0.004, 1.71, 0),
-      colour: '#B4505F',
-    },
-    {
-      g: new THREE.CylinderGeometry(0.1, 0.101, 0.03, 9)
-        .scale(1.05, 1, 0.9)
-        .translate(-0.004, 1.665, 0),
-      colour: '#2C2A3A',
-    },
-    { g: slab([0.02, 0.05, 0.1], [0.098, 1.535, 0]), colour: '#D9D5CC' },
-  ],
-};
-
-export function personGeometry(kind: Kind): THREE.BufferGeometry {
-  const colour = new THREE.Color();
-  const parts = MODELS[kind]().map(({ g, colour: own, tint = OWN, limb: part = BODY }) => {
-    const ng = g.index ? g.toNonIndexed() : g;
-    ng.deleteAttribute('uv');
-    const n = ng.getAttribute('position').count;
-    const nrm = ng.getAttribute('normal');
-    const col = new Float32Array(n * 3);
-    const body = new Float32Array(n * 2);
-    colour.set(own ?? '#ffffff');
-    for (let i = 0; i < n; i++) {
-      const shade = 0.9 + 0.1 * nrm.getY(i);
-      col.set([colour.r * shade, colour.g * shade, colour.b * shade], i * 3);
-      body.set([tint, part], i * 2);
-    }
-    ng.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    ng.setAttribute('aBody', new THREE.BufferAttribute(body, 2));
-    return ng;
-  });
-  const out = mergeGeometries(parts, false);
-  parts.forEach((p) => p.dispose());
-  if (!out) throw new Error(`could not merge ${kind}`);
-  return out;
-}
-
-function peopleMaterial() {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  mat.onBeforeCompile = (shader) => {
-    airUniforms(shader.uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        /* glsl */ `#include <common>
-        attribute vec2 aBody;
-        attribute vec3 aPace; // phase of the step, length of the stride, who
-        attribute vec3 aWear;
-        uniform float uTime;
-        varying vec4 vBody;
-        mat2 gSwing;
-        float gPivot;`,
-      )
-      .replace(
-        '#include <color_vertex>',
-        /* glsl */ `#include <color_vertex>
-        vColor.rgb = color;
-        if (aBody.x > 2.5) vColor.rgb *= mix(vec3(0.44, 0.235, 0.13), vec3(0.255, 0.125, 0.068), fract(aPace.z * 7.31));
-        else if (aBody.x > 1.5) vColor.rgb *= aWear;
-        else if (aBody.x > 0.5) vColor.rgb *= instanceColor.rgb;`,
-      )
-      .replace(
-        '#include <beginnormal_vertex>',
-        /* glsl */ `#include <beginnormal_vertex>
-        float stride = sin(aPace.x) * aPace.y;
-        float a = 0.0;
-        gPivot = 0.0;
-        if (aBody.y > 4.5) a = stride * 0.07;
-        else if (aBody.y > 2.5) { a = (aBody.y > 3.5 ? 0.5 : -0.5) * stride; gPivot = 1.36; }
-        else if (aBody.y > 0.5) { a = (aBody.y > 1.5 ? -0.52 : 0.52) * stride; gPivot = 0.88; }
-        gSwing = mat2(cos(a), sin(a), -sin(a), cos(a));
-        objectNormal.xy = gSwing * objectNormal.xy;`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        /* glsl */ `#include <begin_vertex>
-        float skirt = step(4.5, aBody.y);
-        float pivot = mix(gPivot, 1.0, skirt);
-        transformed.xy = gSwing * (transformed.xy - vec2(0.0, pivot)) + vec2(0.0, pivot);
-        transformed.y += abs(cos(aPace.x)) * 0.035 * aPace.y;
-        // Nobody stands perfectly still.
-        float idle = 1.0 - aPace.y;
-        transformed.z += sin(uTime * 0.7 + aPace.z * 40.0) * 0.012 * idle * transformed.y;
-        transformed.x += sin(uTime * 0.5 + aPace.z * 90.0) * 0.008 * idle * transformed.y;
-        vBody = vec4(position, aPace.z + aBody.x * 0.1);`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        /* glsl */ `#include <common>
-        ${AIR_GLSL}
-        varying vec4 vBody;
-        float pHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-        float pNoise(vec3 p) {
-          vec3 i = floor(p), f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(mix(pHash(i), pHash(i + vec3(1, 0, 0)), f.x), mix(pHash(i + vec3(0, 1, 0)), pHash(i + vec3(1, 1, 0)), f.x), f.y),
-            mix(mix(pHash(i + vec3(0, 0, 1)), pHash(i + vec3(1, 0, 1)), f.x), mix(pHash(i + vec3(0, 1, 1)), pHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-        }`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        /* glsl */ `#include <color_fragment>
-        if (uHoli > 0.01) {
-          // Thrown powder: a few big smudges of colour on everybody.
-          vec3 q = vBody.xyz * 5.0 + vBody.w * 50.0;
-          for (int i = 0; i < 3; i++) {
-            float k = float(i);
-            float m = smoothstep(0.56, 0.7, pNoise(q + k * 17.0));
-            float hue = fract(vBody.w * 3.7 + k * 0.31);
-            vec3 dye = clamp(abs(fract(hue + vec3(0.0, 0.67, 0.33)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
-            diffuseColor.rgb = mix(diffuseColor.rgb, dye * 0.8 + 0.04, m * uHoli * 0.9);
-          }
-        }`,
-      );
-  };
-  mat.customProgramCacheKey = () => 'people-v1';
-  return mat;
-}
 
 export interface Look {
   kind: Kind;
@@ -411,19 +95,328 @@ export function dress(rand: () => number, kind?: Kind): Look {
   return { kind: k, a, b, size, umbrella: rand() < 0.62, who: rand() };
 }
 
-function umbrellaGeometry() {
-  const canopy = new THREE.ConeGeometry(0.56, 0.2, 9, 1, true).translate(0.05, 2.04, 0.1);
-  const stick = new THREE.CylinderGeometry(0.01, 0.01, 1.05, 4).translate(0.05, 1.58, 0.1);
-  const parts = [canopy, stick].map((g, i) => {
-    const n = g.toNonIndexed();
-    n.deleteAttribute('uv');
-    const c = new Float32Array(n.getAttribute('position').count * 3).fill(i ? 0.12 : 1);
-    n.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    return n;
+// ------------------------------------------------------------------------------ the bodies
+
+export interface Model {
+  name: string;
+  kind: Kind;
+  height: number;
+  /** Close by, across the street, far off. */
+  levels: THREE.BufferGeometry[];
+  body: Body;
+}
+
+const VERTEX = 24; // bytes, see figures.py
+
+/** people.bin as figures.py writes it. */
+export function readPeople(file: ArrayBuffer): Model[] {
+  const view = new DataView(file);
+  if (view.getUint32(0) !== 0x49545050) throw new Error('not a file of people');
+  const start = 8 + view.getUint32(4, true);
+  const index = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 8, start - 8))) as {
+    bones: string[];
+    models: {
+      name: string;
+      kind: Kind;
+      height: number;
+      low: [number, number, number];
+      size: number;
+      joints: [number, number, number][];
+      levels: { at: number; vertices: number; triangles: number }[];
+    }[];
+  };
+  if (index.bones.join() !== BONES.join()) throw new Error('people.bin has other bones');
+  return index.models.map((m) => {
+    let front = 0;
+    const palm = { L: new THREE.Vector4(), R: new THREE.Vector4() };
+    const hand = { L: BONES.indexOf('handL'), R: BONES.indexOf('handR') };
+    const levels = m.levels.map(({ at, vertices, triangles }) => {
+      const from = start + at;
+      const position = new Float32Array(vertices * 3);
+      const normal = new Int8Array(vertices * 3);
+      const uv = new Uint16Array(vertices * 2);
+      const cloth = new Uint8Array(vertices * 2);
+      const bone = new Uint8Array(vertices * 4);
+      const load = new Uint8Array(vertices * 4);
+      for (let i = 0; i < vertices; i++) {
+        const o = from + i * VERTEX;
+        for (let k = 0; k < 3; k++) {
+          position[i * 3 + k] = (view.getUint16(o + k * 2, true) / 65535) * m.size + m.low[k]!;
+          normal[i * 3 + k] = view.getInt8(o + 8 + k);
+        }
+        const y = position[i * 3 + 1]! / m.height;
+        if (y > 0.66 && y < 0.74 && Math.abs(position[i * 3 + 2]!) < 0.1)
+          front = Math.max(front, position[i * 3]!);
+        cloth[i * 2] = view.getUint16(o + 6, true);
+        cloth[i * 2 + 1] = view.getUint8(o + 11);
+        uv[i * 2] = view.getUint16(o + 12, true);
+        uv[i * 2 + 1] = view.getUint16(o + 14, true);
+        for (let k = 0; k < 4; k++) {
+          bone[i * 4 + k] = view.getUint8(o + 16 + k);
+          load[i * 4 + k] = view.getUint8(o + 20 + k);
+        }
+        for (const side of ['L', 'R'] as const)
+          if (bone[i * 4] === hand[side] && load[i * 4]! > 200) {
+            const [x, h, z] = position.subarray(i * 3, i * 3 + 3);
+            palm[side].add(new THREE.Vector4(x, h, z, 1));
+          }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(normal, 3, true));
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+      g.setAttribute('aCloth', new THREE.BufferAttribute(cloth, 2));
+      g.setAttribute('aBone', new THREE.BufferAttribute(bone, 4));
+      g.setAttribute('aLoad', new THREE.BufferAttribute(load, 4, true));
+      const tris = new Uint16Array(triangles * 3);
+      for (let i = 0; i < tris.length; i++)
+        tris[i] = view.getUint16(from + vertices * VERTEX + i * 2, true);
+      g.setIndex(new THREE.BufferAttribute(tris, 1));
+      return g;
+    });
+    const joints = Object.fromEntries(
+      BONES.map((b, i) => [b, new THREE.Vector3(...m.joints[i]!)]),
+    ) as Record<Bone, THREE.Vector3>;
+    const { name, kind, height } = m;
+    const middle = (side: 'L' | 'R') => {
+      const { x, y, z, w } = palm[side];
+      return new THREE.Vector3(x, y, z).divideScalar(w).sub(joints[`hand${side}`]);
+    };
+    const body = { joints, height, front, palm: { L: middle('L'), R: middle('R') } };
+    return { name, kind, height, levels, body };
   });
+}
+
+/** Everyone, with their pictures. */
+export interface People {
+  models: Model[];
+  skins: THREE.Texture[];
+}
+
+export async function loadPeople(signal?: AbortSignal, anisotropy = 4): Promise<People> {
+  const res = await fetch('/people/people.bin', { signal });
+  if (!res.ok) throw new Error(`people.bin: ${res.status}`);
+  const models = readPeople(await res.arrayBuffer());
+  const loader = new THREE.TextureLoader();
+  const skins = await Promise.all(
+    models.map(async ({ name }) => {
+      const t = await loader.loadAsync(`/people/${name}.webp`);
+      t.flipY = false;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = Math.min(4, anisotropy);
+      return t;
+    }),
+  );
+  return { models, skins };
+}
+
+// ------------------------------------------------------------------------------ the material
+
+/** Bends a body: shared by its picture and its shadow. */
+export const BEND = /* glsl */ `
+attribute vec2 aCloth; // 0 as it is, 1 main garment, 2 second garment, 3 skin; open to the sky
+attribute vec4 aBone;
+attribute vec4 aLoad;
+attribute vec3 aPose; // two rows of the picture of movements, how much of the second
+uniform highp sampler2D tMoves;
+uniform vec2 uMoves;
+vec4 moveRow(float bone, float r, float row) {
+  return texture2D(tMoves, vec2((bone * 3.0 + r + 0.5) * uMoves.x, (row + 0.5) * uMoves.y));
+}
+void moveRows(float row, out vec4 x, out vec4 y, out vec4 z) {
+  x = y = z = vec4(0.0);
+  for (int i = 0; i < 4; i++) {
+    float w = aLoad[i];
+    if (w > 0.0) {
+      x += moveRow(aBone[i], 0.0, row) * w;
+      y += moveRow(aBone[i], 1.0, row) * w;
+      z += moveRow(aBone[i], 2.0, row) * w;
+    }
+  }
+}
+void bend(out vec4 x, out vec4 y, out vec4 z) {
+  moveRows(aPose.x, x, y, z);
+  if (aPose.z > 0.001) {
+    vec4 a, b, c;
+    moveRows(aPose.y, a, b, c);
+    x = mix(x, a, aPose.z);
+    y = mix(y, b, aPose.z);
+    z = mix(z, c, aPose.z);
+  }
+}`;
+
+interface Moves {
+  tMoves: THREE.IUniform<THREE.Texture>;
+  uMoves: THREE.IUniform<THREE.Vector2>;
+}
+
+function peopleMaterial(map: THREE.Texture, own: Moves) {
+  const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: 0.45 });
+  mat.onBeforeCompile = (shader) => {
+    airUniforms(shader.uniforms);
+    Object.assign(shader.uniforms, own);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+        ${BEND}
+        attribute vec4 aWear; // the second garment's colour, who
+        varying vec3 vDye;
+        varying vec3 vOpen; // open to the sky, skin, who
+        varying vec3 vSelf;`,
+      )
+      .replace(
+        '#include <color_vertex>',
+        /* glsl */ `
+        float skin = step(2.5, aCloth.x);
+        vDye = skin > 0.5 ? mix(vec3(1.16, 1.13, 1.1), vec3(0.66, 0.6, 0.55), fract(aWear.w * 7.31))
+          : aCloth.x > 1.5 ? aWear.rgb : aCloth.x > 0.5 ? instanceColor.rgb : vec3(1.0);
+        vOpen = vec3(aCloth.y / 255.0, skin, aWear.w);
+        vSelf = position;`,
+      )
+      .replace(
+        '#include <beginnormal_vertex>',
+        /* glsl */ `
+        vec4 bx, by, bz;
+        bend(bx, by, bz);
+        vec3 objectNormal = vec3(dot(bx.xyz, normal), dot(by.xyz, normal), dot(bz.xyz, normal));`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        /* glsl */ `
+        vec4 at = vec4(position, 1.0);
+        vec3 transformed = vec3(dot(bx, at), dot(by, at), dot(bz, at));`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+        ${AIR_GLSL}
+        varying vec3 vDye;
+        varying vec3 vOpen;
+        varying vec3 vSelf;
+        float pHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float pNoise(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(pHash(i), pHash(i + vec3(1, 0, 0)), f.x), mix(pHash(i + vec3(0, 1, 0)), pHash(i + vec3(1, 1, 0)), f.x), f.y),
+            mix(mix(pHash(i + vec3(0, 0, 1)), pHash(i + vec3(1, 0, 1)), f.x), mix(pHash(i + vec3(0, 1, 1)), pHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `
+        {
+          // Cloth is stored undyed; what has a colour of its own, a gold border, keeps it.
+          vec3 k = diffuseColor.rgb;
+          float hi = max(k.r, max(k.g, k.b)), lo = min(k.r, min(k.g, k.b));
+          float own = smoothstep(0.12, 0.3, (hi - lo) / max(hi, 0.02)) * (1.0 - vOpen.y);
+          diffuseColor.rgb = mix(k * vDye, k, own);
+        }
+        if (uHoli > 0.01) {
+          // Thrown powder: a few big smudges of colour on everybody.
+          vec3 q = vSelf * 5.0 + vOpen.z * 50.0;
+          for (int i = 0; i < 3; i++) {
+            float k = float(i);
+            float m = smoothstep(0.56, 0.7, pNoise(q + k * 17.0));
+            float hue = fract(vOpen.z * 3.7 + k * 0.31);
+            vec3 dye = clamp(abs(fract(hue + vec3(0.0, 0.67, 0.33)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+            diffuseColor.rgb = mix(diffuseColor.rgb, dye * 0.8 + 0.04, m * uHoli * 0.9);
+          }
+        }`,
+      )
+      .replace(
+        '#include <aomap_fragment>',
+        /* glsl */ `
+        // Under the chin, between arm and body: less of the sky, and a little of the sun's.
+        float shade = vOpen.x;
+        reflectedLight.indirectDiffuse *= shade;
+        reflectedLight.directDiffuse *= mix(1.0, shade, 0.45);
+`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'people-v2';
+  return mat;
+}
+
+/** The same body drawn by something else than its own material, such as its shadow. */
+export type Bent = THREE.InstancedMesh & { userData: { moves: Moves } };
+
+// ------------------------------------------------------------------------------ the crowd
+
+const wood = (g: THREE.BufferGeometry, shade: number) => {
+  const n = g.index ? g.toNonIndexed() : g;
+  n.deleteAttribute('uv');
+  const c = new Float32Array(n.getAttribute('position').count * 3).fill(shade);
+  n.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return n;
+};
+function umbrellaGeometry() {
+  const parts: THREE.BufferGeometry[] = [];
+  // Eight panels pulled down between the ribs.
+  const canopy = new THREE.SphereGeometry(0.62, 32, 5, 0, Math.PI * 2, 0, Math.PI * 0.36);
+  const p = canopy.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getZ(i)) / 0.56;
+    const a = Math.atan2(p.getZ(i), p.getX(i));
+    const dip = 1 - 0.07 * r * r * Math.abs(Math.sin(a * 4));
+    p.setXYZ(i, p.getX(i) * dip, (p.getY(i) - 0.62) * 0.72 * (2 - dip) + 0.62, p.getZ(i) * dip);
+  }
+  canopy.computeVertexNormals();
+  parts.push(wood(canopy.translate(0.2, 1.5, 0.1), 1));
+  parts.push(
+    wood(new THREE.CylinderGeometry(0.008, 0.008, 1.12, 5).translate(0.2, 1.59, 0.13), 0.1),
+  );
+  parts.push(
+    wood(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 6).translate(0.2, 1.06, 0.13), 0.06),
+  );
   return mergeGeometries(parts, false)!;
 }
+/** A helmet with its visor, round the middle of the head. */
+export function helmetGeometry() {
+  const shell = new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.74);
+  shell.scale(0.148, 0.15, 0.127);
+  const p = shell.getAttribute('position');
+  // Open in front, lower behind.
+  for (let i = 0; i < p.count; i++)
+    if (p.getY(i) < -0.02 && p.getX(i) > 0.02) p.setX(i, p.getX(i) * 0.9);
+  shell.computeVertexNormals();
+  const visor = new THREE.SphereGeometry(1, 14, 5, Math.PI * 0.67, Math.PI * 0.66, Math.PI * 0.33, Math.PI * 0.27); // prettier-ignore
+  visor.scale(0.153, 0.153, 0.132);
+  return mergeGeometries([wood(shell, 1), wood(visor, 0.05)], false)!;
+}
+const HELMETS = ['#1C1D20', '#1C1D20', '#8E1D22', '#C9CBCE', '#23407A', '#1C1D20', '#3A3D42'];
+
 const UMBRELLAS = ['#23262B', '#2D4F7A', '#8A2F3A', '#23262B', '#3E6B4F', '#B98A45'];
+
+/** Who can be whom, and how often. */
+const PARTS: Record<string, number> = { dai: 4, bhai: 4, kaka: 3, winter: 1, didi: 2, aama: 1, bahini: 4, bhauju: 3, nani: 2, schoolboy: 1, schoolgirl: 1, baje: 1 }; // prettier-ignore
+const JEANS = ['#41557A', '#2B3550', '#5D7296', '#23262B'];
+const WAYS: Record<Kind, readonly Clip[]> = {
+  man: ['stand', 'talk', 'fold', 'phone', 'stand', 'behind', 'talk'],
+  sari: ['stand', 'talk', 'fold', 'stand', 'talk'],
+  kurta: ['talk', 'phone', 'stand', 'fold', 'stand'],
+  pupil: ['stand', 'talk', 'stand', 'phone'],
+  elder: ['behind', 'stand', 'behind', 'talk'],
+};
+
+export interface Pose {
+  /** Radians of the walking cycle … */
+  phase?: number;
+  /** … and the length of the stride, 0 standing … 1 walking briskly. */
+  stride?: number;
+  /** What they do while they stand; by who they are when left out. */
+  clip?: Clip;
+  /** 0–1 while they come and go. */
+  grown?: number;
+  umbrella?: boolean;
+}
+
+interface Slot {
+  mesh: Bent;
+  n: number;
+}
 
 /**
  * Draws whoever is about. Call `begin`, then `put` each visible person, then `end`; only
@@ -431,49 +424,38 @@ const UMBRELLAS = ['#23262B', '#2D4F7A', '#8A2F3A', '#23262B', '#3E6B4F', '#B98A
  */
 export class Crowd {
   readonly group = new THREE.Group();
-  private readonly meshes = new Map<Kind, { mesh: THREE.InstancedMesh; n: number }>();
+  /** Everyone's bodies, for their shadows (movingShadows.ts). */
+  readonly bodies: Bent[] = [];
+  private slots: Slot[][] = [];
+  private models: Model[] = [];
+  private byKind = new Map<Kind, number[]>();
   private readonly umbrellas: THREE.InstancedMesh;
-  /** Soft patch of shade under each: the shadow map is not redrawn for people. */
+  private readonly phones: THREE.InstancedMesh;
+  private readonly helmets: THREE.InstancedMesh;
+  private heads = new Map<string, THREE.Matrix4>();
+  private covered = 0;
+  /** Soft patch of shade under each. */
   private readonly shade: THREE.InstancedMesh;
   private standing = 0;
   private open = 0;
+  private calls = 0;
+  private time = 0;
+  private near = 12;
+  private mid = 42;
+  private readonly eye = new THREE.Vector3();
   private readonly m = new THREE.Matrix4();
   private readonly flat = new THREE.Matrix4();
   private readonly c = new THREE.Color();
 
-  constructor(counts: Record<Kind, number>) {
+  /** `most`: how many can be about at once. */
+  constructor(
+    private readonly most: number,
+    people?: People | null,
+  ) {
     this.group.name = 'people';
-    const mat = peopleMaterial();
-    let all = 0;
-    for (const kind of KINDS) {
-      const n = Math.max(1, counts[kind]);
-      all += n;
-      const g = personGeometry(kind);
-      for (const name of ['aPace', 'aWear'])
-        g.setAttribute(
-          name,
-          new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(
-            THREE.DynamicDrawUsage,
-          ),
-        );
-      const mesh = new THREE.InstancedMesh(g, mat, n);
-      mesh.setColorAt(0, this.c.set('#fff'));
-      mesh.name = `people: ${kind}`;
-      mesh.frustumCulled = false;
-      mesh.receiveShadow = true;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      this.meshes.set(kind, { mesh, n: 0 });
-      this.group.add(mesh);
-    }
-    this.umbrellas = new THREE.InstancedMesh(
-      umbrellaGeometry(),
-      new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-      all,
-    );
-    this.umbrellas.setColorAt(0, this.c);
-    this.umbrellas.name = 'umbrellas';
-    this.umbrellas.frustumCulled = false;
-    this.group.add(this.umbrellas);
+    this.umbrellas = this.extra(umbrellaGeometry(), 'umbrellas');
+    this.phones = this.extra(wood(new THREE.BoxGeometry(0.075, 0.15, 0.01), 1), 'phones');
+    this.helmets = this.extra(helmetGeometry(), 'helmets');
     const dark = new THREE.MeshBasicMaterial({
       color: '#000000',
       transparent: true,
@@ -495,71 +477,221 @@ export class Crowd {
     this.shade = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
       dark,
-      all,
+      most,
     );
     this.shade.name = 'people contact shadows';
     this.shade.frustumCulled = false;
     this.shade.renderOrder = 1;
     this.group.add(this.shade);
+    if (people) this.meet(people);
   }
 
-  begin() {
-    this.standing = 0;
-    for (const m of this.meshes.values()) m.n = 0;
-    this.open = 0;
+  private extra(g: THREE.BufferGeometry, name: string) {
+    const mesh = new THREE.InstancedMesh(
+      g,
+      new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+      this.most,
+    );
+    mesh.setColorAt(0, this.c.set('#1b1c20'));
+    mesh.name = name;
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    this.group.add(mesh);
+    return mesh;
   }
 
-  /** `phase` in radians of the walking cycle, `stride` 0 standing … 1 walking briskly. */
-  put(
-    look: Look,
-    x: number,
-    y: number,
-    z: number,
-    dx: number,
-    dz: number,
-    phase: number,
-    stride: number,
-    grown = 1,
-    umbrella = false,
-  ) {
-    const slot = this.meshes.get(look.kind)!;
-    if (slot.n >= slot.mesh.instanceMatrix.count) return;
-    const i = slot.n++;
-    const s = look.size * grown;
+  private meet({ models, skins }: People) {
+    this.models = models;
+    const { data, width, height } = moves(models.map((m) => m.body));
+    const half = new Uint16Array(data.length);
+    for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(data[i]!);
+    const picture = new THREE.DataTexture(
+      half,
+      width,
+      height,
+      THREE.RGBAFormat,
+      THREE.HalfFloatType,
+    );
+    picture.magFilter = picture.minFilter = THREE.LinearFilter; // from one row to the next
+    picture.needsUpdate = true;
+    const own: Moves = {
+      tMoves: { value: picture },
+      uMoves: { value: new THREE.Vector2(1 / width, 1 / height) },
+    };
+    this.slots = models.map((model, i) => {
+      const mat = peopleMaterial(skins[i]!, own);
+      const share = Math.min(this.most, Math.ceil(this.most / 2) + 8);
+      return model.levels.map((g, level) => {
+        const n = level === 0 ? Math.min(24, this.most) : share;
+        const wear = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+        const pose = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+        g.setAttribute('aWear', wear.setUsage(THREE.DynamicDrawUsage));
+        g.setAttribute('aPose', pose.setUsage(THREE.DynamicDrawUsage));
+        const mesh = Object.assign(new THREE.InstancedMesh(g, mat, n), {
+          userData: { moves: own, plain: level === 2 },
+        });
+        mesh.setColorAt(0, this.c.set('#fff'));
+        mesh.name = `people: ${model.name} ${level}`;
+        mesh.frustumCulled = false;
+        mesh.receiveShadow = true;
+        mesh.count = 0;
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.group.add(mesh);
+        this.bodies.push(mesh);
+        return { mesh, n: 0 };
+      });
+    });
+    models.forEach((m, i) => {
+      const list = this.byKind.get(m.kind) ?? [];
+      for (let k = 0; k < (PARTS[m.name] ?? 1); k++) list.push(i);
+      this.byKind.set(m.kind, list);
+    });
+  }
+
+  /** `sharp` 1 on an ordinary laptop; more draws people finely from further off. */
+  begin(eye: THREE.Vector3, time: number, sharp = 1) {
+    this.eye.copy(eye);
+    this.time = time;
+    this.near = 11 * sharp;
+    this.mid = 32 * sharp;
+    this.standing = this.open = this.calls = this.covered = 0;
+    for (const levels of this.slots) for (const s of levels) s.n = 0;
+  }
+
+  /** The body `look` has; each person keeps theirs. */
+  private who(look: Look) {
+    const list = this.byKind.get(look.kind);
+    return list ? list[Math.floor(look.who * 7919) % list.length]! : -1;
+  }
+
+  put(look: Look, x: number, y: number, z: number, dx: number, dz: number, pose: Pose = {}) {
+    const i = this.who(look);
+    if (i < 0) return;
+    const { phase = 0, stride = 0, grown = 1, umbrella = false } = pose;
+    const s = (look.size * grown * 1.65) / this.models[i]!.height;
     // Local +x along the heading, +z to its right.
     this.m.set(dx * s, 0, -dz * s, x, 0, s, 0, y, dz * s, 0, dx * s, z, 0, 0, 0, 1);
-    slot.mesh.setMatrixAt(i, this.m);
-    if (y >= 0) {
-      this.flat.set(0.62 * s, 0, 0, x, 0, 1, 0, 0.085, 0, 0, 0.62 * s, z, 0, 0, 0, 1);
+    const up = umbrella && look.umbrella;
+    const ways = WAYS[look.kind];
+    let clip = pose.clip ?? ways[Math.floor(look.who * 6007) % ways.length]!;
+    if (up && !pose.clip) clip = 'hold';
+    this.draw(i, look, this.m, up ? 'walkHold' : 'walk', phase / (Math.PI * 2), clip, 1 - stride);
+    if (this.standing < this.most) {
+      const r = (clip === 'sit' ? 1 : 0.62) * look.size * grown;
+      this.flat.set(r, 0, 0, x, 0, 1, 0, y + 0.085, 0, 0, r, z, 0, 0, 0, 1);
       this.shade.setMatrixAt(this.standing++, this.flat);
     }
-    slot.mesh.setColorAt(i, this.c.set(look.a));
-    const g = slot.mesh.geometry;
-    (g.getAttribute('aPace') as THREE.BufferAttribute).setXYZ(i, phase, stride, look.who);
-    this.c.set(look.b);
-    (g.getAttribute('aWear') as THREE.BufferAttribute).setXYZ(i, this.c.r, this.c.g, this.c.b);
-    if (umbrella && look.umbrella) {
+    const k = look.size * grown;
+    this.m.set(dx * k, 0, -dz * k, x, 0, k, 0, y, dz * k, 0, dx * k, z, 0, 0, 0, 1);
+    if (up && this.open < this.most) {
       this.umbrellas.setMatrixAt(this.open, this.m);
       this.umbrellas.setColorAt(
         this.open++,
         this.c.set(UMBRELLAS[Math.floor(look.who * 997) % UMBRELLAS.length]!),
       );
+    } else if (clip === 'phone' && stride < 0.1 && this.calls < this.most) {
+      const { front } = this.models[i]!.body;
+      const px = (front * 1.65) / this.models[i]!.height + 0.205;
+      this.flat.makeRotationZ(0.75).setPosition(px, 1.24, 0.03);
+      this.phones.setMatrixAt(this.calls++, this.flat.premultiply(this.m));
     }
   }
 
+  /** Someone in or on something that moves; `m` places its clip (seat, ride, pillion). */
+  place(look: Look, m: THREE.Matrix4, clip: Clip, helmet = false) {
+    const i = this.who(look);
+    if (i < 0) return;
+    this.draw(i, look, m, clip, 0, clip, 1);
+    if (!helmet || this.covered >= this.most) return;
+    this.flat.multiplyMatrices(m, this.head(i, clip));
+    this.helmets.setMatrixAt(this.covered, this.flat);
+    const c = HELMETS[Math.floor(look.who * 4409) % HELMETS.length]!;
+    this.helmets.setColorAt(this.covered++, this.c.set(c));
+  }
+
+  /** The middle of the head, holding still in `clip`. */
+  private head(i: number, clip: Clip) {
+    const name = `${i} ${clip}`;
+    let at = this.heads.get(name);
+    if (!at) {
+      const { body, height } = this.models[i]!;
+      const m = new Mover(body);
+      m.play(clip, 0);
+      const up = new THREE.Vector3(0.012, height - 0.118 - body.joints.head.y, 0);
+      up.applyQuaternion(m.turn.head).add(m.at.head);
+      at = new THREE.Matrix4().makeRotationFromQuaternion(m.turn.head).setPosition(up);
+      this.heads.set(name, at);
+    }
+    return at;
+  }
+
+  private draw(
+    i: number,
+    look: Look,
+    m: THREE.Matrix4,
+    a: Clip,
+    turn: number,
+    b: Clip,
+    mix: number,
+  ) {
+    const e = m.elements;
+    const far = Math.hypot(e[12] - this.eye.x, e[13] + 1 - this.eye.y, e[14] - this.eye.z);
+    const levels = this.slots[i]!;
+    let level = far < this.near ? 0 : far < this.mid ? 1 : 2;
+    while (level < 2 && levels[level]!.n >= levels[level]!.mesh.instanceMatrix.count) level++;
+    const slot = levels[level]!;
+    if (slot.n >= slot.mesh.instanceMatrix.count) return;
+    const n = slot.n++;
+    slot.mesh.setMatrixAt(n, m);
+    slot.mesh.setColorAt(n, this.c.set(look.a));
+    const g = slot.mesh.geometry;
+    const jeans = this.models[i]!.name === 'nani';
+    this.c.set(jeans ? JEANS[Math.floor(look.who * 503) % JEANS.length]! : look.b);
+    (g.getAttribute('aWear') as THREE.BufferAttribute).setXYZW(
+      n, this.c.r, this.c.g, this.c.b, look.who,
+    ); // prettier-ignore
+    const row = (clip: Clip, t: number) =>
+      i * ROWS + CLIP_ROW[clip] + (t - Math.floor(t)) * CLIPS[clip].frames;
+    // Everybody at their own moment, some a little slower than others.
+    const t = this.time / (CLIPS[b].seconds * (0.9 + 0.3 * look.who)) + look.who * 37;
+    (g.getAttribute('aPose') as THREE.BufferAttribute).setXYZ(n, row(a, turn), row(b, t), mix);
+  }
+
   end() {
-    for (const { mesh, n } of this.meshes.values()) {
+    for (const levels of this.slots)
+      for (const { mesh, n } of levels) {
+        mesh.count = n;
+        mesh.visible = n > 0;
+        if (!n) continue;
+        const { aWear, aPose } = mesh.geometry.attributes as Record<string, THREE.BufferAttribute>;
+        for (const a of [mesh.instanceMatrix, mesh.instanceColor!, aWear!, aPose!]) {
+          a.clearUpdateRanges();
+          a.addUpdateRange(0, n * a.itemSize);
+          a.needsUpdate = true;
+        }
+      }
+    for (const [mesh, n] of [
+      [this.shade, this.standing],
+      [this.umbrellas, this.open],
+      [this.phones, this.calls],
+      [this.helmets, this.covered],
+    ] as const) {
       mesh.count = n;
       mesh.visible = n > 0;
-      mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true;
-      mesh.geometry.getAttribute('aPace').needsUpdate = true;
-      mesh.geometry.getAttribute('aWear').needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
-    this.shade.count = this.standing;
-    this.shade.visible = this.standing > 0;
-    this.shade.instanceMatrix.needsUpdate = true;
-    this.umbrellas.count = this.open;
-    this.umbrellas.visible = this.open > 0;
-    this.umbrellas.instanceMatrix.needsUpdate = this.umbrellas.instanceColor!.needsUpdate = true;
+  }
+
+  dispose() {
+    for (const levels of this.slots)
+      for (const { mesh } of levels) {
+        mesh.geometry.dispose();
+        const mat = mesh.material as THREE.MeshLambertMaterial;
+        mat.map?.dispose();
+        mat.dispose();
+        mesh.userData.moves.tMoves.value.dispose();
+        mesh.dispose();
+      }
   }
 }
