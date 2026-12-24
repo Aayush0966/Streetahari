@@ -10,7 +10,7 @@ npx serve aeris
 - `wind-tunnel`: airspeed test on ice blue
 - `one-day`: scale-model airport on orange
 
-`shared/` holds the 3D stage, airport, aircraft model, fonts and three.js. `tools/` holds the Python scripts that generated the assets.
+`shared/` holds the 3D stage, airport, aircraft model, fonts and three.js. `tools/` holds the Python scripts that generated the assets. The two `.glb` models and `city.bin` are stored as base64 `.txt`.
 
 Educational simulation, unsuitable for real flight operations. The airline and aircraft are fictional.
 
