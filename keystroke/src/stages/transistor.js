@@ -160,10 +160,7 @@ export function createTransistor() {
               if (!skin && !close) continue;
               at.push(px, py, pz + z0);
               // roughly one atom in a few hundred is a dopant
-              kind.push(
-                chance() < 0.003 ? 1 : 0,
-                z0 === 0 ? 1 : 0,
-              );
+              kind.push(chance() < 0.003 ? 1 : 0, z0 === 0 ? 1 : 0);
             }
   const ag = new THREE.BufferGeometry();
   ag.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
