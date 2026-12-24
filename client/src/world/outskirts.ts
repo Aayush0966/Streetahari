@@ -20,6 +20,7 @@ export function buildLand(): THREE.Mesh {
   const mat = new THREE.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
+    shader.uniforms.uNight = NIGHT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vLand;')
       .replace(
@@ -32,6 +33,7 @@ export function buildLand(): THREE.Mesh {
         /* glsl */ `#include <common>
         ${AIR_GLSL}
         varying vec2 vLand;
+        uniform float uNight;
         float lHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float lNoise(vec2 p) {
           vec2 i = floor(p), f = fract(p);
@@ -53,6 +55,36 @@ export function buildLand(): THREE.Mesh {
           mid += (0.5 * size - half2) * mix(vec2(-1.0), vec2(1.0), step(mid, q));
           vec2 e = half2 - abs(q - mid);
           return vec3(c * mid.x - s * mid.y, s * mid.x + c * mid.y, min(e.x, e.y));
+        }
+        // The same land from close by: grass worn to earth, beds in rows, paddies, hedges and
+        // trodden paths, with nothing ruler-straight. "house": 1 among the houses, 0 in fields.
+        vec3 lNear(vec2 p, float px, float lum, float house) {
+          vec2 bend = vec2(lNoise(p * 0.055), lNoise(p * 0.055 + 31.0)) - 0.5;
+          vec2 q = p + bend * 9.0;
+          vec3 plot = lPlot(q, mix(vec2(46.0, 24.0), vec2(31.0, 23.0), step(0.5, house)), 0.24);
+          float kind = lHash(floor(plot.xy) + 1.7), tone = lHash(floor(plot.xy) + 9.1);
+          float broad = lNoise(p * 0.028), mid = lNoise(p * 0.16 + 7.0), small = lNoise(p * 0.9);
+          vec3 earth = mix(vec3(0.235, 0.185, 0.12), vec3(0.3, 0.245, 0.17), mid);
+          vec3 grass = mix(vec3(0.085, 0.145, 0.036), vec3(0.15, 0.19, 0.06), mid);
+          float worn = smoothstep(0.42, 0.7, 0.45 * broad + 0.3 * mid + 0.25 * small + 0.16 * (tone - 0.5));
+          vec3 c = mix(grass, earth, worn * mix(0.35, 0.85, house));
+          // Vegetable beds and paddies: rows that melt away before they can shimmer.
+          float bed = step(mix(0.38, 0.68, house), kind);
+          float wave = dot(q, tone < 0.5 ? vec2(0.97, 0.24) : vec2(-0.24, 0.97)) * 4.2;
+          float row = mix(0.55, smoothstep(-0.35, 0.5, sin(wave)), 1.0 - smoothstep(0.25, 0.7, px));
+          vec3 leaf = mix(vec3(0.05, 0.12, 0.022), vec3(0.12, 0.185, 0.04), tone);
+          leaf = mix(leaf, vec3(0.32, 0.25, 0.06), step(0.86, tone) * 0.8);
+          vec3 crops = mix(mix(earth * 0.72, leaf, 0.35 + 0.3 * mid), leaf * (0.85 + 0.35 * small), row);
+          c = mix(c, crops, bed * smoothstep(0.7, 1.9, plot.z));
+          // Between plots: a hedge here, a bund or a footpath there, gaps in all of them.
+          float side = lNoise(plot.xy * 0.37 + q * 0.03);
+          float blur = max(px, 0.25);
+          float path = (1.0 - smoothstep(0.6, 0.6 + blur, plot.z)) * smoothstep(0.35, 0.5, side);
+          c = mix(c, earth * 1.12, path * 0.6);
+          float hedge = (1.0 - smoothstep(0.35 + mid, 0.55 + mid + blur, plot.z)) * smoothstep(0.52, 0.4, side) * smoothstep(0.3, 0.5, mid);
+          c = mix(c, vec3(0.03, 0.06, 0.018), hedge * 0.8);
+          // As light or dark as the satellite saw this part of the land.
+          return c * clamp(0.72 + (lum - 0.06) * 2.6, 0.7, 1.12);
         }`,
       )
       .replace(
@@ -63,6 +95,8 @@ export function buildLand(): THREE.Mesh {
         // where the ground is built up, fields elsewhere. The plot lines are drawn in; the
         // colours, and so the forest, rivers, fields and town, are where they really are.
         float px = length(fwidth(vLand));
+        // Close by, the plots are gardens, beds and yards; from afar, roofs and fields.
+        float away = smoothstep(650.0, 1500.0, distance(vLand, cameraPosition.xz) + cameraPosition.y * 1.4);
         vec3 wide = textureLod(map, lUv(vLand), 3.0).rgb;
         // Roofs and concrete reflect far more blue than crops, soil or forest do.
         vec3 area = 0.5 * (wide + textureLod(map, lUv(vLand), 4.0).rgb);
@@ -98,7 +132,7 @@ export function buildLand(): THREE.Mesh {
         vec2 size = mix(vec2(3.1, 2.7), vec2(5.4, 4.2), lHash(floor(plot.xy) + 13.0));
         vec2 lap = smoothstep(-0.5 * max(px, 0.3), 0.5 * max(px, 0.3), size - abs(off));
         vec2 shade = smoothstep(-0.8, 0.8, size - abs(off + vec2(-1.6, 1.3)));
-        float roofed = step(0.24, luck) * step(0.55, built) * smoothstep(0.24, 0.7, px) * (1.0 - smoothstep(3.5, 9.0, px));
+        float roofed = step(0.24, luck) * step(0.55, built) * away * (1.0 - smoothstep(3.5, 9.0, px));
         vec3 roof = luck < 0.6 ? vec3(0.4, 0.385, 0.35) : luck < 0.76 ? vec3(0.1, 0.24, 0.45) : luck < 0.9 ? vec3(0.4, 0.13, 0.08) : vec3(0.56, 0.55, 0.5);
         roof *= 0.8 + 0.4 * lHash(floor(plot.xy) + 17.0);
         land *= 1.0 - 0.45 * roofed * shade.x * shade.y;
@@ -107,17 +141,21 @@ export function buildLand(): THREE.Mesh {
         // Fields have dark bunds between them; built-up lots have trodden, paler lanes.
         vec3 line = mix(mix(vec3(0.055, 0.075, 0.03), wide * 0.62, 0.45), dot(wide, vec3(0.33)) * vec3(1.16, 1.06, 0.9), house);
         land = mix(land, line, edge * mix(0.6, 0.35, house));
+        if (away < 1.0) land = mix(lNear(vLand, px, dot(area, vec3(0.3, 0.55, 0.15)), house), land, away);
         float near = 1.0 - smoothstep(1.5, 9.0, px);
         float fine = 1.0 - smoothstep(0.05, 1.2, px);
         land *= 1.0 + (lNoise(vLand * 0.35) - 0.5) * 0.34 * near + (lNoise(vLand * 3.0) - 0.5) * 0.34 * fine;
+        // By moonlight the eye hardly sees green.
+        land = mix(land, vec3(dot(land, vec3(0.3, 0.55, 0.15))) * 0.6, 0.72 * uNight);
         diffuseColor.rgb = land * (1.0 - 0.28 * uWet);`,
       );
   };
-  mat.customProgramCacheKey = () => 'land-v10';
+  mat.customProgramCacheKey = () => 'land-v12';
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2, 96, 96).rotateX(-Math.PI / 2),
     mat,
   );
+  ground.renderOrder = 1; // after the town, which hides much of it
   ground.position.y = -0.05;
   ground.receiveShadow = true;
   ground.name = 'ground';

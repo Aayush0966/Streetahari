@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lightRooms } from './nightGlass';
 import { applyWeathering } from './weathering';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CollisionWorld } from '../world/collision';
@@ -647,7 +648,7 @@ export function buildCentralPlaza(
   group.add(
     batch(
       e.painted,
-      new THREE.MeshStandardMaterial({ map: details, roughness: 0.73 }),
+      lightRooms(new THREE.MeshStandardMaterial({ map: details, roughness: 0.73 }), 'plaza'),
       'cladding and signs',
     ),
   );

@@ -37,14 +37,23 @@ describe('automatic quality', () => {
   });
 
   it('keeps phones out of the tiers with effects', () => {
-    const w = new FrameWatch(3, 3);
+    const start = startTier('auto', false);
+    const w = new FrameWatch(start, start);
     run(w, 60, 60);
-    expect(w.tier).toBe(3);
+    expect(TIERS[w.tier]!.samples).toBe(0);
+  });
+
+  it('starts computers at Medium and lets them climb to the best', () => {
+    const w = new FrameWatch(startTier('auto', true));
+    expect(w.tier).toBe(startTier('medium', true));
+    run(w, 60, 60);
+    expect(w.tier).toBe(0);
   });
 
   it('starts phones without effects and honours a fixed choice', () => {
     expect(TIERS[startTier('auto', false)]!.samples).toBe(0);
-    expect(TIERS[startTier('high', false)]!.ao).toBe(true);
+    expect(TIERS[startTier('high', false)]!.shade).toBeGreaterThan(0);
+    expect(startTier('high', true)).toBe(0);
     expect(startTier('low', true)).toBeGreaterThan(startTier('medium', true));
   });
 });

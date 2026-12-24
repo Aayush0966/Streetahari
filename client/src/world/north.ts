@@ -183,6 +183,33 @@ function mesh(pos: number[] | Float32Array, index: number[] | Uint32Array, mat: 
 }
 
 /** Hills on every `skip`-th grid line, and the flat plain round the modelled land. */
+/**
+ * A second, coarser set of triangles on the same grid of points, a quarter as many, for land
+ * seen from kilometres away. `North.update` picks one of the two.
+ */
+function withCoarse(
+  m: THREE.Mesh,
+  nx: number,
+  nz: number,
+  solid: (k: number) => boolean = () => true,
+) {
+  const fine = m.geometry.getIndex()!.array;
+  const coarse: number[] = [];
+  for (let j = 0; j < nz - 1; j += 2)
+    for (let i = 0; i < nx - 1; i += 2) {
+      const [r, d] = [Math.min(i + 2, nx - 1), Math.min(j + 2, nz - 1)];
+      const [a, b, c, e] = [j * nx + i, d * nx + i, j * nx + r, d * nx + r];
+      if (solid(a) || solid(b) || solid(c) || solid(e)) coarse.push(a, b, c, c, b, e);
+    }
+  const both = new Uint32Array(fine.length + coarse.length);
+  both.set(fine);
+  both.set(coarse, fine.length);
+  m.geometry.setIndex(new THREE.BufferAttribute(both, 1));
+  m.geometry.setDrawRange(0, fine.length);
+  m.userData.detail = { fine: fine.length, coarse: coarse.length };
+  return m;
+}
+
 function buildGround(region: RegionData, mat: THREE.Material, skip: number) {
   const { cell, cols, rows } = region.doc.heights;
   const [west, north, east, south] = region.doc.extent;
@@ -200,7 +227,7 @@ function buildGround(region: RegionData, mat: THREE.Material, skip: number) {
       index.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], n);
       n += 6;
     }
-  const hills = mesh(pos, index, mat);
+  const hills = withCoarse(mesh(pos, index, mat), nx, nz);
   hills.name = 'northern hills';
 
   // Strips west, south and east of the 16 km square that outskirts.ts draws in detail.
@@ -281,7 +308,7 @@ function buildCanopy(region: RegionData, mat: THREE.Material, skip: number, hill
       if (tall[a]! + tall[a + 1]! + tall[a + nx]! + tall[a + nx + 1]! === 0) continue;
       index.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1);
     }
-  const bulk = mesh(pos, index, mat);
+  const bulk = withCoarse(mesh(pos, index, mat), nx, nz, (k) => tall[k] === 1);
   bulk.name = 'Charkose Jhadi';
 
   // Along the highway the roof is a strip each side that starts right at the verge.
@@ -321,7 +348,7 @@ interface Grove {
 }
 
 /** Trees with a leafy crown up close and a handful of leaf cards from further off. */
-class Woods {
+export class Woods {
   readonly group = new THREE.Group();
   private readonly cells = new Map<string, Grove>();
   private readonly near: { fine: THREE.Object3D[]; rough: THREE.Object3D; at: THREE.Sphere }[] = [];
@@ -348,6 +375,27 @@ class Woods {
     g.tints.push(
       new THREE.Color().setHSL(0.235 + rand() * 0.08, 0.36 + rand() * 0.2, 0.17 + rand() * 0.13),
     );
+  }
+
+  /** A garden tree: a low, broad crown of two or three rounded masses on a short trunk. */
+  bushy(cell: string, x: number, z: number, h: number, r: number) {
+    this.add(cell, x, 0, z, h, r);
+    const g = this.cells.get(cell)!;
+    const { q, v, s, rand } = this;
+    const deep = h * 0.4;
+    g.crowns.at(-1)!.compose(v.set(x, h - deep, z), q, s.set(r, deep, r));
+    g.trunks
+      .at(-1)!
+      .compose(v.set(x, -0.3, z), q, s.set(0.55 + h * 0.04, h * 0.6, 0.55 + h * 0.04));
+    const tint = g.tints.at(-1)!;
+    const turn = rand() * 6.3;
+    for (let i = 0; i < (h > 5 ? 2 : 1); i++) {
+      const a = turn + i * (2 + rand());
+      const k = 0.62 + rand() * 0.2;
+      v.set(x + Math.cos(a) * r * 0.75, h * (0.42 + rand() * 0.14), z + Math.sin(a) * r * 0.75);
+      g.crowns.push(new THREE.Matrix4().compose(v, q, s.set(r * k, deep * k, r * k)));
+      g.tints.push(tint.clone().multiplyScalar(0.84 + rand() * 0.2));
+    }
   }
 
   build() {
@@ -785,6 +833,7 @@ export class North {
   readonly group = new THREE.Group();
   /** Places to fly to, with their names. */
   readonly places: LandmarkRecord[];
+  private far = false;
   private readonly homes: { o: THREE.Object3D; at: THREE.Sphere }[] = [];
   private readonly woods: Woods[];
   private readonly traffic: RoadTraffic;
@@ -846,6 +895,15 @@ export class North {
   }
 
   update(dt: number, eye: THREE.Vector3) {
+    // From the town the hills are 15 km away and the forest 5: a quarter of the triangles do.
+    const far = eye.z > -2600 && eye.y < 900;
+    if (far !== this.far) {
+      this.far = far;
+      for (const o of this.group.children) {
+        const d = o.userData.detail as { fine: number; coarse: number } | undefined;
+        if (d) (o as THREE.Mesh).geometry.setDrawRange(far ? d.fine : 0, far ? d.coarse : d.fine);
+      }
+    }
     for (const { o, at } of this.homes)
       o.visible = at.center.distanceTo(eye) - at.radius < HOMES_SEEN;
     for (const w of this.woods) w.update(eye);
