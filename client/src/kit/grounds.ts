@@ -253,7 +253,7 @@ function pitch(
     const line: THREE.Vector2[] = [];
     for (let i = 0; i < ring.length; i += 2) line.push(new THREE.Vector2(ring[i]!, ring[i + 1]!));
     for (const t of THREE.ShapeUtils.triangulateShape(line, [])) {
-      const [a, b, c] = t.map((i): THREE.Vector3Tuple => [line[i]!.x, 0.05, line[i]!.y]);
+      const [a, b, c] = t.map((i): THREE.Vector3Tuple => [line[i]!.x, 0.02, line[i]!.y]);
       const up = (b![0] - a![0]) * (c![2] - a![2]) - (b![2] - a![2]) * (c![0] - a![0]) < 0;
       s.tri(a!, up ? b! : c!, up ? c! : b!, '#5D7840');
     }
@@ -266,7 +266,7 @@ function pitch(
   if (stadium)
     for (let k = 0; k < 10; k += 2) {
       const [x, z] = at(-l + ((k + 0.5) * l) / 5, 0);
-      s.box(x, 0.052, z, l / 5, 0.002, w * 2, yaw, '#6A8648');
+      s.box(x, 0, z, l / 5, 0.07, w * 2, yaw, '#6A8648');
     }
   const line = (u0: number, v0: number, u1: number, v1: number) => {
     const [a, b] = [at(u0, v0), at(u1, v1)];
@@ -275,7 +275,7 @@ function pitch(
       a[1],
       b[0],
       b[1],
-      stadium ? 0.06 : 0.012,
+      stadium ? 0.1 : 0.012,
       0.012,
       0.12,
       stadium ? '#E9E7DC' : '#C9C3AC',
