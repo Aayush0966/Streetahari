@@ -1,9 +1,17 @@
 import * as THREE from 'three';
 import * as K from '../kit/streetKit';
+import { streetBikeGeometry, streetBikeMaterial, streetRiderGeometry } from '../kit/streetBike';
 import { mulberry32 } from '../kit/random';
 import { cycleLength, signalState } from '../sim/signals';
 import { buildRoutes, type RoadLine, type Route } from '../sim/routes';
-import { TrafficSim, VEHICLES, type Vehicle, type VehicleKind } from '../sim/traffic';
+import {
+  TrafficSim,
+  VEHICLES,
+  type Obstacle,
+  type Vehicle,
+  type VehicleKind,
+} from '../sim/traffic';
+import { BikeRules } from '../sim/bikeRules';
 
 /**
  * Draws the moving traffic (sim/traffic.ts): one InstancedMesh per kind of vehicle, a soft
@@ -25,24 +33,6 @@ const SHIRTS = ['#C9CED6', '#3F5F3A', '#A34040', '#C98B2B', '#4B5B7C'];
 /** Metres of road covered on either side of the chowk when riding along. */
 const RIDE_IN = 170;
 const RIDE_OUT = 190;
-
-const box = (w: number, h: number, d: number, x: number, y: number, z: number) =>
-  new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
-
-/** Someone on a motorbike: seated, arms to the bars, in a helmet. */
-function riderGeometry() {
-  return K.merge([
-    [box(0.26, 0.56, 0.4, -0.2, 0.86, 0).rotateZ(-0.06), '#FFFFFF'], // tinted: shirt
-    [box(0.52, 0.17, 0.17, 0.05, 0.78, 0.15), '#33384a'],
-    [box(0.52, 0.17, 0.17, 0.05, 0.78, -0.15), '#33384a'],
-    [box(0.16, 0.48, 0.14, 0.24, 0.34, 0.2), '#33384a'],
-    [box(0.16, 0.48, 0.14, 0.24, 0.34, -0.2), '#33384a'],
-    [box(0.52, 0.09, 0.09, 0.16, 1.16, 0.24), '#8A5A3C'],
-    [box(0.52, 0.09, 0.09, 0.16, 1.16, -0.24), '#8A5A3C'],
-    [new THREE.SphereGeometry(0.16, 8, 6).translate(-0.12, 1.6, 0), '#24272c'],
-    [box(0.05, 0.1, 0.2, 0.03, 1.53, 0), '#8fa3ae'],
-  ]);
-}
 
 /** Radial falloff, drawn once and shared by the shadows, lamps and beams. */
 function falloff() {
@@ -94,7 +84,7 @@ export class Traffic {
       counts.set(v.kind, n + 1);
     }
     const geometry: Record<VehicleKind, () => THREE.BufferGeometry> = {
-      bike: K.motorbikeGeometry,
+      bike: streetBikeGeometry,
       tempo: K.tempoGeometry,
       car: K.carGeometry,
       microbus: K.microbusGeometry,
@@ -110,14 +100,15 @@ export class Traffic {
     };
     const tint = new THREE.Color();
     for (const [kind, n] of counts) {
-      const mesh = add(new THREE.InstancedMesh(geometry[kind](), paint, n), `moving ${kind}s`);
+      const own = kind === 'bike' ? streetBikeMaterial() : paint;
+      const mesh = add(new THREE.InstancedMesh(geometry[kind](), own, n), `moving ${kind}s`);
       mesh.receiveShadow = true;
       for (let i = 0; i < n; i++)
         mesh.setColorAt(i, tint.set(TINTS[kind][i % TINTS[kind].length]!));
       this.meshes.set(kind, mesh);
     }
     this.riders = add(
-      new THREE.InstancedMesh(riderGeometry(), paint, counts.get('bike') ?? 0),
+      new THREE.InstancedMesh(streetRiderGeometry(), paint, counts.get('bike') ?? 0),
       'motorbike riders',
     );
     for (let i = 0; i < this.riders.count; i++)
@@ -222,8 +213,10 @@ export class Traffic {
     night: number,
     walker: { x: number; z: number } | null,
     busy = 1,
+    rider: readonly Obstacle[] = [],
   ) {
     this.sim.busy = busy;
+    this.sim.rider = rider;
     this.sim.walker = walker ? { ...walker, r: 0.35 } : null;
     for (let left = dt; left > 1e-4; left -= 0.05) this.sim.step(Math.min(0.05, left), time);
     const on = THREE.MathUtils.smoothstep(night, 0.15, 0.6);
@@ -353,6 +346,11 @@ export class Traffic {
     return (
       !!v && (v.parked || v.s > Math.min(v.route.clearAt + RIDE_OUT, v.route.path.length - 12))
     );
+  }
+
+  /** The rules of these roads, for a visitor who rides among the traffic. */
+  rules() {
+    return new BikeRules(this.routes);
   }
 
   /** Positions for the map: x, z pairs of everything on the road. */

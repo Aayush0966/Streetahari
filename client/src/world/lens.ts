@@ -20,6 +20,10 @@ export class LensPass extends Pass {
   private readonly sunAt = { value: new THREE.Vector3() };
   private readonly sunColour = { value: new THREE.Color() };
   private readonly fogAt = { value: new THREE.Vector2() };
+  /** A headlight: where it is, where it points, and how bright (0 = none). */
+  readonly lampAt = { value: new THREE.Vector3() };
+  readonly lampDir = { value: new THREE.Vector3(1, 0, 0) };
+  readonly lampOn = { value: 0 };
   private key = '';
   /** The soft shade to lay over the picture (occlusion.ts), where the machine draws it. */
   shade: THREE.Texture | null = null;
@@ -46,6 +50,9 @@ export class LensPass extends Pass {
         uAperture: this.aperture,
         uFog: this.fogAt,
         tShade: { value: null },
+        uLampAt: this.lampAt,
+        uLampDir: this.lampDir,
+        uLampOn: this.lampOn,
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -63,6 +70,9 @@ export class LensPass extends Pass {
         uniform float uAperture;
         uniform vec2 uFog;
         uniform sampler2D tShade;
+        uniform vec3 uLampAt;
+        uniform vec3 uLampDir;
+        uniform float uLampOn;
         varying vec2 vUv;
         ${AIR_GLSL}
         ${GROUND_NOISE}
@@ -103,6 +113,29 @@ export class LensPass extends Pass {
             open = mix(1.0, open, exp(-dist / max(uFog.y * 0.5, 300.0)));
             // Light bounced between walls keeps the shade warm rather than sooty.
             c *= mix(vec3(open), vec3(1.0), (1.0 - open) * vec3(0.2, 0.13, 0.08));
+          }
+          #endif
+
+          #ifdef LAMP
+          // A motorbike's headlight falls on whatever it meets: road, walls, people.
+          if (depth < 1.0) {
+            vec3 l = at - uLampAt;
+            float far = length(l);
+            l /= far;
+            vec3 side = normalize(vec3(-uLampDir.z, 0.0, uLampDir.x));
+            float ahead = dot(l, uLampDir);
+            float turn = dot(l, side) / max(ahead, 0.05);
+            float rise = (l.y - uLampDir.y * ahead) / max(ahead, 0.05);
+            // Dipped: wide and soft at the sides, cut off just above the level.
+            float beam = exp(-turn * turn * 5.5) * smoothstep(0.075, -0.03, rise) * exp(-rise * rise * 5.0);
+            beam += 0.5 * exp(-dot(vec2(turn, rise), vec2(turn, rise)) * 90.0);
+            beam *= step(0.05, ahead) * smoothstep(0.3, 1.6, far) * 90.0 / (30.0 + far * far) * exp(-far / 60.0);
+            vec3 n = normalize(cross(dFdx(at), dFdy(at)));
+            beam *= 0.35 + 0.65 * abs(dot(n, l)) + 0.25 * step(0.8, abs(n.y));
+            float own = dot(c, vec3(0.3, 0.6, 0.1));
+            // Its own warm light shows a thing's true colour, not the night's blue.
+            vec3 plain = mix(c / max(vec3(0.62, 0.8, 1.35), 0.01), vec3(own), 0.45);
+            c += (plain * 8.0 + 0.012) * vec3(1.0, 0.88, 0.68) * beam * uLampOn / (1.0 + 9.0 * own);
           }
           #endif
 
@@ -220,11 +253,12 @@ export class LensPass extends Pass {
     const strong = facing ? THREE.MathUtils.smoothstep(1.9 - off, 0, 0.8) * Math.min(1, power) : 0;
     p.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, strong);
     const wet = (u.uWet!.value as number) > 0.02;
-    const key = `${!!this.shade}${wet}${strong > 0.02}${this.aperture.value > 0.02}`;
+    const key = `${!!this.shade}${wet}${strong > 0.02}${this.aperture.value > 0.02}${this.lampOn.value > 0.01}`;
     if (key !== this.key) {
       this.key = key;
       this.material.defines = {
         ...(this.shade ? { SHADE: '' } : {}),
+        ...(this.lampOn.value > 0.01 ? { LAMP: '' } : {}),
         ...(wet ? { WET: '' } : {}),
         ...(strong > 0.02 ? { SHAFTS: '' } : {}),
         ...(this.aperture.value > 0.02 ? { BOKEH: '' } : {}),
