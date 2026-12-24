@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { LensPass } from './lens';
+import { OcclusionPass } from './occlusion';
 import type { Tier } from './quality';
 
 /**
@@ -71,12 +71,12 @@ const GRADE = {
 };
 
 /**
- * Effects for devices that can afford them: multisampled HDR render, ambient occlusion in
- * the aerial view, wet reflections, sun shafts and focus (lens.ts), bloom on lamps, signs and the low sun, tone mapping and a light grade.
+ * Effects for devices that can afford them: multisampled HDR render, soft shade in the corners
+ * (occlusion.ts), wet reflections, sun shafts and focus (lens.ts), bloom on lamps, signs and
+ * the low sun, tone mapping and a light grade.
  */
 export class PostFx {
   private readonly composer: EffectComposer;
-  private readonly gtao: GTAOPass | null = null;
   private readonly bloom: UnrealBloomPass;
   private readonly grade: ShaderPass;
   readonly lens: LensPass;
@@ -97,22 +97,10 @@ export class PostFx {
     });
     const composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
-    if (tier.ao) {
-      const gtao = new GTAOPass(scene, camera, w, h);
-      gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.4, thickness: 1.5, scale: 1.1 });
-      gtao.updatePdMaterial({
-        lumaPhi: 10,
-        depthPhi: 2,
-        normalPhi: 3,
-        radius: 6,
-        rings: 2,
-        samples: 16,
-      });
-      gtao.blendIntensity = 0.85;
-      composer.addPass(gtao);
-      this.gtao = gtao;
-    }
+    const shade = tier.shade ? new OcclusionPass(camera, tier.shade) : null;
+    if (shade) composer.addPass(shade);
     this.lens = new LensPass(camera, scene, sun);
+    this.lens.shade = shade?.texture ?? null;
     composer.addPass(this.lens);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.3, 0.55, 1);
     this.grade = new ShaderPass(GRADE);
@@ -123,9 +111,7 @@ export class PostFx {
     this.setSize(w, h);
   }
 
-  /** `ao` only where it was tuned: the aerial view. */
-  update(night: number, ao: boolean, film: { warmth?: number } | null, time: number) {
-    if (this.gtao) this.gtao.enabled = ao;
+  update(night: number, film: { warmth?: number } | null, time: number) {
     // By day only the sun and its glints pass; after dark every lamp and lit sign does.
     this.bloom.threshold = THREE.MathUtils.lerp(3.2, 0.85, night);
     this.bloom.strength = THREE.MathUtils.lerp(0.16, 0.42, night) * (film ? 1.35 : 1);
@@ -146,8 +132,6 @@ export class PostFx {
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(w, h);
     (this.grade.uniforms.uPixel!.value as THREE.Vector2).set(1 / (w * ratio), 1 / (h * ratio));
-    // Occlusion is soft: a bit over half resolution is enough.
-    this.gtao?.setSize(Math.ceil(w * ratio * 0.55), Math.ceil(h * ratio * 0.55));
   }
 
   render() {

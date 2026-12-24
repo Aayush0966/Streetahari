@@ -21,6 +21,8 @@ export class LensPass extends Pass {
   private readonly sunColour = { value: new THREE.Color() };
   private readonly fogAt = { value: new THREE.Vector2() };
   private key = '';
+  /** The soft shade to lay over the picture (occlusion.ts), where the machine draws it. */
+  shade: THREE.Texture | null = null;
 
   constructor(
     private readonly camera: THREE.PerspectiveCamera,
@@ -43,6 +45,7 @@ export class LensPass extends Pass {
         uFocus: this.focus,
         uAperture: this.aperture,
         uFog: this.fogAt,
+        tShade: { value: null },
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -59,6 +62,7 @@ export class LensPass extends Pass {
         uniform float uFocus;
         uniform float uAperture;
         uniform vec2 uFog;
+        uniform sampler2D tShade;
         varying vec2 vUv;
         ${AIR_GLSL}
         ${GROUND_NOISE}
@@ -76,6 +80,31 @@ export class LensPass extends Pass {
           vec3 ray = at - uEye;
           float dist = length(ray);
           ray /= dist;
+
+          #ifdef SHADE
+          if (depth < 1.0) {
+            // Half-size shade, taken from the neighbours that lie on the same surface.
+            vec2 cell = 2.0 / uSize;
+            vec2 base = (floor(vUv / cell - 0.5) + 0.5) * cell;
+            vec2 f = (vUv - base) / cell;
+            float z = 1.0 / (uProject * vec4(at, 1.0)).w;
+            float sum = 0.0, n = 0.0;
+            for (int i = 0; i < 4; i++) {
+              vec2 o = vec2(i & 1, i >> 1);
+              vec2 s = texture2D(tShade, base + o * cell).rg;
+              vec2 m = mix(1.0 - f, f, o);
+              float w = (m.x * m.y + 0.01) / (0.02 + abs(s.g * z - 1.0));
+              sum += s.r * w;
+              n += w;
+            }
+            float open = sum / n;
+            // Lamps and lit windows shine through it, and far things lie behind the haze.
+            open = mix(open, 1.0, smoothstep(0.8, 2.4, max(c.r, max(c.g, c.b))));
+            open = mix(1.0, open, exp(-dist / max(uFog.y * 0.5, 300.0)));
+            // Light bounced between walls keeps the shade warm rather than sooty.
+            c *= mix(vec3(open), vec3(1.0), (1.0 - open) * vec3(0.2, 0.13, 0.08));
+          }
+          #endif
 
           #ifdef WET
           // Mirror images on wet ground, found by walking the reflected ray over the screen.
@@ -191,16 +220,18 @@ export class LensPass extends Pass {
     const strong = facing ? THREE.MathUtils.smoothstep(1.9 - off, 0, 0.8) * Math.min(1, power) : 0;
     p.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, strong);
     const wet = (u.uWet!.value as number) > 0.02;
-    const key = `${wet}${strong > 0.02}${this.aperture.value > 0.02}`;
+    const key = `${!!this.shade}${wet}${strong > 0.02}${this.aperture.value > 0.02}`;
     if (key !== this.key) {
       this.key = key;
       this.material.defines = {
+        ...(this.shade ? { SHADE: '' } : {}),
         ...(wet ? { WET: '' } : {}),
         ...(strong > 0.02 ? { SHAFTS: '' } : {}),
         ...(this.aperture.value > 0.02 ? { BOKEH: '' } : {}),
       };
       this.material.needsUpdate = true;
     }
+    u.tShade!.value = this.shade;
     u.tDiffuse!.value = readBuffer.texture;
     u.tDepth!.value = readBuffer.depthTexture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
