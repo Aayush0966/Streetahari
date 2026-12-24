@@ -60,6 +60,10 @@ const windowTable = WINDOWS.map(
 /** The planned houses: materials, openings with depth, shops with a room behind. */
 const HOUSE = /* glsl */ `
 vec3 gGlow = vec3(0.0);
+#ifndef SURFACE
+int gSurface = 0;
+float gSurfaceOn = 1.0;
+#endif
 bool bit(float bits, int i) { return ((int(bits + 0.5) >> i) & 1) == 1; }
 vec4 windowShape(int style) {
   ${windowTable}
@@ -67,6 +71,7 @@ vec4 windowShape(int style) {
 }
 
 vec3 brickwork(vec3 base, float u, float h, float seed, float px) {
+  gSurfaceOn = 0.35;
   vec2 b = vec2(u / 0.24, h / 0.082);
   b.x += 0.5 * mod(floor(b.y), 2.0);
   vec2 id = floor(b), q = fract(b);
@@ -79,6 +84,7 @@ vec3 brickwork(vec3 base, float u, float h, float seed, float px) {
   return mix(base * 0.94, c, 1.0 - smoothstep(0.012, 0.05, px));
 }
 vec3 concreteWork(vec3 base, float u, float h, float seed, float px) {
+  gSurface = 1;
   vec3 c = base * (0.82 + 0.3 * fNoise(vec2(u, h) * 0.9 + seed * 9.0));
   c *= 0.94 + 0.1 * fNoise(vec2(u * 9.0, h * 9.0));
   float board = 1.0 - smoothstep(0.0, 0.03, abs(fract(h / 0.6) - 0.5) * 0.6);
@@ -148,6 +154,7 @@ float lampsOn() {
 
 /** A pane seen at q (metres from its centre), with frame, curtains and whatever is lit. */
 vec3 pane(vec2 q, vec2 half2, float panes, vec2 id, vec3 V, vec3 N, float facing, float px) {
+  gSurfaceOn = 0.0;
   float seed = vFacade.w;
   vec3 frame = seed < 0.4 ? vec3(0.33, 0.2, 0.12) : (seed < 0.75 ? vec3(0.8, 0.79, 0.75) : vec3(0.35, 0.37, 0.39));
   vec2 edge = half2 - abs(q);
@@ -190,6 +197,7 @@ vec3 goods(vec2 p, float trade, float r) {
 
 /** Look into the shop: a box room behind the opening, lit from its ceiling. */
 vec3 shopRoom(vec2 at, float wide, float high, vec3 v, vec2 id) {
+  gSurfaceOn = 0.0;
   const float DEEP = 3.4;
   vec3 dir = vec3(-v.x, -v.y, v.z);
   float tb = DEEP / dir.z;
@@ -279,6 +287,7 @@ vec3 houseColour(vec3 wall, float px) {
     // Glazed front between thin fins, a solid band at each slab.
     vec2 cell = vec2(mod(u, 1.55), y);
     if (y > 0.55 && y < storey - 0.12) {
+      gSurfaceOn = 0.0;
       vec3 g = reflected(V, N, (fHash(floor(vec2(u / 1.55, h / storey)) + seed) - 0.5) * 0.05);
       float lit = step(fHash(floor(vec2(u / 1.55, h / storey)) * 1.7 + seed * 5.0), lampsOn()) * uNight;
       gGlow += lampColour(floor(vec2(u / 3.1, h / storey))) * lit * 0.55;
@@ -302,6 +311,7 @@ vec3 houseColour(vec3 wall, float px) {
       vec2 d = abs(q) - hf;
       if (max(d.x, d.y) > 0.0) col = wall * (q.y > hf.y ? 0.4 : 0.66);
       else if (q.y + hf.y > high * up * 0.94) {
+        gSurfaceOn = 0.25;
         // Slats every 9 cm; painted shutters in the usual blues, greens and greys.
         float rib = mix(0.8 + 0.28 * abs(fract(q.y * 11.0) - 0.5) * 2.0, 0.94, smoothstep(0.02, 0.06, px));
         vec3 paint = r2 < 0.55 ? vec3(0.52, 0.54, 0.56) : (r2 < 0.75 ? vec3(0.2, 0.36, 0.52) : (r2 < 0.9 ? vec3(0.22, 0.42, 0.32) : vec3(0.5, 0.2, 0.17)));
@@ -348,6 +358,7 @@ vec3 houseColour(vec3 wall, float px) {
         col = (finish == 1 || finish == 3 ? vec3(0.6, 0.57, 0.52) : vTrim) * (q.y > hf.y ? 0.45 : (q.y < -hf.y ? 0.95 : 0.7));
       } else {
         if (isDoor) {
+          gSurfaceOn = 0.2;
           vec3 leaf = seed < 0.5 ? vec3(0.36, 0.2, 0.11) : (seed < 0.75 ? vec3(0.22, 0.34, 0.42) : vec3(0.42, 0.42, 0.4));
           vec2 g = vec2(fract(q.x / hf.x), (q.y + hf.y) / (2.0 * hf.y));
           float panel = step(0.14, g.x) * step(g.x, 0.86) * step(0.06, fract(g.y * 3.0)) * step(fract(g.y * 3.0), 0.9);

@@ -89,6 +89,10 @@ Medium, made for an ordinary laptop, and climb while the city runs smoothly. Med
 step down when it doesn't. High and Low stay as chosen; High draws finer than the screen and
 shows small details from further away. Phones skip the effects.
 
+On Medium and up, daylight and shop light bounce between the houses. The graphics card traces the
+rays itself, a little each frame while the sun moves (`world/bounce.ts`). Plaster, concrete, asphalt
+and soil are worked out when the city loads (`world/surfaces.ts`); no photographs are used.
+
 ## Getting around
 
 Seven ways to see the city, on the bar at the bottom or keys `1` to `7`:
@@ -124,7 +128,8 @@ pulse by pulse (`world/bikeSound.ts`); no recordings are used.
 
 URL options: `?time=HH:MM` holds the sky at an Itahari time, `?weather=rain` or `fog`,
 `?festival=tihar`, `holi` or `chhath`, `?place=<landmark id>` opens at a landmark, `?cam=`
-reopens a shared view (the Share button writes them).
+reopens a shared view (the Share button writes them). `?light=old` shows the plain light and flat
+surfaces for comparison, `?light=new` turns the new ones on where they are left out.
 
 ## How it's built
 

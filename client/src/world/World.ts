@@ -54,6 +54,8 @@ import { FlyKeys } from './FlyKeys';
 import { LandmarkLabels } from './labels';
 import type { LabelLang } from './names';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord, type Phase0Data } from './phase0';
+import { BounceLight } from './bounce';
+import { bakeSurfaces, dressSurfaces } from './surfaces';
 import { applyGroundDetail, buildGroundAO } from './groundShading';
 import { GroundPin } from './pin';
 import { Pins, type Pin } from './pins';
@@ -281,6 +283,11 @@ export class World {
   private readonly look = { yaw: 0, pitch: 0, rest: 0 };
   private readonly rideDir = new THREE.Vector2(1, 0);
   private bike: BikeRide | null = null;
+  private bounce: BounceLight | null = null;
+  private readonly bounceDir = new THREE.Vector3();
+  private bounceSun = -1;
+  private settleLight = false;
+  private surfaces: THREE.WebGLArrayRenderTarget | null = null;
   private nearBikes: NearBikes | null = null;
   private town: TownIndex | null = null;
   private tap: { id: number; x: number; y: number; t: number } | null = null;
@@ -663,7 +670,14 @@ export class World {
     this.fixes = fixes;
     if (!this.houses) return;
     this.houses.build(layerFixes(this.sharedFixes, fixes));
+    this.dress();
     this.renderer.shadowMap.needsUpdate = true;
+  }
+  /** Give whatever is new in the city its surfaces and its share of the bounced light. */
+  private dress() {
+    if (!this.bounce) return;
+    dressSurfaces(this.scene);
+    this.bounce.adopt(this.scene);
   }
   private fixes: Fixes = {};
   private sharedFixes: Fixes = {};
@@ -1752,6 +1766,18 @@ export class World {
       const places = [...data.landmarks, ...(this.north?.places ?? [])];
       this.landmarks = new Map(places.map((lm) => [lm.id, lm]));
       this.prepareNight();
+      // Light that bounces between the houses, and real plaster, concrete and asphalt. Phones
+      // and Low keep the plain look; `?light=old` or `?light=new` decides it by hand.
+      const light = new URLSearchParams(location.search).get('light');
+      if (light === 'new' || (light !== 'old' && TIERS[this.watch.tier]!.samples > 0)) {
+        this.bounce = new BounceLight(
+          this.renderer,
+          data.buildings,
+          (id) => this.houses?.plans.get(id)?.wall,
+        );
+        this.surfaces = bakeSurfaces(this.renderer);
+        this.dress();
+      }
       this.renderer.shadowMap.needsUpdate = true;
       this.labels.set(places, this.lang);
       this.walk.setCollider(collider);
@@ -1927,6 +1953,8 @@ export class World {
     fog.near += (near - fog.near) * ease;
     fog.far += (far - fog.far) * ease;
     this.updateClock(frameSeconds);
+    this.bounce?.update(this.settleLight);
+    this.settleLight = false;
     this.mountains.update(this.camera);
     this.updateSun();
     if (riding) {
@@ -2196,10 +2224,22 @@ export class World {
     this.hemi.groundColor.copy(L.hemiGround);
     this.hemi.intensity = L.hemiIntensity;
     this.sun.color.copy(L.keyColour);
-    this.sun.intensity = L.keyIntensity;
+    this.sun.intensity = L.keyIntensity * (this.bounce ? 1.3 : 1);
     this.sun.castShadow = L.keyIntensity > 0.03;
-    this.renderer.toneMappingExposure = L.exposure;
+    // The film response of a real camera: soft in the highlights, calm in loud colours.
+    if (this.bounce) this.renderer.toneMapping = THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = L.exposure * (this.bounce ? 1.32 : 1);
     this.scene.environmentIntensity = L.envIntensity;
+    if (this.bounce) {
+      const turned =
+        this.bounceDir.angleTo(L.keyDir) > 0.02 || Math.abs(this.bounceSun - L.keyIntensity) > 0.05;
+      if (turned) {
+        this.settleLight = this.bounceDir.angleTo(L.keyDir) > 0.2;
+        this.bounceDir.copy(L.keyDir);
+        this.bounceSun = L.keyIntensity;
+        this.bounce.set(L, THREE.MathUtils.smoothstep(L.sun.altitude, -4, 10));
+      }
+    }
     NIGHT.value = L.lamps;
     for (const g of this.glowing) g.mat.emissiveIntensity = g.base * (1 + 0.9 * L.lamps);
     this.nightLights?.update(L.lamps);
@@ -2288,6 +2328,8 @@ export class World {
     this.still.remove();
     this.labels.dispose();
     this.disposeObject(this.scene);
+    this.bounce?.dispose();
+    this.surfaces?.dispose();
     this.rowsController?.dispose();
     this.rowsController = null;
     this.plazaTexture?.dispose();

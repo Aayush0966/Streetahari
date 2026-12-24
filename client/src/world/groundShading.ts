@@ -165,7 +165,9 @@ vec3 groundDetail(vec3 base) {
     c = mix(c, lawn, free * smoothstep(0.4, 0.52, tuft) * smoothstep(70.0, 170.0, length(p)) * 0.85);
   }
 #endif
-#if GROUND_KIND == 1
+#ifdef SURFACE
+  // The surface library brings its own stones.
+#elif GROUND_KIND == 1
   // Up close: chips of stone bound in tar, lit from the sun's side, with a few loose ones.
   float near = 1.0 - smoothstep(0.003, 0.022, px);
   if (near > 0.01) {
