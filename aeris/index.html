@@ -80,6 +80,10 @@ footer div{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))
 <footer><h2>Ready for another landing?</h2><button class="cta" id="again">Fly it again</button>
 <div><p>AERIS is an educational simulation, unsuitable for real flight operations. The airline and aircraft are fictional.</p><p>Ground imagery: contains modified Copernicus Sentinel data 2024–2025. Elevation: AWS Terrain Tiles.</p><p>Kathmandu buildings, roads and airfield: © OpenStreetMap contributors, Overture Maps Foundation.</p></div></footer>
 </main>
+<script>
+// without 3D graphics, or if a file fails to arrive, say so instead of leaving the loader up
+{ const say = e => { if (document.documentElement.classList.contains('ready')) return; const gl = /webgl/i.test(e.message || e.reason?.message || ''); document.querySelector('#load div').innerHTML = `<span style="max-width:46ch;font:16px/1.5 B612,Verdana,sans-serif">${gl ? 'This flight needs 3D graphics, which are off in this browser. Turn on hardware acceleration, or open the page in another browser.' : 'The flight could not finish loading. Check your connection and reload the page.'}</span>`; }; addEventListener('error', say); addEventListener('unhandledrejection', say); }
+</script>
 <script type="importmap">{"imports":{"three":"./shared/vendor/three.module.min.js","three/addons/":"./shared/vendor/addons/"}}</script>
 <script type="module" src="aeris.js"></script>
 </body></html>
