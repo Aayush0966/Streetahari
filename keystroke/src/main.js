@@ -8,7 +8,7 @@ import { createDust } from './burst.js';
 import { createPost } from './post.js';
 import { createAudio } from './audio.js';
 import { createQuality, readDevice, readRefresh, LEVELS } from './quality.js';
-import { loadReflection } from './baked.js';
+import { loadReflection, budget } from './baked.js';
 import { createRoom, SPOTS } from './stages/room.js';
 import { createPixels } from './stages/pixels.js';
 import { createBrowser } from './stages/browser.js';
@@ -65,6 +65,7 @@ const post = createPost(renderer);
 const audio = createAudio();
 const gl = renderer.getContext();
 const device = readDevice(gl);
+budget.small = device.phone || (device.memory > 0 && device.memory <= 4);
 
 const quality = createQuality({
   device,
@@ -91,7 +92,7 @@ let room;
 let reflect;
 try {
   [room, ...reflect] = await Promise.all([
-    createRoom(),
+    createRoom((k) => ($('loading').textContent = `Opening the room… ${Math.round(k * 100)}%`)),
     loadReflection(pmrem, 'room-env-day.webp', 12),
     loadReflection(pmrem, 'room-env-night.webp', 12),
   ]);
@@ -336,6 +337,10 @@ function lookedAt() {
   );
   hit(-eyeNow.z / dir.z, (x, y) => Math.abs(x) < 1 && y > -0.4 && y < I.wall);
   hit(((dir.y > 0 ? I.wall : I.back) - eyeNow.y) / dir.y);
+  const [wx, wz] = [eyeNow.x + dir.x * t, eyeNow.z + dir.z * t];
+  const [x0, x1, z0, z1] = I.window;
+  // through the window: half way between the frame and the street
+  if (dir.y > 0 && t > 0.05 && wx > x0 && wx < x1 && wz > z0 && wz < z1 && t < 9) t *= 1.8;
   hit(((dir.x > 0 ? I.right : I.left) - eyeNow.x) / dir.x);
   hit(((dir.z > 0 ? I.ceil : I.floor) - eyeNow.z) / dir.z);
   return t;
@@ -1159,7 +1164,7 @@ function roomLook() {
   scene.environment = reflect[n > 0.5 ? 1 : 0];
   scene.environmentIntensity = lerp(0.35, 1, Math.abs(2 * n - 1));
   scene.environmentRotation.set(...envEuler);
-  p.dof.value = 0.62;
+  p.dof.value = eye.spot === 'window' ? 0.35 : 0.62;
   p.bloom.value = lerp(0.1, 0.34, n);
   p.vignette.value = lerp(0.34, 0.5, n);
   p.beam.value = 0;

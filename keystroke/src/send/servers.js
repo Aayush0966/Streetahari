@@ -1,6 +1,6 @@
 // The data centre: one modelled stretch of aisle, repeated, with a floor polished enough to see it in.
 import { THREE, smooth, lerp, clamp, random } from '../util.js';
-import { loadModel, loadData, loadPicture, lightRig, bake, surface } from '../baked.js';
+import { loadModel, loadData, loadPicture, lightRig, bake, surface, plain } from '../baked.js';
 import { route, glowLine } from './kit.js';
 
 const MODULES = 13;
@@ -56,7 +56,7 @@ export async function createServers() {
   const pieces = [];
   model.traverse((o) => {
     if (!o.isMesh) return;
-    o.geometry.applyMatrix4(o.matrixWorld);
+    plain(o);
     pieces.push(o);
   });
   const at = new THREE.Matrix4();

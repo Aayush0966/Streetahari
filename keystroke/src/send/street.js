@@ -1,6 +1,6 @@
 // The street outside at dusk. The thread runs under the pavement, and here you can see the light in it.
 import { THREE, smooth, lerp } from '../util.js';
-import { loadModel, loadData, loadPicture, lightRig, bake, surface } from '../baked.js';
+import { loadModel, loadData, loadPicture, lightRig, bake, surface, plain } from '../baked.js';
 import { route, glowLine } from './kit.js';
 
 export async function createStreet() {
@@ -34,7 +34,7 @@ export async function createStreet() {
     let top = o;
     while (top.parent && !(top.name in parts)) top = top.parent;
     const kind = Object.keys(parts).find((k) => top.name.startsWith(k)) ?? 'town';
-    o.geometry.applyMatrix4(o.matrixWorld);
+    plain(o);
     parts[kind].push([o.geometry, dress(o.material)]);
   });
   for (const [g, m] of parts.town) {
@@ -234,6 +234,7 @@ export async function createStreet() {
       town.updateMatrixWorld();
       rig.time.value = t;
       thread.uniforms.time.value = t * 0.5;
+      thread.uniforms.power.value = lerp(0.16, 1, smooth(-0.44, -0.16, k));
       // your message goes ahead of you and waits at the crossing for the words to be read
       const want =
         k < -0.42

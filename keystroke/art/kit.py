@@ -309,6 +309,9 @@ def fuse(objs, name="fused"):
 
 def bake(objs, name, size, samples, top, colour=False):
     """Bakes light into models/<name>.webp. Stored as (light / top) ** (1 / 2.2)."""
+    if os.environ.get("NOBAKE"):  # flat light, to try out a set in the page
+        Image.new("RGB", (8, 8), (110, 110, 110)).save(os.path.join(OUT, name + ".webp"))
+        return None
     t0 = time.time()
     s = bpy.context.scene
     img = bpy.data.images.new(name, size, size, float_buffer=True, alpha=False)

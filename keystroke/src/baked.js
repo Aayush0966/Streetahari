@@ -8,10 +8,63 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 const BASE = new URL('../models/', import.meta.url);
 const loader = new GLTFLoader();
 
-export async function loadModel(name) {
+/** `small` halves the bigger pictures, for devices with little graphics memory. */
+export const budget = { small: false };
+
+/** Reads a file and says how far along it is, from 0 to 1, when the server gives the size. */
+async function read(r, onProgress) {
+  const total = +r.headers.get('content-length');
+  if (!onProgress || !total || !r.body || r.headers.get('content-encoding')) return r.arrayBuffer();
+  const parts = [];
+  let got = 0;
+  const reader = r.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    onProgress(Math.min(1, got / total));
+  }
+  return new Blob(parts).arrayBuffer();
+}
+const PICTURES = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'];
+async function shrink(texture, most) {
+  const { width: w, height: h } = texture.image;
+  if (Math.max(w, h) <= most) return;
+  const k = most / Math.max(w, h);
+  const old = texture.image;
+  texture.image = await createImageBitmap(old, {
+    resizeWidth: Math.round(w * k),
+    resizeHeight: Math.round(h * k),
+    resizeQuality: 'high',
+    colorSpaceConversion: 'none',
+    premultiplyAlpha: 'none',
+  });
+  old.close?.();
+  texture.needsUpdate = true;
+}
+
+export async function loadModel(name, onProgress) {
   const r = await fetch(new URL(`${name}.glb`, BASE));
   if (!r.ok) throw new Error(`${name} did not load`);
-  return (await loader.parseAsync(await r.arrayBuffer(), BASE.href)).scene;
+  const { scene } = await loader.parseAsync(await read(r, onProgress), BASE.href);
+  if (budget.small) {
+    const all = new Set();
+    scene.traverse((o) => o.isMesh && PICTURES.forEach((k) => all.add(o.material[k])));
+    // several textures can share one picture
+    const seen = new Map();
+    for (const t of all) {
+      if (!t?.image) continue;
+      const old = t.image;
+      if (seen.has(old)) t.image = seen.get(old);
+      else {
+        await shrink(t, 512).catch(() => {});
+        seen.set(old, t.image);
+      }
+      t.needsUpdate = true;
+    }
+  }
+  return scene;
 }
 export const loadData = async (name) => (await fetch(new URL(`${name}.json`, BASE))).json();
 
@@ -28,6 +81,7 @@ export async function loadPicture(file, { colour = false, repeat = false, flip =
   t.flipY = false;
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.anisotropy = 8;
+  if (budget.small) await shrink(t, 2048).catch(() => {});
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.needsUpdate = true;
   return t;
@@ -57,6 +111,24 @@ export async function loadReflection(pmrem, file, top) {
   const out = pmrem.fromEquirectangular(t).texture;
   t.dispose();
   return out;
+}
+
+/**
+ * A mesh's shape in the units of its set. Files store positions as small whole numbers, which have
+ * to become ordinary ones before they can be moved.
+ */
+export function plain(mesh) {
+  const g = mesh.geometry.clone();
+  for (const name of ['position', 'normal']) {
+    const a = g.attributes[name];
+    if (!a) continue;
+    const out = new Float32Array(a.count * 3);
+    for (let i = 0; i < a.count; i++) out.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
+    g.setAttribute(name, new THREE.BufferAttribute(out, 3));
+  }
+  g.applyMatrix4(mesh.matrixWorld);
+  mesh.geometry = g;
+  return g;
 }
 
 /** Switches shared by every baked material in one set. */

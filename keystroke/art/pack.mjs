@@ -19,7 +19,13 @@ for (const name of process.argv.slice(2)) {
     prune({ keepAttributes: true, keepLeaves: true }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 84, resize: [1024, 1024] }),
     weld(),
-    quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 15 }),
+    quantize({
+      quantizePosition: 14,
+      quantizeNormal: 8,
+      quantizeTexcoord: 15,
+      // the street is half a kilometre of one mesh: rounding would shift things by centimetres
+      pattern: name === 'street' ? /^(NORMAL|TEXCOORD)/ : /.*/,
+    }),
   );
   for (const t of doc.getRoot().listTextures())
     console.log(

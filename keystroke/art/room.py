@@ -610,6 +610,80 @@ for n in ("day", "night") if "nobake" not in sys.argv else ():
 for o in (near_one, far_one):
     bpy.data.objects.remove(o)
 
+def heal(maps):
+    """Where two window bars cross they share a surface, so each bakes black in the other's shadow.
+    Fill those patches from the lit wood around them."""
+    frames = [o for o in far if o.name.startswith("frame_")]
+    rect = {}
+    for o in frames:
+        c = [o.matrix_world @ v.co for v in o.data.vertices]
+        rect[o.name] = (min(v.x for v in c), max(v.x for v in c), min(v.z for v in c), max(v.z for v in c))
+    pictures = [np.asarray(Image.open(m).convert("RGB")).astype(float) for m in maps]
+    H, W = pictures[0].shape[:2]
+    filled = 0
+    for o in frames:
+        uv = o.data.uv_layers["light"].data
+        for face in o.data.polygons:
+            if abs(face.normal.y) < 0.9 or face.area < 0.01:
+                continue
+            at = np.array([[(o.matrix_world @ o.data.vertices[o.data.loops[i].vertex_index].co)[k] for k in (0, 2)] + [1] for i in face.loop_indices])
+            to = np.array([[uv[i].uv[0] * W, (1 - uv[i].uv[1]) * H] for i in face.loop_indices])
+            fit = np.linalg.lstsq(at, to, rcond=None)[0]
+            lo, hi = np.floor(to.min(0)).astype(int) - 2, np.ceil(to.max(0)).astype(int) + 3
+            gx, gy = np.meshgrid(np.arange(lo[0], hi[0]), np.arange(lo[1], hi[1]))
+            back = np.linalg.inv(np.column_stack([fit, [0, 0, 1]]))
+            xz = np.stack([gx + 0.5, gy + 0.5, np.ones_like(gx)], -1) @ back
+            hole = np.zeros(gx.shape, bool)
+            for other in frames:
+                a, b, c, d = rect[other.name]
+                if other is not o:
+                    e = 0.006
+                    hole |= (xz[..., 0] > a - e) & (xz[..., 0] < b + e) & (xz[..., 1] > c - e) & (xz[..., 1] < d + e)
+            a, b, c, d = rect[o.name]
+            inside = (xz[..., 0] > a + 0.004) & (xz[..., 0] < b - 0.004) & (xz[..., 1] > c + 0.004) & (xz[..., 1] < d - 0.004)
+            near_bar = (xz[..., 0] > a - 0.004) & (xz[..., 0] < b + 0.004) & (xz[..., 1] > c - 0.004) & (xz[..., 1] < d + 0.004)
+            for pic in pictures:
+                part = pic[lo[1] : hi[1], lo[0] : hi[0]]
+                known = inside & ~hole
+                val = np.where(known[..., None], part, 0.0)
+                have = known.astype(float)
+                fixed = known.copy()
+                while not (have > 0).all():  # grow outwards from the good texels
+                    n = sum(np.roll(have, s, ax) for s, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)))
+                    t = sum(np.roll(val * have[..., None], s, ax) for s, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)))
+                    new = (have == 0) & (n > 0)
+                    val[new] = t[new] / n[new][:, None]
+                    have[new] = 1
+                for _ in range(300):  # then smooth what was filled
+                    avg = sum(np.roll(val, s, ax) for s, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1))) / 4
+                    val = np.where(fixed[..., None], val, avg)
+                patch = hole & near_bar
+                part[patch] = val[patch]
+            filled += int(hole.sum())
+    for m, pic in zip(maps, pictures):
+        Image.fromarray(pic.round().clip(0, 255).astype("uint8")).save(m, quality=92, method=6)
+    print("HEALED", filled, "texels")
+
+
+heal([os.path.join(OUT, f"room-far-{n}.webp") for n in ("day", "night")])
+if "heal" in sys.argv:
+    sys.exit()
+
+# the curtains are one sheet of cloth: light the side that faces the room, on a picture of their own
+cloth = [o for o in far if o.name.startswith(("curtain_l", "curtain_r")) and "rod" not in o.name]
+for o in near + far:
+    o.hide_render = False
+for o in cloth:
+    o.data.flip_normals()
+    o.data.uv_layers.remove(o.data.uv_layers["light"])
+unwrap(cloth, {}, 0.004)
+if "geometry" not in sys.argv:
+    sheet = fuse(cloth)
+    for n in ("day", "night"):
+        mode(n == "day")
+        bake([sheet], f"room-cloth-{n}", 1024, 96, TOPS[n])
+    bpy.data.objects.remove(sheet)
+
 # everything that never moves becomes two objects; what moves keeps its name
 MOVES = re.compile(r"key_|knob|lamp_\d|router_led_|mon_screen|lamp_shade|lamp_bulb|pic\d_print")
 out = []
@@ -624,4 +698,4 @@ for group, label in ((near, "near"), (far, "far")):
     out.append(one)
 for o in (kb, mon):
     out.append(o)
-export(out, "room_test" if "nobake" in sys.argv else "room")
+export(out, "room")

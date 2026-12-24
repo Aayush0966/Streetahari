@@ -39,18 +39,27 @@ export const SPOTS = {
   bench: { eye: [0.5, -2.2, 0.46], look: [0.0, 0.6, 0.34], name: 'Bench' },
 };
 
-export async function createRoom() {
-  const [model, info, nearDay, nearNight, farDay, farNight, viewDay, viewNight] = await Promise.all(
-    [
-      loadModel('room'),
-      loadData('room'),
-      ...['near-day', 'near-night', 'far-day', 'far-night'].map((n) =>
-        loadPicture(`room-${n}.webp`),
-      ),
-      loadPicture('window-day.webp', { colour: true, flip: true }),
-      loadPicture('window-night.webp', { colour: true, flip: true }),
-    ],
-  );
+export async function createRoom(onProgress) {
+  const [
+    model,
+    info,
+    nearDay,
+    nearNight,
+    farDay,
+    farNight,
+    clothDay,
+    clothNight,
+    viewDay,
+    viewNight,
+  ] = await Promise.all([
+    loadModel('room', onProgress),
+    loadData('room'),
+    ...['near-day', 'near-night', 'far-day', 'far-night', 'cloth-day', 'cloth-night'].map((n) =>
+      loadPicture(`room-${n}.webp`),
+    ),
+    loadPicture('window-day.webp', { colour: true, flip: true }),
+    loadPicture('window-night.webp', { colour: true, flip: true }),
+  ]);
   const group = new THREE.Group();
   const world = new THREE.Group();
   world.scale.setScalar(METRE);
@@ -71,8 +80,12 @@ export async function createRoom() {
       { map: farDay, top: info.tops[0] },
       { map: farNight, top: info.tops[1] },
     ],
+    cloth: [
+      { map: clothDay, top: info.tops[0] },
+      { map: clothNight, top: info.tops[1] },
+    ],
   };
-  for (const t of [nearDay, nearNight, farDay, farNight]) t.flipY = false;
+
   const fine = grain(256, 3);
   const weave = grain(256, 8, 2);
   const LOOK = {
@@ -92,7 +105,8 @@ export async function createRoom() {
   model.traverse((o) => {
     nodes[o.name] = o;
     if (!o.isMesh) return;
-    const set = o.userData.set ?? o.parent?.userData.set ?? 'near';
+    const set =
+      o.material.name === 'linen' ? 'cloth' : (o.userData.set ?? o.parent?.userData.set ?? 'near');
     const id = `${set}/${o.material.name}`;
     if (!made.has(id)) {
       const m = surface(o.material, LOOK[o.material.name] ?? {});

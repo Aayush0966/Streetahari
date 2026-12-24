@@ -1,6 +1,6 @@
 // Where it lands: a table by a window in the other city, lit for the time it is there.
 import { THREE, smooth, lerp, clamp, canvas, canvasTexture, FONT } from '../util.js';
-import { loadModel, loadData, loadPicture, lightRig, bake, surface } from '../baked.js';
+import { loadModel, loadData, loadPicture, lightRig, bake, surface, plain } from '../baked.js';
 import { route, NOISE } from './kit.js';
 
 export async function createPhone() {
@@ -35,7 +35,7 @@ export async function createPhone() {
     if (!o.isMesh) return;
     let top = o;
     while (top.parent && top.parent !== model) top = top.parent;
-    o.geometry.applyMatrix4(o.matrixWorld);
+    plain(o);
     const key = o.material.name;
     if (!mats.has(key)) {
       const glassy = /glass/i.test(key) && !/glass-black/.test(key);
@@ -219,7 +219,7 @@ export async function createPhone() {
     },
     fov: () => 38,
     focus: (k, d) => d * 0.97,
-    aside: (k) => smooth(-0.42, -0.2, k),
+    aside: (k) => 1.5 * smooth(-0.42, -0.2, k),
     look(k, { scene, set }) {
       const n = rig.night.value;
       scene.background.set('#0c1420');
