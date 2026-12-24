@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CitySound, TREBLE, type Ears } from './sound';
 
-/** Every pitch an oscillator was asked for. */
+/** Every pitch an oscillator was asked for, and every centre frequency a filter was set to. */
 let pitches: number[] = [];
 
 const param = (heard?: number[]) => {
@@ -42,7 +42,9 @@ class Studio {
   destination = node();
   createGain = () => node();
   createStereoPanner = () => node();
-  createBiquadFilter = () => node();
+  // Filters count too: PR #28 only watched oscillators, so the insects loop at
+  // 2.3 kHz and the rain hiss above 1.7 kHz slipped through unnoticed.
+  createBiquadFilter = () => node({ frequency: param(pitches) });
   createDynamicsCompressor = () => node();
   createBufferSource = () => node();
   createOscillator = () => node({ frequency: param(pitches) });
