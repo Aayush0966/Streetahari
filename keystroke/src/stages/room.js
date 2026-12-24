@@ -535,7 +535,9 @@ export async function createRoom(onProgress) {
         Object.assign(best, { id, d, i });
       }
     }
+    const onPage = 'i' in best && best.id !== 'key' && best.id !== 'knob';
     for (const t of THINGS) {
+      if (onPage && t.id === 'monitor') continue; // its box reaches past the glass
       if (!ray.intersectBox(t.box, hit)) continue;
       const d = hit.distanceTo(ray.origin);
       if (d < best.d - 0.002) Object.assign(best, { id: t.id, d });

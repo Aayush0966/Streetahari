@@ -14,6 +14,7 @@ const REPLIES = [
   'Ha! Send me another one.',
 ];
 
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export function createSend({ renderer, pmrem, room, scene, origin }) {
   const M = room.info;
   const seal = createSeal();
@@ -104,7 +105,7 @@ export function createSend({ renderer, pmrem, room, scene, origin }) {
     () => ['', ''],
     () => [
       'First, it’s locked',
-      `Your ${[...message].length} letters become ${bytes.length} numbers. Most messaging apps do this, and only the other phone can turn them back into words. This is your own message, really encrypted, just now.`,
+      `Your ${count([...message].length, 'letter')} ${[...message].length === 1 ? 'becomes' : 'become'} ${bytes.length} numbers. Most messaging apps do this, and only the other phone can turn them back into words. This is your own message, really encrypted, just now.`,
     ],
     () => [
       'Then it’s shouted across the room',
