@@ -3,6 +3,8 @@ import { CitySound, TREBLE, type Ears } from './sound';
 
 /** Every pitch an oscillator was asked for. */
 let pitches: number[] = [];
+let gainTargets: number[] = [];
+let bursts: (number | undefined)[] = [];
 
 const param = (heard?: number[]) => {
   let value = 0;
@@ -40,13 +42,22 @@ class Studio {
   currentTime = 0;
   sampleRate = 8000;
   destination = node();
-  createGain = () => node();
+  createGain = () => node({ gain: param(gainTargets) });
   createStereoPanner = () => node();
   createBiquadFilter = () => node();
   createDynamicsCompressor = () => node();
-  createBufferSource = () => node();
+  createBufferSource = () => ({
+    ...node(),
+    loop: false,
+    start(_time: number, _offset: number, duration?: number) {
+      if (!this.loop) bursts.push(duration);
+    },
+  });
   createOscillator = () => node({ frequency: param(pitches) });
-  createBuffer = (_: number, n: number) => ({ getChannelData: () => new Float32Array(n) });
+  createBuffer = (_: number, n: number) => ({
+    duration: n / this.sampleRate,
+    getChannelData: () => new Float32Array(n),
+  });
 }
 
 const ears = (more: Partial<Ears>): Ears => ({
@@ -64,9 +75,46 @@ const ears = (more: Partial<Ears>): Ears => ({
 describe('the sound of the city', () => {
   beforeEach(() => {
     pitches = [];
+    gainTargets = [];
+    bursts = [];
     vi.stubGlobal('AudioContext', Studio);
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves dry streets quiet between events, even at rush hour', () => {
+    const sound = new CitySound(false);
+    sound.start();
+    const street = ears({ height: 1.7, vehicle: null, temple: null });
+    gainTargets.length = 0;
+    sound.update(0.2, street);
+    expect(Math.max(...gainTargets)).toBe(0);
+
+    sound.update(0.2, { ...street, rain: 1 });
+    expect(Math.max(...gainTargets)).toBeGreaterThan(0);
+    gainTargets.length = 0;
+    sound.update(0.2, street);
+    expect(Math.max(...gainTargets)).toBe(0);
+  });
+
+  it('plays night insects in short bursts with gaps', () => {
+    const sound = new CitySound(false);
+    sound.start();
+    const night = ears({ hour: 23, night: 1, vehicle: null, temple: null });
+    let last = -Infinity;
+    for (let i = 0; i < 150; i++) {
+      const before = bursts.length;
+      sound.update(0.2, night);
+      if (bursts.length > before) {
+        expect((i - last) * 0.2).toBeGreaterThan(2);
+        last = i;
+      }
+    }
+    expect(bursts.length).toBeGreaterThan(1);
+    for (const duration of bursts) {
+      expect(duration).toBeGreaterThan(0);
+      expect(duration).toBeLessThan(2);
+    }
+  });
 
   it.each([
     ['at first light', {}],
