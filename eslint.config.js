@@ -12,6 +12,8 @@ export default tseslint.config(
       'survey/**',
       'assets/**',
       'aeris/**',
+      'keystroke/vendor/**',
+      'keystroke/art/sources/**',
     ],
   },
   js.configs.recommended,
@@ -23,7 +25,11 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    files: ['server/**/*.ts', '*.js'],
+    files: ['keystroke/src/**/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['server/**/*.ts', '*.js', 'keystroke/art/*.mjs'],
     languageOptions: { globals: globals.node },
   },
 );

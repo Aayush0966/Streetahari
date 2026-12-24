@@ -1,0 +1,3 @@
+art/sources
+art/__pycache__
+models/*.raw.glb
