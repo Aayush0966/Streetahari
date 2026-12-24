@@ -45,6 +45,7 @@ class Studio {
   createBiquadFilter = () => node();
   createDynamicsCompressor = () => node();
   createBufferSource = () => node();
+  createConvolver = () => node();
   createOscillator = () => node({ frequency: param(pitches) });
   createBuffer = (_: number, n: number) => ({ getChannelData: () => new Float32Array(n) });
 }
@@ -71,6 +72,7 @@ describe('the sound of the city', () => {
   it.each([
     ['at first light', {}],
     ['at midday', { hour: 12 }],
+    ['in the fields by a stream', { hour: 8, green: 1, water: { d: 4, pan: 0 } }],
     ['at night', { hour: 22, night: 1 }],
     ['at Tihar', { hour: 19, night: 0.9, festival: 'tihar' }],
     ['from high above', { height: 600 }],

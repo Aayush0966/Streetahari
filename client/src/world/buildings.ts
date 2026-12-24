@@ -229,26 +229,67 @@ export function buildBuildingsMesh(
   return mesh;
 }
 
+/** Bytes where bytes will do: the walls of ten thousand houses are the city's largest data. */
+function compact(geo: THREE.BufferGeometry) {
+  const bytes = (name: string, scale: number, signed = false) => {
+    const from = geo.getAttribute(name);
+    const n = from.itemSize;
+    const data = signed ? new Int8Array(from.count * 4) : new Uint8Array(from.count * 4);
+    for (let i = 0; i < from.count; i++)
+      for (let k = 0; k < n; k++) data[i * 4 + k] = Math.round(from.getComponent(i, k) * scale);
+    // Four bytes to a vertex, as graphics cards like it; the shader reads `n` of them.
+    geo.setAttribute(
+      name,
+      new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(data, 4), n, 0, scale > 1),
+    );
+  };
+  bytes('normal', 127, true);
+  bytes('color', 255);
+  bytes('aTrim', 255);
+  bytes('aLook', 1);
+  return geo;
+}
+
+const NEAR_BLOCK = 100; // metres
+const FAR_BLOCK = 200;
+const NEAR_HALF = 400;
+
 /** Merge nearby buildings so the renderer can skip whole blocks outside the view. */
 export function buildBuildingBlocks(
-  buildings: BuildingRecord[],
+  buildings: readonly BuildingRecord[],
   atlas?: FacadeAtlas | null,
   plans?: Plans,
 ) {
-  const blockSize = 100;
   const blocks = new Map<string, BuildingRecord[]>();
   for (const building of buildings) {
     const ring = building.polys[0]?.[0];
     if (!ring?.length) continue;
-    const key = `${Math.floor(ring[0]! / blockSize)},${Math.floor(ring[1]! / blockSize)}`;
+    const key = buildingBlock(ring[0]!, ring[1]!);
     const block = blocks.get(key);
     if (block) block.push(building);
     else blocks.set(key, [building]);
   }
   const material = createFacadeMaterial(atlas);
-  return Array.from(blocks.values(), (block) => {
-    const mesh = buildBuildingsMesh(block, atlas, material, plans);
-    mesh.geometry.computeBoundingBox();
-    return mesh;
-  });
+  return new Map(
+    Array.from(blocks, ([key, block]) => [key, buildingBlockMesh(block, atlas, material, plans)]),
+  );
+}
+
+/** The block a building belongs to, by its first corner. */
+export function buildingBlock(x: number, z: number) {
+  const near = Math.abs(x) < NEAR_HALF && Math.abs(z) < NEAR_HALF;
+  const size = near ? NEAR_BLOCK : FAR_BLOCK;
+  return `${near ? 'n' : 'f'}${Math.floor(x / size)},${Math.floor(z / size)}`;
+}
+
+export function buildingBlockMesh(
+  block: BuildingRecord[],
+  atlas: FacadeAtlas | null | undefined,
+  material: THREE.MeshLambertMaterial,
+  plans?: Plans,
+) {
+  const mesh = buildBuildingsMesh(block, atlas, material, plans);
+  compact(mesh.geometry);
+  mesh.geometry.computeBoundingBox();
+  return mesh;
 }

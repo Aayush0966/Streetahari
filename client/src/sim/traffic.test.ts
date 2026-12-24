@@ -133,7 +133,7 @@ describe('traffic through Itahari Chowk', () => {
             overlaps++;
         }
     }
-    expect(trips).toBeGreaterThan(50);
+    expect(trips).toBeGreaterThan(40); // a road is a good kilometre long
     expect(overlaps / samples).toBeLessThan(0.0002);
   }, 30_000); // four simulated minutes take a while on a busy machine
 

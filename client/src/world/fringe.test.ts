@@ -12,7 +12,7 @@ const extras = JSON.parse(
 const spots = (fine: boolean) => {
   const out: THREE.Vector3[] = [];
   const m = new THREE.Matrix4();
-  buildFringe(extras, [[600, 0, 20, 20]], fine).group.traverse((o) => {
+  buildFringe(extras, [[1300, 0, 20, 20]], fine).group.traverse((o) => {
     if (!(o instanceof THREE.InstancedMesh) || o.instanceColor) return; // trunks have no tint
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, m);
@@ -29,7 +29,7 @@ describe('gardens round the town', () => {
     expect(trees.length).toBeGreaterThan(2000);
     for (const t of trees) {
       expect(cityDistance(t.x, t.z)).toBeGreaterThan(1);
-      expect(Math.hypot(t.x - 600, t.z)).toBeGreaterThan(40);
+      expect(Math.hypot(t.x - 1300, t.z)).toBeGreaterThan(40);
     }
     const highway = extras.roads
       .filter((r) => r[0]! > 80)
@@ -38,7 +38,7 @@ describe('gardens round the town', () => {
         for (let i = 1; i < r.length; i += 2) at.push([r[i]! / 10, r[i + 1]! / 10]);
         return at;
       })
-      .filter(([x, z]) => Math.hypot(x, z) < 1100);
+      .filter(([x, z]) => Math.hypot(x, z) < 1600);
     expect(highway.length).toBeGreaterThan(5);
     for (const [x, z] of highway)
       expect(trees.some((t) => Math.hypot(t.x - x, t.z - z) < 4)).toBe(false);

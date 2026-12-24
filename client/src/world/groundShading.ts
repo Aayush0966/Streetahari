@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from './atmosphere';
-import type { BuildingRecord } from './phase0';
+import type { Green } from './green';
+import type { BuildingRecord, Ring } from './phase0';
 
 /**
  * Ground detail and baked ambient occlusion for the flat layers (town earth, roads, the
@@ -15,10 +16,20 @@ import type { BuildingRecord } from './phase0';
  * Detail fades out by distance (fwidth) so nothing shimmers.
  */
 
-const AO_HALF = 520; // metres covered around the chowk (same as the town ground)
-const AO_SIZE = 1024;
+const AO_HALF = 1060; // metres covered around the chowk
+const AO_SIZE = 2048;
 
-export function buildGroundAO(buildings: BuildingRecord[]): THREE.Texture | null {
+/**
+ * One picture of the ground from above. Red: dark under the buildings and beside them.
+ * Green: dark where there are fields, so the land under the town shows. Blue: how much grows
+ * there, from the satellite; nothing on school yards and playgrounds, trodden bare.
+ */
+export function buildGroundAO(
+  buildings: readonly BuildingRecord[],
+  fields: readonly Ring[] = [],
+  bare: readonly Ring[] = [],
+  green: Green | null = null,
+): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
   const sharp = document.createElement('canvas');
   sharp.width = sharp.height = AO_SIZE;
@@ -26,22 +37,27 @@ export function buildGroundAO(buildings: BuildingRecord[]): THREE.Texture | null
   if (!g) return null;
   g.fillStyle = '#fff';
   g.fillRect(0, 0, AO_SIZE, AO_SIZE);
-  g.fillStyle = '#000';
   const s = AO_SIZE / (AO_HALF * 2);
-  for (const b of buildings) {
-    for (const rings of b.polys) {
-      const r = rings[0]!;
-      g.beginPath();
-      for (let i = 0; i < r.length; i += 2) {
-        const x = (r[i]! + AO_HALF) * s;
-        const y = (r[i + 1]! + AO_HALF) * s;
-        if (i === 0) g.moveTo(x, y);
-        else g.lineTo(x, y);
-      }
-      g.closePath();
-      g.fill();
+  const fill = (r: Ring) => {
+    g.beginPath();
+    for (let i = 0; i < r.length; i += 2) {
+      const x = (r[i]! + AO_HALF) * s;
+      const y = (r[i + 1]! + AO_HALF) * s;
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
     }
-  }
+    g.closePath();
+    g.fill();
+  };
+  g.globalCompositeOperation = 'multiply';
+  const leaves = green?.picture();
+  if (leaves) g.drawImage(leaves, 0, 0, AO_SIZE, AO_SIZE);
+  g.fillStyle = '#0ff';
+  for (const b of buildings) for (const [outer] of b.polys) fill(outer!);
+  g.fillStyle = '#f0f';
+  fields.forEach(fill);
+  g.fillStyle = '#ff0';
+  bare.forEach(fill);
   const soft = document.createElement('canvas');
   soft.width = soft.height = AO_SIZE;
   const sg = soft.getContext('2d')!;
@@ -107,6 +123,7 @@ uniform sampler2D uGroundAO;
 uniform float uHasAO;
 varying vec2 vGroundW;
 float gWater = 0.0;
+float gField = 0.0;
 ${AIR_GLSL}
 ${GROUND_NOISE}
 vec3 groundDetail(vec3 base) {
@@ -155,14 +172,18 @@ vec3 groundDetail(vec3 base) {
   lawn *= 0.75 + 0.5 * mix(0.5, blade, fine);
   c = mix(c, lawn, smoothstep(0.3, 0.52, gFbm(p * 0.45 + 60.0)) * 0.92);
 #endif
-#if GROUND_KIND == 0
+#if GROUND_KIND == 0 && !defined(TRACK)
   // Grass takes the open ground that nobody sweeps or parks on, away from walls and shops.
   if (uHasAO > 0.5) {
-    float free = smoothstep(0.86, 0.99, texture2D(uGroundAO, (p + ${AO_HALF.toFixed(1)}) / ${(AO_HALF * 2).toFixed(1)}).r);
+    vec3 plan = texture2D(uGroundAO, (p + ${AO_HALF.toFixed(1)}) / ${(AO_HALF * 2).toFixed(1)}).rgb;
+    float free = smoothstep(0.86, 0.99, plan.r);
+    gField = 1.0 - plan.g;
+    float grows = clamp(plan.b * 1.05 + 0.4 * (gFbm(p * 0.09) - 0.5), 0.0, 1.0);
+    c = mix(c * vec3(1.04, 1.0, 0.92), c * vec3(0.8, 0.82, 0.72), grows); // damper soil under the gardens
     float tuft = 0.65 * gFbm(p * 0.045 + 60.0) + 0.35 * gFbm(p * 0.5);
-    vec3 lawn = mix(vec3(0.14, 0.21, 0.05), vec3(0.3, 0.35, 0.11), gFbm(p * 0.3 + 3.0));
+    vec3 lawn = mix(vec3(0.11, 0.19, 0.04), vec3(0.24, 0.32, 0.085), gFbm(p * 0.3 + 3.0));
     lawn *= 0.8 + 0.4 * mix(0.5, gNoise(p * vec2(19.0, 8.0)), fine);
-    c = mix(c, lawn, free * smoothstep(0.4, 0.52, tuft) * smoothstep(70.0, 170.0, length(p)) * 0.85);
+    c = mix(c, lawn, free * smoothstep(0.0, 0.13, tuft - mix(0.66, 0.27, grows)) * smoothstep(70.0, 170.0, length(p)) * 0.9);
   }
 #endif
 #ifdef SURFACE
@@ -217,15 +238,16 @@ vec3 groundDetail(vec3 base) {
 }
 `;
 
-/** Patch a ground material: 'earth' for the town, 'asphalt' for roads, 'grass' for gardens. */
+/** 'earth' for the town, 'track' for earth lanes, 'asphalt' for roads, 'grass' for gardens. */
 export function applyGroundDetail(
   material: THREE.MeshLambertMaterial,
-  kind: 'earth' | 'asphalt' | 'grass',
+  kind: 'earth' | 'track' | 'asphalt' | 'grass',
   ao: THREE.Texture | null,
 ) {
   material.defines = {
     ...(material.defines ?? {}),
     GROUND_KIND: kind === 'asphalt' ? 1 : kind === 'grass' ? 2 : 0,
+    ...(kind === 'track' ? { TRACK: '' } : {}),
   };
   material.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
@@ -241,7 +263,7 @@ export function applyGroundDetail(
       .replace('#include <common>', `#include <common>\n${DETAIL}`)
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb = groundDetail(diffuseColor.rgb);',
+        '#include <color_fragment>\ndiffuseColor.rgb = groundDetail(diffuseColor.rgb);\ndiffuseColor.a *= 1.0 - smoothstep(0.25, 0.75, gField);',
       )
       .replace(
         '#include <opaque_fragment>',
@@ -259,6 +281,6 @@ export function applyGroundDetail(
         #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => `itahari-ground-v5-${kind}-${ao ? 'ao' : 'noao'}`;
+  material.customProgramCacheKey = () => `itahari-ground-v6-${kind}-${ao ? 'ao' : 'noao'}`;
   material.needsUpdate = true;
 }

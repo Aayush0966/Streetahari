@@ -28,7 +28,7 @@ const KEYS: Record<string, 'f' | 'b' | 'l' | 'r' | 'tl' | 'tr' | 'in' | 'out'> =
   NumpadSubtract: 'out',
 };
 const EASE = 7; // 1/s: how quickly the glide picks up and dies away
-const RANGE = 620; // metres from the chowk, or the way north, the view may wander
+const RANGE = 1450; // metres from the chowk, or the way north, the view may wander
 /** From the chowk through the forest and Dharan to Bhedetar, and east to the Budhi Khola. */
 const WAYS: readonly (readonly [number, number, number, number])[] = [
   [0, 0, 1000, -16500],

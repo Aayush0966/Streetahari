@@ -17,7 +17,10 @@ import type { BuildingRecord } from './phase0';
  * pixel. The rays are only sent again when the sun has moved, a slice per frame.
  */
 
-const HALF = 512; // metres covered around the chowk
+const HALF = 512; // metres covered around the visitor
+const STRIDE = 64; // the window moves in steps, so the points stay where they are
+const DRIFT = 150; // how far the visitor may be from its middle before it does
+const RANGE = 1100; // and how far from the chowk its middle may go
 const MAP = 1024; // height map: one metre per texel
 const GRID = 256; // points along each side, four metres apart
 const LEVELS = [0.7, 2.6, 5.5, 9.5, 15, 22, 32, 48]; // metres above ground
@@ -34,6 +37,11 @@ const uniforms = {
   uBounceB: { value: null as THREE.Texture | null },
   /** Mean brightness of an open sky, to tell how much of it a reflection can see. */
   uBounceOpen: { value: 1 },
+  /** Middle of the window the pictures above were taken for. */
+  uBounceAt: { value: new THREE.Vector2() },
+  /** Beyond it: the light among houses in general (mean, and how much more from above). */
+  uBounceFar: { value: new THREE.Color() },
+  uBounceTop: { value: new THREE.Color() },
 };
 
 /** Light arriving at `p` on a surface facing `n`, as irradiance / π. */
@@ -42,6 +50,9 @@ uniform sampler2D uBounceR;
 uniform sampler2D uBounceG;
 uniform sampler2D uBounceB;
 uniform float uBounceOpen;
+uniform vec2 uBounceAt;
+uniform vec3 uBounceFar;
+uniform vec3 uBounceTop;
 const float bounceLevels[${LEVELS.length}] = float[](${glslFloats(LEVELS)});
 vec2 bounceUv(vec2 cell, int level) {
   vec2 q = clamp(cell, 0.5, ${(GRID - 0.5).toFixed(1)});
@@ -56,7 +67,8 @@ float bounceLobe(vec4 s, vec3 n) {
   return s.x * (a + (1.0 - a) * (p + 1.0) * pow(max(q, 1e-4), p));
 }
 void bounceAt(vec3 p, out vec4 r, out vec4 g, out vec4 b) {
-  vec2 cell = (p.xz + ${HALF.toFixed(1)}) * ${(GRID / (HALF * 2)).toFixed(6)};
+  vec2 off = p.xz - uBounceAt;
+  vec2 cell = (off + ${HALF.toFixed(1)}) * ${(GRID / (HALF * 2)).toFixed(6)};
   int k = 0;
   for (int i = 1; i < ${LEVELS.length - 1}; i++) if (p.y > bounceLevels[i]) k = i;
   float f = clamp((p.y - bounceLevels[k]) / (bounceLevels[k + 1] - bounceLevels[k]), 0.0, 1.0);
@@ -64,6 +76,10 @@ void bounceAt(vec3 p, out vec4 r, out vec4 g, out vec4 b) {
   r = mix(texture2D(uBounceR, lo), texture2D(uBounceR, hi), f);
   g = mix(texture2D(uBounceG, lo), texture2D(uBounceG, hi), f);
   b = mix(texture2D(uBounceB, lo), texture2D(uBounceB, hi), f);
+  float gone = smoothstep(${(HALF * 0.8).toFixed(1)}, ${(HALF * 0.98).toFixed(1)}, max(abs(off.x), abs(off.y)));
+  r = mix(r, vec4(uBounceFar.r, 0.0, uBounceTop.r, 0.0), gone);
+  g = mix(g, vec4(uBounceFar.g, 0.0, uBounceTop.g, 0.0), gone);
+  b = mix(b, vec4(uBounceFar.b, 0.0, uBounceTop.b, 0.0), gone);
 }`;
 
 const TRACE = /* glsl */ `
@@ -80,7 +96,8 @@ uniform vec3 uSkyHigh;
 uniform vec3 uSkyRim;
 uniform vec3 uShopE;
 ${READ.replaceAll('texture2D', 'texture')}
-vec2 townUv(vec2 p) { return (p + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
+uniform vec2 uTownAt; // middle of the height map
+vec2 townUv(vec2 p) { return (p - uTownAt + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}; }
 float heightAt(vec2 p) { return texture(uTown, townUv(p)).a; }
 vec3 ambient(vec3 p, vec3 n) {
   vec4 r, g, b;
@@ -138,6 +155,7 @@ void main() {
   int level = at.x / ${GRID} + at.y / ${GRID} * ${COLUMNS};
   vec2 cell = vec2(at.x % ${GRID}, at.y % ${GRID}) + 0.5;
   vec3 o = vec3(cell.x, 0.0, cell.y) * ${((HALF * 2) / GRID).toFixed(4)} - vec3(${HALF.toFixed(1)}, 0.0, ${HALF.toFixed(1)});
+  o.xz += uTownAt;
   o.y = bounceLevels[level];
   // A point that landed inside a house steps out to the nearest open air, or up to the roof.
   if (heightAt(o.xz) > o.y - 0.2) {
@@ -237,6 +255,9 @@ export class BounceLight {
   private slice = 0;
   private sweeps = 0;
   private stale = false;
+  private readonly townAt = new THREE.Vector2();
+  private readonly roofs = new THREE.Scene();
+  private readonly plan = new THREE.Camera();
 
   constructor(
     private readonly renderer: THREE.WebGLRenderer,
@@ -283,12 +304,17 @@ export class BounceLight {
       uBounceG: { value: null },
       uBounceB: { value: null },
       uBounceOpen: { value: 1 },
+      uBounceAt: { value: uniforms.uBounceAt.value.set(0, 0).clone() },
+      uBounceFar: uniforms.uBounceFar,
+      uBounceTop: uniforms.uBounceTop,
+      uTownAt: { value: this.townAt },
     });
-    this.drawTown(buildings, wallOf);
+    this.modelTown(buildings, wallOf);
+    this.drawTown();
   }
 
   /** The town from above: each footprint in the colour of its walls, as high as it stands. */
-  private drawTown(
+  private modelTown(
     buildings: readonly BuildingRecord[],
     wallOf: (id: string) => string | undefined,
   ) {
@@ -312,12 +338,14 @@ export class BounceLight {
     geo.setAttribute('tint', new THREE.Float32BufferAttribute(col, 3));
     const mat = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
+      uniforms: { uTownAt: { value: this.townAt } },
       vertexShader: /* glsl */ `
         attribute vec3 tint;
+        uniform vec2 uTownAt;
         varying vec4 vTown;
         void main() {
           vTown = vec4(tint, position.y);
-          gl_Position = vec4(position.x / ${HALF.toFixed(1)}, position.z / ${HALF.toFixed(1)}, -position.y / 100.0, 1.0);
+          gl_Position = vec4((position.xz - uTownAt) / ${HALF.toFixed(1)}, -position.y / 100.0, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         varying vec4 vTown;
@@ -325,19 +353,32 @@ export class BounceLight {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
-    const scene = new THREE.Scene();
-    scene.add(mesh);
+    this.roofs.add(mesh);
+  }
+
+  private drawTown() {
     const { renderer } = this;
     const [colour, alpha] = [renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha()];
     const before = renderer.getRenderTarget();
     renderer.setClearColor('#000000', 0);
     renderer.setRenderTarget(this.town);
     renderer.clear();
-    renderer.render(scene, new THREE.Camera());
+    renderer.render(this.roofs, this.plan);
     renderer.setRenderTarget(before);
     renderer.setClearColor(colour, alpha);
-    geo.dispose();
-    mat.dispose();
+  }
+
+  /**
+   * Keep the window round (x, z). The old pictures serve until the new ones are ready, a
+   * slice per frame, like when the sun moves.
+   */
+  follow(x: number, z: number) {
+    if (this.slice || this.sweeps) return;
+    const [cx, cz] = [x, z].map((v) => THREE.MathUtils.clamp(v, -RANGE, RANGE)) as [number, number];
+    if (Math.max(Math.abs(cx - this.townAt.x), Math.abs(cz - this.townAt.y)) < DRIFT) return;
+    this.townAt.set(Math.round(cx / STRIDE) * STRIDE, Math.round(cz / STRIDE) * STRIDE);
+    this.drawTown();
+    this.stale = true;
   }
 
   /** Every lit material under `root` takes its shade from here from now on. */
@@ -381,6 +422,14 @@ export class BounceLight {
       .lerp(L.horizon, 0.75)
       .multiplyScalar(power * 1.15);
     (u.uShopE!.value as THREE.Color).setRGB(1, 0.66, 0.36).multiplyScalar(0.34 * L.lamps);
+    // A street in general: half its sky is houses, which are lit like the ground.
+    const sun = (u.uSunE!.value as THREE.Color)
+      .clone()
+      .multiplyScalar(Math.max(0, L.keyDir.y) / Math.PI);
+    const air = high.clone().add(rim).multiplyScalar(0.5);
+    const floor = air.clone().multiplyScalar(0.7).add(sun).multiplyScalar(0.3);
+    uniforms.uBounceFar.value.copy(air).multiplyScalar(0.62).add(floor).multiplyScalar(0.5);
+    uniforms.uBounceTop.value.copy(air).multiplyScalar(0.8).sub(floor).multiplyScalar(0.25);
     uniforms.uBounceOpen.value = (high.r + high.g + high.b + rim.r + rim.g + rim.b) / 6;
     this.stale = true;
   }
@@ -409,6 +458,8 @@ export class BounceLight {
         uniforms.uBounceR.value = r!;
         uniforms.uBounceG.value = g!;
         uniforms.uBounceB.value = b!;
+        uniforms.uBounceAt.value.copy(this.townAt);
+        (u.uBounceAt!.value as THREE.Vector2).copy(this.townAt);
       }
       if (!all) break;
     }
@@ -431,5 +482,8 @@ export class BounceLight {
     this.trace.dispose();
     this.shadow.dispose();
     this.quad.dispose();
+    this.roofs.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
   }
 }

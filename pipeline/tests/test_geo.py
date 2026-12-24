@@ -8,13 +8,12 @@ def test_origin_maps_to_zero():
     assert abs(x) < 1e-6 and abs(y) < 1e-6
 
 
-def test_bbox_is_about_one_km():
+def test_bbox_reaches_one_km_each_way():
     cfg = load_config()
     t = to_local(cfg.origin_lat, cfg.origin_lon)
     x0, y0 = t.transform(cfg.bbox.west, cfg.bbox.south)
     x1, y1 = t.transform(cfg.bbox.east, cfg.bbox.north)
-    assert 900 < x1 - x0 < 1100
-    assert 900 < y1 - y0 < 1100
+    assert all(1000 < v < 1100 for v in (-x0, x1, -y0, y1))
 
 
 def test_round_trip():

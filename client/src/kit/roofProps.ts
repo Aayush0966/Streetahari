@@ -62,7 +62,7 @@ interface Batch {
  * to the chowk (deterministic). The reference captures show one such frame near the
  * chowk; its exact footprint isn't pinned yet.
  */
-function pickUnfinished(buildings: BuildingRecord[]): BuildingRecord | undefined {
+export function pickUnfinished(buildings: readonly BuildingRecord[]): BuildingRecord | undefined {
   let best: BuildingRecord | undefined;
   let bestD = Infinity;
   for (const b of buildings) {
@@ -78,9 +78,43 @@ function pickUnfinished(buildings: BuildingRecord[]): BuildingRecord | undefined
   return best;
 }
 
+const lambert = (o: THREE.MeshLambertMaterialParameters = {}) => new THREE.MeshLambertMaterial(o);
+
+type Model = readonly [THREE.BufferGeometry, THREE.MeshLambertMaterial];
+/** The models, made once: blocks of roofs come and go. */
+const models = () => ({
+  stairs: [new THREE.BoxGeometry(STAIR.w, STAIR.h, STAIR.d), lambert()] as Model,
+  parapets: [new THREE.BoxGeometry(1, 1, 0.18), lambert()] as Model,
+  tinRoofs: [new THREE.BoxGeometry(1, 0.05, 1), lambert()] as Model,
+  acUnits: [new THREE.BoxGeometry(0.8, 0.55, 0.3), lambert({ color: '#E6E5E0' })] as Model,
+  pipes: [new THREE.CylinderGeometry(0.05, 0.05, 1, 5), lambert({ color: '#5E6266' })] as Model,
+  dishes: [
+    new THREE.ConeGeometry(0.45, 0.2, 10, 1, true).rotateZ(Math.PI / 2 - 0.6).translate(0, 0.9, 0),
+    lambert({ color: '#E2E2DE', side: THREE.DoubleSide }),
+  ] as Model,
+  columns: [new THREE.BoxGeometry(0.3, 3, 0.3), lambert({ color: '#A8A49A' })] as Model,
+  bamboo: [new THREE.CylinderGeometry(0.04, 0.05, 3.2, 4), lambert({ color: '#B89B5E' })] as Model,
+  tanks: [
+    new THREE.CylinderGeometry(TANK_R, TANK_R * 0.92, TANK_H, 8),
+    lambert({ color: '#1C1C1E' }),
+  ] as Model,
+  panels: [new THREE.BoxGeometry(2.0, 0.06, 1.2), lambert({ color: '#1E2733' })] as Model,
+  heaterTanks: [
+    new THREE.CylinderGeometry(0.28, 0.28, 2.0, 6).rotateZ(Math.PI / 2),
+    lambert({ color: '#E8E8E4' }),
+  ] as Model,
+  rebar: [
+    new THREE.CylinderGeometry(0.02, 0.02, 1.0, 3, 1, true),
+    lambert({ color: '#5A4636' }),
+  ] as Model,
+});
+let made: ReturnType<typeof models> | null = null;
+
 export function buildRoofProps(
-  buildings: BuildingRecord[],
+  buildings: readonly BuildingRecord[],
   plans?: ReadonlyMap<string, HousePlan>,
+  /** The one building with an open concrete frame on top; null for none. */
+  unfinished: BuildingRecord | null = pickUnfinished(buildings) ?? null,
 ): THREE.Group {
   const stairs: Batch = { matrices: [], colours: [] };
   const tanks: Batch = { matrices: [] };
@@ -100,7 +134,6 @@ export function buildRoofProps(
   const one = new THREE.Vector3(1, 1, 1);
   const pos = new THREE.Vector3();
 
-  const unfinished = pickUnfinished(buildings);
   const edges = (ring: Ring) => {
     const out: {
       ax: number;
@@ -317,23 +350,8 @@ export function buildRoofProps(
 
   const group = new THREE.Group();
   group.name = 'roof-props';
-  let addIndex = 0;
-  const NAMES = [
-    'stair-towers',
-    'parapets',
-    'tin-roofs',
-    'ac-units',
-    'drainpipes',
-    'dishes',
-    'unfinished-columns',
-    'bamboo',
-    'water-tanks',
-    'solar-panels',
-    'solar-tanks',
-    'rebar',
-  ];
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, batch: Batch, shadows = true) => {
-    const name = NAMES[addIndex++] ?? 'roof-prop';
+  const kit = (made ??= models());
+  const add = (name: string, [geo, mat]: Model, batch: Batch, shadows = true) => {
     if (!batch.matrices.length) return;
     const inst = new THREE.InstancedMesh(geo, mat, batch.matrices.length);
     inst.name = name;
@@ -343,36 +361,14 @@ export function buildRoofProps(
     inst.receiveShadow = true;
     group.add(inst);
   };
-  add(new THREE.BoxGeometry(STAIR.w, STAIR.h, STAIR.d), new THREE.MeshLambertMaterial(), stairs);
-  add(new THREE.BoxGeometry(1, 1, 0.18), new THREE.MeshLambertMaterial(), parapets);
-  add(new THREE.BoxGeometry(1, 0.05, 1), new THREE.MeshLambertMaterial(), tinRoofs);
-  add(
-    new THREE.BoxGeometry(0.8, 0.55, 0.3),
-    new THREE.MeshLambertMaterial({ color: '#E6E5E0' }),
-    acUnits,
-  );
-  add(
-    new THREE.CylinderGeometry(0.05, 0.05, 1, 5),
-    new THREE.MeshLambertMaterial({ color: '#5E6266' }),
-    pipes,
-    false,
-  );
-  add(
-    new THREE.ConeGeometry(0.45, 0.2, 10, 1, true).rotateZ(Math.PI / 2 - 0.6).translate(0, 0.9, 0),
-    new THREE.MeshLambertMaterial({ color: '#E2E2DE', side: THREE.DoubleSide }),
-    dishes,
-  );
-  add(
-    new THREE.BoxGeometry(0.3, 3, 0.3),
-    new THREE.MeshLambertMaterial({ color: '#A8A49A' }),
-    columns,
-  );
-  add(
-    new THREE.CylinderGeometry(0.04, 0.05, 3.2, 4),
-    new THREE.MeshLambertMaterial({ color: '#B89B5E' }),
-    bamboo,
-    false,
-  );
+  add('stair-towers', kit.stairs, stairs);
+  add('parapets', kit.parapets, parapets);
+  add('tin-roofs', kit.tinRoofs, tinRoofs);
+  add('ac-units', kit.acUnits, acUnits);
+  add('drainpipes', kit.pipes, pipes, false);
+  add('dishes', kit.dishes, dishes);
+  add('unfinished-columns', kit.columns, columns);
+  add('bamboo', kit.bamboo, bamboo, false);
   if (frameSlab) {
     const { ring, y } = frameSlab;
     const shape = new THREE.Shape();
@@ -390,26 +386,9 @@ export function buildRoofProps(
     slab.castShadow = slab.receiveShadow = true;
     group.add(slab);
   }
-  add(
-    new THREE.CylinderGeometry(TANK_R, TANK_R * 0.92, TANK_H, 8),
-    new THREE.MeshLambertMaterial({ color: '#1C1C1E' }),
-    tanks,
-  );
-  add(
-    new THREE.BoxGeometry(2.0, 0.06, 1.2),
-    new THREE.MeshLambertMaterial({ color: '#1E2733' }),
-    panels,
-  );
-  add(
-    new THREE.CylinderGeometry(0.28, 0.28, 2.0, 6).rotateZ(Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: '#E8E8E4' }),
-    heaterTanks,
-  );
-  add(
-    new THREE.CylinderGeometry(0.02, 0.02, 1.0, 3, 1, true),
-    new THREE.MeshLambertMaterial({ color: '#5A4636' }),
-    rebar,
-    false,
-  );
+  add('water-tanks', kit.tanks, tanks);
+  add('solar-panels', kit.panels, panels);
+  add('solar-tanks', kit.heaterTanks, heaterTanks);
+  add('rebar', kit.rebar, rebar, false);
   return group;
 }
