@@ -123,8 +123,9 @@ export function loader(onProgress) {
   const jobs = new Map(); let settled = 0;
   const report = () => { let a = 0, b = 0; for (const j of jobs.values()) { a += Math.min(j.got, j.size); b += j.size; } onProgress?.(b ? a / b : 0); };
   async function bytes(name, size) {
-    const j = { got: 0, size }; jobs.set(name, j); const res = await fetch(base + name); if (!res.ok) throw new Error(`${name}: ${res.status}`);
-    const rd = res.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); j.got += value.length; report(); } j.got = j.size; report(); return new Blob(parts);
+    const j = { got: 0, size }; jobs.set(name, j); const text = /\.(glb|bin)$/.test(name), res = await fetch(base + name + (text ? '.txt' : '')); if (!res.ok) throw new Error(`${name}: ${res.status}`);
+    const rd = res.body.getReader(), parts = []; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); j.got += value.length; report(); } j.got = j.size; report(); if (!text) return new Blob(parts);
+    const b = atob(await new Blob(parts).text()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Blob([u]); // models travel as base64 text, which every static host serves
   }
   const L = {
     bytes, buffer: async (n, s) => (await bytes(n, s)).arrayBuffer(), json: async (n, s) => JSON.parse(await (await bytes(n, s)).text()),
