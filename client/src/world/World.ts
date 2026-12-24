@@ -1169,15 +1169,20 @@ export class World {
     this.applyTier();
   }
 
+  /** High and Low stay as chosen; Medium may step down for a slow laptop, never up. */
+  private get adapts() {
+    return this.quality === 'auto' || this.quality === 'medium';
+  }
+
   private newWatch() {
     const start = startTier(this.quality, this.desktop);
-    return new FrameWatch(start, this.desktop ? 0 : start);
+    return new FrameWatch(start, this.desktop && this.quality === 'auto' ? 0 : start);
   }
 
   private applyTier() {
     const tier = TIERS[this.watch.tier]!;
     const { clientWidth: w, clientHeight: h } = this.container;
-    let ratio = Math.min(window.devicePixelRatio, tier.ratio);
+    let ratio = THREE.MathUtils.clamp(window.devicePixelRatio, tier.finer ?? 0, tier.ratio);
     // The film is drawn 4K wide where the machine can: finer than the screen is still
     // sharper on it. Phones get their own full resolution.
     if (this.film && this.fineFilm && tier.samples)
@@ -1831,12 +1836,7 @@ export class World {
       const { focus, aperture } = this.fx.lens;
       aperture.value = this.film?.shot.aperture ?? 0;
       focus.value = eye.distanceTo(this.orbit.target);
-      this.fx.update(
-        this.daylight?.night ?? 0,
-        this.mode === 'orbit' && !low && eye.y < 900,
-        this.film?.shot ?? null,
-        elapsed,
-      );
+      this.fx.update(this.daylight?.night ?? 0, this.film?.shot ?? null, elapsed);
     }
     this.draw();
     if (!this.film) {
@@ -1844,7 +1844,7 @@ export class World {
       this.pins.render(this.camera, this.mode !== 'orbit', this.collider);
     }
     this.hear(frameSeconds, now);
-    if (this.quality === 'auto' && document.visibilityState === 'visible') {
+    if (this.adapts && document.visibilityState === 'visible') {
       const { tier: before } = this.watch;
       const change = this.watch.frame(frameSeconds);
       // In the film the extra pixels go first.
