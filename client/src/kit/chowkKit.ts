@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lightRooms } from './nightGlass';
 import { applyWeathering } from './weathering';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { footprintShape } from '../world/buildings';
@@ -211,14 +212,20 @@ export class Buckets {
       masonry: applyWeathering(
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }),
       ),
-      paint: new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.8 }),
-      glazing: new THREE.MeshPhysicalMaterial({
-        vertexColors: true,
-        roughness: 0.32,
-        metalness: 0.12,
-        clearcoat: 0.6,
-        clearcoatRoughness: 0.21,
-      }),
+      paint: lightRooms(
+        new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.8 }),
+        'rows',
+      ),
+      glazing: lightRooms(
+        new THREE.MeshPhysicalMaterial({
+          vertexColors: true,
+          roughness: 0.32,
+          metalness: 0.12,
+          clearcoat: 0.6,
+          clearcoatRoughness: 0.21,
+        }),
+        null,
+      ),
       // Interiors sit in the building's shadow: a soft emissive stands in for room lights.
       inner: new THREE.MeshStandardMaterial({
         vertexColors: true,

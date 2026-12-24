@@ -97,7 +97,7 @@ export function shots({ market, river, ground }: Stage): Shot[] {
     {
       id: 'chowk',
       seconds: 10,
-      path: [[38, 9, 66], [16, 6.4, 60], [-10, 7.6, 56]],
+      path: [[-3, 3, 41], [-5.6, 5.6, 47], [-8.2, 8.8, 53]],
       look: [[3, 7.4, -6], [2, 7.8, -8], [1, 8.6, -10]],
       hours: [8.4, 8.6],
       fov: [36, 30],
