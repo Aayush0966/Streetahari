@@ -193,7 +193,7 @@ export class BikeSound {
     }
 
     this.wind = gain(this.main);
-    this.gusts = filter('bandpass', 420, 0.5, this.wind);
+    this.gusts = filter('bandpass', 320, 0.5, this.wind);
     hiss(this.gusts);
     hiss(filter('lowpass', 110, 0.8, this.wind), 0.6); // buffeting
     this.tyres = gain(this.main);
@@ -292,8 +292,9 @@ export class BikeSound {
     // Opening the throttle opens the note; closing it leaves a hollow burble.
     to(this.tone.frequency, 950 + 1300 * revs + v.load * (2100 + 3200 * revs), 0.05);
     const pace = Math.min(1.2, Math.abs(v.speed) / 24);
-    to(this.wind.gain, 0.34 * pace * pace * (v.inside ? 1.5 : 1), 0.2);
-    to(this.gusts.frequency, 300 + 520 * pace, 0.3);
+    // Wind in the ears while riding: halved, it read as heavy air pushing the rider.
+    to(this.wind.gain, 0.16 * pace * pace * (v.inside ? 1.1 : 1), 0.2);
+    to(this.gusts.frequency, 260 + 360 * pace, 0.3);
     to(this.tyres.gain, 0.07 * pace * (1 + 1.6 * v.rain), 0.15);
     to(this.squeal.gain, 0.55 * v.skid, 0.04);
     to(this.chain.osc.frequency, 60 + Math.abs(v.speed) * 34, 0.05);
