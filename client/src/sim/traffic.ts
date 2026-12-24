@@ -121,7 +121,7 @@ export class TrafficSim {
     for (;;) {
       const r = this.routes[Math.floor(this.rand() * this.routes.length)]!;
       // Buses keep to the median lanes, where there is room for them to turn.
-      if (kind === 'bus' && (r.inLane > 0 || r.outLane > 0)) continue;
+      if (kind === 'bus' && (r.tight || (!r.free && (r.inLane > 0 || r.outLane > 0)))) continue;
       return r;
     }
   }
@@ -206,7 +206,7 @@ export class TrafficSim {
 
   /** Advance by `dt` seconds; `time` is the signals' clock. */
   step(dt: number, time: number) {
-    const lights = signalState(time).vehicle;
+    const { vehicle: lights, walk } = signalState(time);
     for (const v of this.vehicles) {
       const kind = VEHICLES[v.kind];
       if (v.parked) {
@@ -222,7 +222,17 @@ export class TrafficSim {
       let gap = lead === Infinity ? Infinity : road;
       let leadSpeed = lead === Infinity ? wish : lead;
       const toLine = route.stopAt - (v.s + kind.length / 2);
-      if (toLine > -0.8 && v.entered === Infinity) {
+      if (route.free) {
+        // The left lane keeps moving on red, but gives way to people on either zebra.
+        if (walk !== 'stop')
+          for (const line of route.yields) {
+            const left = line - (v.s + kind.length / 2);
+            if (left > -0.8 && left < gap && left > (v.speed * v.speed) / (2 * 4.5)) {
+              gap = Math.max(0, left);
+              leadSpeed = 0;
+            }
+          }
+      } else if (toLine > -0.8 && v.entered === Infinity) {
         const light = lights[route.from];
         const canStop = toLine > (v.speed * v.speed) / (2 * 4.5);
         if ((light === 'red' || (light === 'amber' && canStop)) && toLine < gap) {

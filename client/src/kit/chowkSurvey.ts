@@ -2180,6 +2180,12 @@ function resolveHeightPlan(facades: readonly SurveyFacade[], record: BuildingRec
   };
 }
 
+/** Trees of the corner garden: x, z and whether it is the tall one in the round planter. The
+ * leaves are hung on in chowkRoadDetails.ts. */
+export const GARDEN_TREES: readonly (readonly [number, number, 0 | 1])[] = [
+  [-27.3, -27.4, 0], [-23.7, -24.4, 1], [-20.7, -27.0, 0], [-15.1, -23.9, 0], [-29.1, -30.9, 0],
+];
+
 function cornerGardenSpec(id: string, primary: SurveyFacade, ring: Ring): LotSpec {
   const lot = new Lot(ring);
   const edges = lot.edges();
@@ -2191,10 +2197,7 @@ function cornerGardenSpec(id: string, primary: SurveyFacade, ring: Ring): LotSpe
       rail.solid(0, -0.2, edge.width, 0.15, 0, top + 0.72);
       rail.railing(0.09, top + 0.06, -0.13, edge.width - 0.18, 0.72, '#2f5549', 'lattice');
     }
-    for (const [i, tx, tz, tall] of [
-      [0, -27.3, -27.4, 0], [1, -23.7, -24.4, 1], [2, -20.7, -27.0, 0],
-      [3, -15.1, -23.9, 0], [4, -29.1, -30.9, 0],
-    ] as const) {
+    for (const [i, [tx, tz, tall]] of GARDEN_TREES.entries()) {
       const p = new THREE.Vector2(tx, tz).sub(e.face.a);
       const x = p.dot(e.face.dir) / e.scale, z = p.dot(e.face.out);
       const h = tall ? 3.45 : 1.45 + i * 0.10;
@@ -2204,16 +2207,6 @@ function cornerGardenSpec(id: string, primary: SurveyFacade, ring: Ring): LotSpe
         e.cylinder(x, top + 0.65, z, 0.88, 0.018, '#514936', 16);
       }
       e.cylinder(x, top + (tall ? 0.65 : 0.13), z, tall ? 0.19 : 0.09, h, '#494639', 8);
-      for (let j = 0; j < (tall ? 10 : 6); j++) {
-        const a = j * 2.39 + i * 0.47;
-        const l = tall ? 1.56 : 0.58;
-        const width = tall ? 1.22 : 0.48;
-        const g = new THREE.DodecahedronGeometry(1, 1)
-          .scale(width, tall ? 0.9 : 0.86, width * 0.9)
-          .rotateY(a)
-          .translate(x + Math.cos(a) * l, top + h + 0.44 + (j % 3) * 0.52, z + Math.sin(a) * l);
-        e.put(g, ['#3c5634', '#53623b', '#637547', '#4a6340'][((i + j) % 4)]!);
-      }
     }
   };
   return {

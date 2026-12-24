@@ -22,6 +22,7 @@ const GROUPS: { label: Key; kinds: string[] }[] = [
   { label: 'places.group.sights', kinds: ['temple', 'water'] },
   { label: 'places.group.shops', kinds: ['commercial'] },
   { label: 'places.group.public', kinds: ['civic', 'school'] },
+  { label: 'places.group.far', kinds: ['far'] },
 ];
 
 /**
@@ -67,6 +68,7 @@ export function PlacesPanel({ landmarks, view, open, onOpen, onPick, pins, onPin
   const away = (lm: LandmarkRecord) => {
     if (!view) return '';
     const m = Math.hypot(lm.x - view.x, lm.z - view.z);
+    if (m >= 2000) return `${n(Math.round(m / 1000))} ${lang === 'ne' ? 'किमी' : 'km'}`;
     return `${n(Math.round(m / 10) * 10)} ${lang === 'ne' ? 'मि' : 'm'}`;
   };
 

@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 facades = [
     "pillow>=11.0",
+    "scipy>=1.15",
 ]
 dev = [
     "pytest>=8.3",

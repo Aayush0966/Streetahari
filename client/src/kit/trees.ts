@@ -204,10 +204,10 @@ export function leafMaterial() {
         /* glsl */ `#include <emissivemap_fragment>
         // Sun through the leaves when looking towards it.
         float through = pow(max(dot(normalize(vLeaf - cameraPosition), uSunDir), 0.0), 4.0);
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.95, 0.5) * through * uSunPower * 0.9;`,
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.95, 0.5) * through * uSunPower * 0.5;`,
       );
   };
-  mat.customProgramCacheKey = () => 'tree-leaves-v1';
+  mat.customProgramCacheKey = () => 'tree-leaves-v2';
   return mat;
 }
 

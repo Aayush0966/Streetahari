@@ -9,7 +9,8 @@ import surveyJson from '../../../survey/chowk-photo-survey.json';
  * Proposed in-game layout for Itahari Chowk as a signalised four-way junction: one zebra
  * crossing per approach just outside the paved junction, a refuge where the mapped
  * roads show a median or a separate service lane, stop lines across the inbound
- * (left-hand, Nepal drives on the left) lanes, vehicle signal heads facing oncoming
+ * (left-hand, Nepal drives on the left) lanes, a roped-off lane outside them for turning
+ * left without waiting for the lights, vehicle signal heads facing oncoming
  * traffic, and pedestrian heads at both ends of every crossing. Only the west crossing
  * is seen in the captures (west_left_01, west_right_01); the rest is a proposal, not a
  * record of the real junction. Coordinates are world metres from the chowk origin.
@@ -42,9 +43,9 @@ export const CROSSINGS: CrossingSpec[] = [
     b: [21.7, -40],
     band: 4,
     refuges: [[14.3, 16.9]],
-    stop: { from: [5.4, -43.4], to: [20.1, -43.4] },
+    stop: { from: [5.4, -43.4], to: [15.1, -43.4] },
     heads: [
-      { at: [21.3, -43.8], facing: [0, -1] },
+      { at: [15.7, -44.4], facing: [0, -1] },
       { at: [3.9, -43.6], facing: [0, -1] },
     ],
   },
@@ -54,11 +55,11 @@ export const CROSSINGS: CrossingSpec[] = [
     a: [52.9, 15.9],
     b: [45.8, 46.5],
     band: 4,
-    refuges: [[20.8, 22.8]],
-    stop: { from: [53.6, 27.55], to: [50.1, 42.45] },
+    refuges: [[19.4, 21.2]],
+    stop: { from: [53.6, 27.55], to: [51.95, 34.6] },
     heads: [
-      { at: [51.5, 37.95], facing: [0.974, 0.228] },
-      { at: [50.4, 47.7], facing: [0.974, 0.228] },
+      { at: [51.5, 36.4], facing: [0.974, 0.228] },
+      { at: [55.2, 17.2], facing: [0.974, 0.228] },
     ],
     apron: { end: 'a', length: 9 },
   },
@@ -69,9 +70,9 @@ export const CROSSINGS: CrossingSpec[] = [
     b: [17.8, 55],
     band: 4,
     refuges: [],
-    stop: { from: [-6.9, 58.4], to: [0.2, 58.4] },
+    stop: { from: [-2.6, 58.4], to: [2.6, 58.4] },
     heads: [
-      { at: [-8.0, 58.9], facing: [0, 1] },
+      { at: [-2.9, 59.3], facing: [0, 1] },
       { at: [18.8, 58.9], facing: [0, 1] },
     ],
   },
@@ -82,9 +83,9 @@ export const CROSSINGS: CrossingSpec[] = [
     b: [-38.5, -17.5],
     band: 4,
     refuges: [],
-    stop: { from: [-42.0, -17.2], to: [-42.0, -2.5] },
+    stop: { from: [-42.0, -12.0], to: [-42.0, -2.5] },
     heads: [
-      { at: [-42.5, -18.5], facing: [-1, 0] },
+      { at: [-42.9, -12.8], facing: [-1, 0] },
       { at: [-42.5, 7.6], facing: [-1, 0] },
     ],
   },
@@ -106,11 +107,11 @@ function crossingFrame(c: CrossingSpec) {
 }
 
 /** Inside edges of the curbside left-turn lanes, traced in junction coordinates. */
-const LEFT_TURN_DIVIDERS: Record<Approach, readonly XZ[]> = {
+export const LEFT_TURN_DIVIDERS: Record<Approach, readonly XZ[]> = {
   north: [[16, -51], [15, -31], [13.7, -16], [19.1, -2], [33, 8], [47, 16], [67, 20]],
   east: [[66, 41], [47, 37], [32, 33], [21, 34], [13, 43], [9.8, 57], [8.0, 73]],
   south: [[0.2, 72], [-3.8, 55], [-8.4, 38], [-13.8, 25], [-27.5, 16.4], [-44, 9], [-60, 4]],
-  west: [[-62, -15], [-45, -13], [-31, -11], [-19, -10], [-10.3, -19.2], [-6, -35], [-5.8, -48]],
+  west: [[-62, -15], [-45, -13], [-31, -11], [-19, -10], [-11.2, -12.6], [-7, -19.5], [-5.7, -30], [-5.9, -40], [-5.8, -48]],
 };
 
 /** Kerb points where a footway should drop to road level for a crossing. */

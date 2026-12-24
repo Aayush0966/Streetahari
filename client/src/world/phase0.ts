@@ -43,6 +43,11 @@ export interface LandmarkRecord {
   top: number;
   /** Hand-built model placed at (x, z), e.g. 'itahari_chowk'. */
   monument?: string;
+  /** Places beyond the town (north.ts): ground height, and how far off their name shows. */
+  y?: number;
+  range?: readonly [number, number];
+  /** Where to look at it from: metres back and up, and the bearing to stand at. */
+  view?: { back: number; up: number; from: number };
 }
 
 export interface RoadRecord {

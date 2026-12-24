@@ -518,7 +518,7 @@
       "row": "west-left",
       "rangeX": [-92, -31],
       "spacingM": 11.5,
-      "offsetZ": -0.9,
+      "offsetZ": 0.5,
       "conical": true
     },
     "east_planted_median": {

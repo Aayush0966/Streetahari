@@ -28,7 +28,13 @@ const KEYS: Record<string, 'f' | 'b' | 'l' | 'r' | 'tl' | 'tr' | 'in' | 'out'> =
   NumpadSubtract: 'out',
 };
 const EASE = 7; // 1/s: how quickly the glide picks up and dies away
-const RANGE = 620; // metres from the chowk the view may wander
+const RANGE = 620; // metres from the chowk, or the way north, the view may wander
+/** From the chowk through the forest and Dharan to Bhedetar, and east to the Budhi Khola. */
+const WAYS: readonly (readonly [number, number, number, number])[] = [
+  [0, 0, 1000, -16500],
+  [1000, -16500, 4460, -22000],
+  [0, 0, 1430, 0],
+];
 
 /**
  * Fly the aerial view from the keyboard: WASD or arrows glide over the city, Q / E turn
@@ -98,7 +104,7 @@ export class FlyKeys {
       const dist = this.camera.position.distanceTo(this.orbit.target);
       this.forward.subVectors(this.orbit.target, this.camera.position).setY(0).normalize();
       this.side.crossVectors(this.forward, this.up);
-      const step = THREE.MathUtils.clamp(dist * 0.75, 25, 420) * dt;
+      const step = THREE.MathUtils.clamp(dist * 0.75, 25, 6000) * dt;
       this.arm
         .copy(this.forward)
         .multiplyScalar(v.f * step)
@@ -117,13 +123,27 @@ export class FlyKeys {
     this.keepNear();
   }
 
-  /** Stay over the city however far someone pans. */
+  /** Stay over the city and the way to Bhedetar however far someone pans. */
   private keepNear() {
     const t = this.orbit.target;
-    const d = Math.hypot(t.x, t.z);
-    if (d <= RANGE) return;
-    const x = t.x * (RANGE / d - 1);
-    const z = t.z * (RANGE / d - 1);
+    let d = Infinity;
+    let [px, pz] = [0, 0];
+    for (const [ax, az, bx, bz] of WAYS) {
+      const [dx, dz] = [bx - ax, bz - az];
+      const k = THREE.MathUtils.clamp(
+        ((t.x - ax) * dx + (t.z - az) * dz) / (dx * dx + dz * dz),
+        0,
+        1,
+      );
+      const [qx, qz] = [ax + dx * k, az + dz * k];
+      const e = Math.hypot(t.x - qx, t.z - qz);
+      if (e < d) [d, px, pz] = [e, qx, qz];
+    }
+    // The higher you are, the more of the country is worth a look.
+    const range = RANGE + Math.max(0, this.camera.position.distanceTo(t) - 900) * 0.6;
+    if (d <= range) return;
+    const x = (t.x - px) * (range / d - 1);
+    const z = (t.z - pz) * (range / d - 1);
     t.x += x;
     t.z += z;
     this.camera.position.x += x;
