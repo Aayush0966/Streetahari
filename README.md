@@ -91,17 +91,24 @@ shows small details from further away. Phones skip the effects.
 
 ## Getting around
 
-Six ways to see the city, on the bar at the bottom or keys `1` to `6`:
+Seven ways to see the city, on the bar at the bottom or keys `1` to `7`:
 
-| Mode     | Mouse and keyboard                                                                                                                          | Touch                                                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **Fly**  | Drag to turn, right-drag or `W A S D` to move, scroll or `R` / `F` to zoom, `Q` / `E` to turn. Double-click a street to land there          | One finger turns, two fingers move and zoom. Double-tap a street to land |
-| **Walk** | `W A S D` to walk, drag to look, `Shift` to run, `Space` to jump. Double-click a spot to go there. Click to hold the mouse, `Esc` to let go | Stick to walk, drag to look, buttons to run and jump. Double-tap a spot  |
-| **Ride** | Follow a tempo through the chowk. Drag to look around, choose Walk to get off                                                               | The same                                                                 |
-| **Tour** | Eight stops with a short note on each. Pause, skip, or land at any of them                                                                  | The same                                                                 |
+| Mode      | Mouse and keyboard                                                                                                                                                               | Touch                                                                               |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **Fly**   | Drag to turn, right-drag or `W A S D` to move, scroll or `R` / `F` to zoom, `Q` / `E` to turn. Double-click a street to land there                                               | One finger turns, two fingers move and zoom. Double-tap a street to land            |
+| **Walk**  | `W A S D` to walk, drag to look, `Shift` to run, `Space` to jump. Double-click a spot to go there. Click to hold the mouse, `Esc` to let go                                      | Stick to walk, drag to look, buttons to run and jump. Double-tap a spot             |
+| **Bike**  | Ride a motorbike yourself. `W` to go, `S` to brake and walk back, `A` / `D` to steer, `Space` to brake hard, `B` for the horn, `C` for the rider's own view. Drag to look around | Stick up to go, down to brake, sideways to steer; buttons for the horn and the view |
+| **Tempo** | Follow a tempo through the chowk. Drag to look around, choose Walk to get off                                                                                                    | The same                                                                            |
+| **Tour**  | Eight stops with a short note on each. Pause, skip, or land at any of them                                                                                                       | The same                                                                            |
 
 | **Film** | A day in Itahari and the country round it in fifteen shots, drawn in 4K where the computer can. Arrow keys skip, `Esc` leaves | The same |
 | **Years** | Every mapped building from 2016 to 2023: orange where one appeared, blue where one grew by a floor | The same |
+
+On the motorbike, keep left and stop at red: the traffic treats you as one of its own, and a
+short note says when you are on the wrong side or have jumped a light. The separate lane on the
+far left turns left without waiting. The bike changes gear by itself, leans into bends, climbs
+kerbs and is stopped by walls and other vehicles. Its engine sound is worked out in the browser,
+pulse by pulse (`world/bikeSound.ts`); no recordings are used.
 
 - **Find a place:** press the red plate, or `/`, and type its name in English or Nepali.
 - **Map:** press the small map, or `M`, and choose any spot to go there.

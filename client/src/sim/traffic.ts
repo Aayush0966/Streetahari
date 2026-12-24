@@ -46,6 +46,9 @@ export interface Obstacle {
   x: number;
   z: number;
   r: number;
+  /** Metres per second, for something that moves along with the traffic. */
+  vx?: number;
+  vz?: number;
 }
 
 const ACCEL = 2.2;
@@ -59,6 +62,8 @@ export class TrafficSim {
   readonly vehicles: Vehicle[] = [];
   /** Someone on foot: vehicles stop for them. */
   walker: Obstacle | null = null;
+  /** The visitor's motorbike, as a circle for each end: vehicles follow it and stop for it. */
+  rider: readonly Obstacle[] = [];
   /** Share of the vehicles out on the road, 0–1; parked ones above it stay away. */
   busy = 1;
   private entries = 0;
@@ -138,6 +143,7 @@ export class TrafficSim {
 
   private roomAt(route: Route, s: number, length: number, ignore?: Vehicle) {
     const [x, z] = route.path.at(s, this.p);
+    if (this.rider.some((o) => Math.hypot(o.x - x, o.z - z) < length / 2 + 6)) return false;
     return this.vehicles.every(
       (o) =>
         o === ignore ||
@@ -175,10 +181,12 @@ export class TrafficSim {
         }
       }
     };
-    if (this.walker) {
-      const { x, z, r } = this.walker;
-      if (Math.hypot(x - v.x, z - v.z) < look + me.length / 2) probe(x, z, me.half + r + 0.4, 0);
-    }
+    const meet = ({ x, z, r, vx = 0, vz = 0 }: Obstacle) => {
+      if (Math.hypot(x - v.x, z - v.z) < look + me.length / 2)
+        probe(x, z, me.half + r + 0.4, Math.max(0, vx * v.dx + vz * v.dz));
+    };
+    if (this.walker) meet(this.walker);
+    this.rider.forEach(meet);
     if (v.push > 0) return { gap, speed };
     for (const o of this.vehicles) {
       if (o === v || o.parked) continue;

@@ -64,6 +64,18 @@ float gNoise(vec2 p) {
   return mix(mix(gHash(i), gHash(i + vec2(1, 0)), u.x),
              mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), u.x), u.y);
 }
+/** Noise that stays even far from the origin, for the finest detail. */
+float gCell(vec2 p) {
+  vec3 q = fract(p.xyx * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float gGrit(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gCell(i), gCell(i + vec2(1, 0)), u.x),
+             mix(gCell(i + vec2(0, 1)), gCell(i + vec2(1, 1)), u.x), u.y);
+}
 float gFbm(vec2 p) {
   float v = 0.0, a = 0.5;
   for (int i = 0; i < 4; i++) { v += a * gNoise(p); p = p * 2.03 + 11.7; a *= 0.5; }
@@ -153,18 +165,38 @@ vec3 groundDetail(vec3 base) {
     c = mix(c, lawn, free * smoothstep(0.4, 0.52, tuft) * smoothstep(70.0, 170.0, length(p)) * 0.85);
   }
 #endif
+#if GROUND_KIND == 1
+  // Up close: chips of stone bound in tar, lit from the sun's side, with a few loose ones.
+  float near = 1.0 - smoothstep(0.003, 0.022, px);
+  if (near > 0.01) {
+    vec2 sunward = normalize(uSunDir.xz + 1e-4) * 0.35;
+    float chips = gGrit(p * 95.0);
+    float lit = chips - gGrit(p * 95.0 + sunward);
+    float coarse = gGrit(p * 38.0);
+    c *= 1.0 + near * (lit * 0.42 + (coarse - 0.5) * 0.2 + (gGrit(p * 11.0) - 0.5) * 0.1);
+    c = mix(c, c * 1.5 + 0.015, near * smoothstep(0.8, 0.93, chips) * 0.55); // pale quartz
+    c *= 1.0 - near * 0.4 * smoothstep(0.24, 0.1, chips); // pits
+    vec2 cell = floor(p * 13.0);
+    float loose = step(0.955, gCell(cell));
+    vec2 at = fract(p * 13.0) - 0.5 - (vec2(gCell(cell + 7.0), gCell(cell + 19.0)) - 0.5) * 0.6;
+    float size = 0.09 + 0.1 * gCell(cell + 31.0);
+    c *= 1.0 - 0.45 * near * loose * smoothstep(size * 1.7, size * 0.7, length(at + sunward * 0.2));
+    c = mix(c, vec3(0.34, 0.32, 0.29), near * loose * smoothstep(size, size * 0.8, length(at)) * 0.8);
+  }
+#else
   // Up close: stones, grit and wheel-polished chips, each with its own small shadow.
   float close = 1.0 - smoothstep(0.004, 0.03, px);
   if (close > 0.01) {
     vec2 cell = floor(p * 17.0);
     vec2 at = fract(p * 17.0) - 0.5 - (vec2(gHash(cell), gHash(cell + 9.0)) - 0.5) * 0.6;
     float size = gHash(cell + 4.0);
-    float stone = smoothstep(0.26, 0.2, length(at) / (0.4 + size)) * step(GROUND_KIND == 1 ? 0.8 : 0.55, size);
-    float under = smoothstep(0.36, 0.2, length(at - vec2(0.09)) / (0.4 + size)) * step(GROUND_KIND == 1 ? 0.8 : 0.55, size);
+    float stone = smoothstep(0.26, 0.2, length(at) / (0.4 + size)) * step(0.55, size);
+    float under = smoothstep(0.36, 0.2, length(at - vec2(0.09)) / (0.4 + size)) * step(0.55, size);
     c *= 1.0 - 0.3 * under * close * (1.0 - stone);
     c = mix(c, c * (0.8 + 0.75 * gHash(cell + 2.0)), stone * close);
-    c *= 1.0 + (gNoise(p * 90.0) - 0.5) * 0.28 * close;
+    c *= 1.0 + (gGrit(p * 90.0) - 0.5) * 0.28 * close;
   }
+#endif
   // Coloured powder trodden into the ground at Holi.
   if (uHoli > 0.01) {
     float splash = gFbm(p * 0.55 + 90.0);
@@ -225,6 +257,6 @@ export function applyGroundDetail(
         #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => `itahari-ground-v4-${kind}-${ao ? 'ao' : 'noao'}`;
+  material.customProgramCacheKey = () => `itahari-ground-v5-${kind}-${ao ? 'ao' : 'noao'}`;
   material.needsUpdate = true;
 }

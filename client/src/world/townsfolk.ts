@@ -80,6 +80,30 @@ export class Townsfolk {
   }
   private snap = 3;
 
+  /** The visitor's motorbike: people step out of its way. */
+  rider: { x: number; z: number; dx: number; dz: number; speed: number } | null = null;
+  private readonly aside: [number, number] = [0, 0];
+
+  /** How far someone at (x, z) has stepped aside for the motorbike. */
+  private dodge(x: number, z: number) {
+    const { rider, aside } = this;
+    aside[0] = aside[1] = 0;
+    if (!rider) return aside;
+    const rx = x - rider.x;
+    const rz = z - rider.z;
+    const along = rx * rider.dx + rz * rider.dz;
+    const reach = 3 + Math.abs(rider.speed) * 0.9;
+    if (along < -3 || along > reach) return aside;
+    const side = rz * rider.dx - rx * rider.dz;
+    const want = 1.15 - Math.abs(side);
+    if (want <= 0) return aside;
+    const sure = Math.min(1, (reach - along) / (reach * 0.5), (along + 3) / 1.8);
+    const by = want * sure * (side < 0 ? -1 : 1);
+    aside[0] = -rider.dz * by;
+    aside[1] = rider.dx * by;
+    return aside;
+  }
+
   update(
     dt: number,
     time: number,
@@ -103,7 +127,8 @@ export class Townsfolk {
       const far = Math.hypot(p.x - camera.x, camera.y, p.z - camera.z);
       if (far > range) return;
       if (p.reach < 1) {
-        this.crowd.put(p.look, p.x, p.y ?? 0, p.z, p.dx, p.dz, 0, 0, here, wet);
+        const [ox, oz] = this.dodge(p.x, p.z);
+        this.crowd.put(p.look, p.x + ox, p.y ?? 0, p.z + oz, p.dx, p.dz, 0, 0, here, wet);
         return;
       }
       const pace = (1 + p.look.who * 0.35) * (wet ? 1.25 : 1);
@@ -118,11 +143,12 @@ export class Townsfolk {
       const hx = p.dx * sign - p.dz * across;
       const hz = p.dz * sign + p.dx * across;
       const h = Math.hypot(hx, hz) || 1;
+      const [ox, oz] = this.dodge(p.x + p.dx * along, p.z + p.dz * along);
       this.crowd.put(
         p.look,
-        p.x + p.dx * along,
+        p.x + p.dx * along + ox,
         p.y ?? 0,
-        p.z + p.dz * along,
+        p.z + p.dz * along + oz,
         hx / h,
         hz / h,
         t * STEP,
@@ -149,11 +175,14 @@ export class Townsfolk {
       // Wait a step back from the kerb, facing the road.
       const s = c.at * (len + 1.6) - 0.8;
       const face = moving ? dir : c.at < 0.5 ? 1 : -1;
+      const x = c.a[0] + (ux / len) * s + (uz / len) * c.lane;
+      const z = c.a[1] + (uz / len) * s - (ux / len) * c.lane;
+      const [ox, oz] = this.dodge(x, z);
       this.crowd.put(
         c.look,
-        c.a[0] + (ux / len) * s + (uz / len) * c.lane,
+        x + ox,
         0,
-        c.a[1] + (uz / len) * s - (ux / len) * c.lane,
+        z + oz,
         (ux / len) * face,
         (uz / len) * face,
         moving ? time * c.speed * STEP : 0,

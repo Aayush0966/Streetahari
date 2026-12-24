@@ -87,11 +87,20 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
           ])}
         </section>
         <section>
+          <h3>{t('help.bike')}</h3>
+          {rows([
+            [wasd, t('help.bike.move')],
+            [<K key="k">Space</K>, t('help.bike.brake')],
+            [<K key="k">C</K>, t('bike.view')],
+            [<K key="k">B</K>, t('bike.horn')],
+          ])}
+        </section>
+        <section>
           <h3>{t('help.any')}</h3>
           {rows([
             [
               <>
-                <K>1</K> <K>2</K> <K>3</K> <K>4</K> <K>5</K> <K>6</K>
+                <K>1</K> <K>2</K> <K>3</K> <K>4</K> <K>5</K> <K>6</K> <K>7</K>
               </>,
               t('help.modes'),
             ],

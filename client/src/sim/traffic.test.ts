@@ -4,6 +4,7 @@ import { mulberry32 } from '../kit/random';
 import { LEFT_TURN_DIVIDERS } from '../kit/chowkJunction';
 import { trimToCity } from '../world/cityBounds';
 import type { Phase0Data } from '../world/phase0';
+import { beyondTown, BikeRules } from './bikeRules';
 import { buildRoutes, type Route } from './routes';
 import { signalState } from './signals';
 import { TrafficSim, VEHICLES } from './traffic';
@@ -147,5 +148,68 @@ describe('traffic through Itahari Chowk', () => {
     for (let t = 0; t < 20; t += 0.05) sim.step(0.05, 0);
     expect(car.speed).toBeLessThan(0.1);
     expect(car.s + VEHICLES[car.kind].length / 2).toBeLessThan(75);
+  });
+
+  it('follows the visitor on the motorbike instead of driving into them', () => {
+    const sim = new TrafficSim(routes, 0, mulberry32(1));
+    const route = routes.find((r) => r.from === 'east')!;
+    const car = new TrafficSim(routes, 1, mulberry32(1)).vehicles[0]!;
+    sim.vehicles.push(car);
+    sim.place(car, route, 40);
+    let s = 70;
+    const a: [number, number] = [0, 0];
+    const b: [number, number] = [0, 0];
+    for (let t = 0; t < 30; t += 0.05) {
+      s += 5 * 0.05;
+      route.path.at(s, a);
+      route.path.at(s + 1, b);
+      sim.rider = [{ x: a[0], z: a[1], r: 0.4, vx: 5 * (b[0] - a[0]), vz: 5 * (b[1] - a[1]) }];
+      sim.step(0.05, 0);
+      expect(car.s + VEHICLES[car.kind].length / 2).toBeLessThan(s - 0.4);
+    }
+    expect(car.speed).toBeGreaterThan(4);
+    expect(car.speed).toBeLessThan(6);
+  });
+
+  describe('riding rules', () => {
+    const north = () => routes.find((r) => r.from === 'south' && r.to === 'north' && !r.free)!;
+    /** Ride along a route, or back against it, and collect what the rider is told. */
+    const ride = (from: number, to: number, clock: number) => {
+      const rules = new BikeRules(routes);
+      const heard = new Set<string>();
+      const way = Math.sign(to - from);
+      const a: [number, number] = [0, 0];
+    const b: [number, number] = [0, 0];
+      for (let s = from; way * (to - s) > 0; s += way * 0.4) {
+        north().path.at(s, a);
+        north().path.at(s + way, b);
+        const at = { x: a[0], z: a[1], dx: b[0] - a[0], dz: b[1] - a[1], speed: 8 };
+        const note = rules.watch(0.05, clock, at);
+        if (note) heard.add(note);
+      }
+      return [...heard];
+    };
+    const when = (aspect: string) => {
+      let t = 0;
+      while (signalState(t).vehicle.south !== aspect) t += 0.5;
+      return t + 0.5;
+    };
+
+    it('says nothing to someone who keeps left and goes on green', () => {
+      const { stopAt } = north();
+      expect(ride(stopAt - 200, stopAt + 5, when('green'))).toEqual([]);
+    });
+    it('notices a red light', () => {
+      const { stopAt } = north();
+      expect(ride(stopAt - 60, stopAt + 5, when('red'))).toEqual(['redLight']);
+    });
+    it('notices the wrong side of the road', () => {
+      const { stopAt } = north();
+      expect(ride(stopAt - 20, stopAt - 150, when('green'))).toEqual(['wrongSide']);
+    });
+    it('knows where the town ends', () => {
+      expect(beyondTown(0, 0)).toBe(0);
+      expect(beyondTown(0, 520)).toBeGreaterThan(0);
+    });
   });
 });
