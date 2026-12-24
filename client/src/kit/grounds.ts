@@ -255,13 +255,19 @@ function pitch(
     for (const t of THREE.ShapeUtils.triangulateShape(line, [])) {
       const [a, b, c] = t.map((i): THREE.Vector3Tuple => [line[i]!.x, 0.05, line[i]!.y]);
       const up = (b![0] - a![0]) * (c![2] - a![2]) - (b![2] - a![2]) * (c![0] - a![0]) < 0;
-      s.tri(a!, up ? b! : c!, up ? c! : b!, '#7C9550');
+      s.tri(a!, up ? b! : c!, up ? c! : b!, '#5D7840');
     }
   }
   const at = (u: number, v: number) =>
     [f.cx + f.tx * u - f.tz * v, f.cz + f.tz * u + f.tx * v] as const;
   const yaw = Math.atan2(-f.tz, f.tx);
   const [l, w] = [f.long * 0.9, Math.min(f.wide * (stadium ? 0.7 : 0.9), f.long * 0.62)];
+  // Mown in bands, light and dark.
+  if (stadium)
+    for (let k = 0; k < 10; k += 2) {
+      const [x, z] = at(-l + ((k + 0.5) * l) / 5, 0);
+      s.box(x, 0.052, z, l / 5, 0.002, w * 2, yaw, '#6A8648');
+    }
   const line = (u0: number, v0: number, u1: number, v1: number) => {
     const [a, b] = [at(u0, v0), at(u1, v1)];
     s.wall(
@@ -269,7 +275,7 @@ function pitch(
       a[1],
       b[0],
       b[1],
-      stadium ? 0.055 : 0.012,
+      stadium ? 0.06 : 0.012,
       0.012,
       0.12,
       stadium ? '#E9E7DC' : '#C9C3AC',

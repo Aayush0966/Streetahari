@@ -58,7 +58,7 @@ export class Streetside {
   private readonly at = new Map<string, { poles: Pole[]; medians: Median[]; stalls: Stall[] }>();
   private readonly pole = K.poleGeometry();
   private readonly plain = new THREE.MeshLambertMaterial({ vertexColors: true });
-  private readonly wire = new THREE.LineBasicMaterial({ color: '#23211F' });
+  private readonly wire = new THREE.LineBasicMaterial({ color: '#23211F', transparent: true });
   private readonly bush = shared(crownGeometry(9, 1.2));
   private readonly crown = shared(crownGeometry(26, 1.05));
   private readonly leaves = leafMaterial();
@@ -195,6 +195,9 @@ export class Streetside {
   }
 
   update(eye: THREE.Vector3, range: number, budget?: Budget) {
+    // From high up a wire is thinner than a pixel, and would only be drawn too thick.
+    this.wire.opacity = THREE.MathUtils.clamp(1.25 - eye.y / 110, 0, 1);
+    this.wire.visible = this.wire.opacity > 0;
     return this.stream.update(eye, range, budget);
   }
 
