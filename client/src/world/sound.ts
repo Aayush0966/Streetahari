@@ -8,6 +8,9 @@ import type { Pulse } from './rhythm';
  * and silent until the visitor first touches the page.
  *
  * No pure tone goes above TREBLE: a bare high note sounds like an alarm, not like a town.
+ * The same goes for the filtered noise loops: no loop is centred above TREBLE either.
+ * PR #28 fixed the oscillator tones but left two loops above it — the insects at
+ * 2.3 kHz and the rain hiss above 1.7 kHz — which is why the high peeps were still there.
  */
 export interface Ears {
   /** Metres above the ground. */
@@ -92,9 +95,9 @@ export class CitySound {
     };
     this.bed = loop('lowpass', 260, 0.4); // engines, far off
     this.hum = loop('bandpass', 520, 0.9); // a street full of voices
-    this.hiss = loop('highpass', 1700, 0.3); // rain
+    this.hiss = loop('highpass', 900, 0.3); // rain
     // Insects in the grass: a breath of noise, never a note, that slowly swells and sinks.
-    this.crickets = loop('bandpass', 2300, 1.1);
+    this.crickets = loop('bandpass', 850, 1.1);
     const swell = ctx.createOscillator();
     swell.frequency.value = 2.6;
     this.rustle = ctx.createGain();
