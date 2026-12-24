@@ -259,16 +259,33 @@ def clear(part: Part, under: list[Part], gap: float, rounds=2):
 
 def tuck(under: Part, over: Part, gap=0.01):
     """Press what is beneath a loose cloth in, wherever it would still show through."""
-    n, mine = normals(over.v, over.f), normals(under.v, under.f)
-    d, i = cKDTree(over.v).query(under.v)
-    out = n[i] * np.sign((n[i] * mine).sum(1, keepdims=True) + 1e-9)
-    high = ((under.v - over.v[i]) * out).sum(1) + gap
-    under.v = under.v - out * np.where(d < 0.04, np.clip(high, 0, 0.03), 0)[:, None]
-    # Well inside its edges nobody sees what is beneath: leave that out altogether.
+    # Points all over the loose cloth: its corners alone are a hand's breadth apart.
+    a, b = np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 1, 7))
+    a, b = a[a + b < 1.001], b[a + b < 1.001]
+    mix = np.stack([1 - a - b, a, b], 1)
+    points, n, w = (
+        np.einsum("kj,ijd->ikd", mix, x[over.f]).reshape(-1, x.shape[1])
+        for x in (over.v, normals(over.v, over.f), over.w)
+    )
+    i = cKDTree(points).query(under.v)[1]
+    out = n[i] * np.sign((n[i] * normals(under.v, under.f)).sum(1, keepdims=True) + 1e-9)
+    out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+    off = under.v - points[i]
+    high = (off * out).sum(1)
+    covered = (np.linalg.norm(off - high[:, None] * out, axis=1) < 0.012) & (abs(high) < 0.09)
     edges = np.sort(np.concatenate([over.f[:, [0, 1]], over.f[:, [1, 2]], over.f[:, [2, 0]]]), 1)
     pairs, count = np.unique(edges, axis=0, return_counts=True)
-    rim = over.v[np.unique(pairs[count == 1])]
-    hidden = (d < 0.04) & (cKDTree(rim).query(under.v)[0] > 0.055)
+    p, q = over.v[pairs[count == 1].T]
+    rim = (p[:, None] + (q - p)[:, None] * np.linspace(0, 1, 7)[:, None]).reshape(-1, 3)
+    inside = cKDTree(rim).query(under.v)[0]
+    # Deeper further in: the cloth above is drawn with fewer, flatter triangles.
+    gap = gap + 0.014 * np.clip((inside - 0.01) / 0.025, 0, 1)
+    under.v = under.v - out * np.where(covered, np.clip(high + gap, 0, 0.045), 0)[:, None]
+    # The two move as one, or a swinging arm would push the lower one through.
+    along = np.where(covered, np.clip(inside / 0.02, 0, 1), 0)[:, None]
+    under.w = under.w * (1 - along) + w[i] * along
+    # Well inside its edges nobody sees what is beneath: leave that out altogether.
+    hidden = covered & (inside > 0.045)
     seen = ~hidden[under.f].all(1)
     under.f, under.fu, under.zone = under.f[seen], under.fu[seen], under.zone[seen]
 

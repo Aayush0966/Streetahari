@@ -226,13 +226,13 @@ def relax_hands(base):
         total = np.zeros(len(base))
         for finger in range(1, 6):
             rot, shift = np.eye(3), np.zeros(3)
-            spread = (3 - finger) * 0.05
-            for part, bend in ((1, 0.42), (2, 0.6), (3, 0.36)):
+            spread = (3 - finger) * 0.09
+            for part, bend in ((1, 0.26), (2, 0.52), (3, 0.3)):
                 bone = f"finger{finger}-{part}.{side}"
                 pivot = j[f"{bone}____head"]
                 if finger == 1:
                     bend = 0.16
-                bent = _turn(across, bend * s * (1 + (finger - 2) * 0.09))
+                bent = _turn(across, -bend * s * (1 + (finger - 2) * 0.09))
                 if part == 1 and finger > 1:
                     along = j[f"{bone}____tail"] - pivot
                     bent = bent @ _turn(np.cross(across, along), -spread * s)

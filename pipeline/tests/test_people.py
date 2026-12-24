@@ -94,3 +94,20 @@ def test_people_file_can_be_read_back(tmp_path):
     assert np.allclose(back, np.stack([p.v[:, 2], p.v[:, 1], -p.v[:, 0]], 1), atol=1e-4)
     tris = np.frombuffer(raw, "<u2", len(p.f) * 3, at + 24 * len(p.v))
     assert (tris.reshape(-1, 3) == p.f).all()
+
+
+def test_fingers_curl_towards_the_palm():
+    """Needs the MakeHuman package; skipped where it was never downloaded."""
+    if not mh.ROOT.exists():
+        pytest.skip("MakeHuman is not here")
+    base = mh.morph(1, 0.5)
+    meta, _ = mh.pack("base.pack")
+    j = {k: base[v].mean(0) for k, v in meta["joints"].items()}
+    tips = np.unique(meta["joints"]["finger3-3.R____tail"])
+    palm = np.cross(
+        j["finger3-1.R____head"] - j["wrist.R____head"],
+        j["finger2-1.R____head"] - j["finger5-1.R____head"],
+    )
+    palm *= -np.sign(palm[1]) / np.linalg.norm(palm)  # looks down in MakeHuman's pose
+    moved = (mh.relax_hands(base) - base)[tips].mean(0)
+    assert moved @ palm > 0.05
