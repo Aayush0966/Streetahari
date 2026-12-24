@@ -3,6 +3,7 @@ dist
 package-lock.json
 pipeline
 survey
+aeris
 *.sql
 client/public/textures
 client/public/tiles
