@@ -9,10 +9,12 @@ export const QUALITIES: readonly Quality[] = ['auto', 'high', 'medium', 'low'];
 export interface Tier {
   /** Upper limit on device pixels per CSS pixel. */
   ratio: number;
+  /** Draw at least this finely, for smoother edges on an ordinary screen. */
+  finer?: number;
   /** Multisampling in the effect composer; 0 = draw straight to the canvas, no effects. */
   samples: 0 | 2 | 4;
-  /** Ambient occlusion in the aerial view (draws the city a second time). */
-  ao: boolean;
+  /** Samples for the soft shade in corners and lanes (occlusion.ts); 0 = none. */
+  shade: number;
   shadowMap: number;
   /** Fog distances and building cut-off at street level (m). */
   walkFog: readonly [number, number];
@@ -26,19 +28,23 @@ const FAR = { walkFog: [170, 1100], walkBuildings: Infinity } as const;
 
 /** Best first. */
 export const TIERS: readonly Tier[] = [
-  { ratio: 1.75, samples: 4, ao: true, shadowMap: 4096, ...FAR, details: 330 },
-  { ratio: 1.5, samples: 4, ao: false, shadowMap: 2048, ...FAR, details: 260 },
-  { ratio: 1.1, samples: 2, ao: false, shadowMap: 2048, ...FAR, details: 190 },
-  { ratio: 1.5, samples: 0, ao: false, shadowMap: 2048, ...NEAR, details: 130 },
-  { ratio: 1, samples: 0, ao: false, shadowMap: 1024, ...NEAR, details: 90 },
-  { ratio: 0.7, samples: 0, ao: false, shadowMap: 1024, ...NEAR, details: 60 },
+  { ratio: 2, finer: 1.5, samples: 4, shade: 20, shadowMap: 4096, ...FAR, details: 440 },
+  { ratio: 1.5, samples: 4, shade: 14, shadowMap: 4096, ...FAR, details: 320 },
+  { ratio: 1.25, samples: 4, shade: 10, shadowMap: 2048, ...FAR, details: 230 },
+  { ratio: 1, samples: 2, shade: 6, shadowMap: 2048, ...FAR, details: 170 },
+  { ratio: 1.5, samples: 0, shade: 0, shadowMap: 2048, ...NEAR, details: 130 },
+  { ratio: 1, samples: 0, shade: 0, shadowMap: 1024, ...NEAR, details: 90 },
+  { ratio: 0.7, samples: 0, shade: 0, shadowMap: 1024, ...NEAR, details: 60 },
 ];
 
-const FIXED: Record<Exclude<Quality, 'auto'>, number> = { high: 0, medium: 2, low: 4 };
+const FIXED: Record<Exclude<Quality, 'auto'>, number> = { high: 0, medium: 2, low: 5 };
 
-/** Where to start: phones skip the effects, computers get everything. */
+/**
+ * Where to start: phones skip the effects; computers begin at Medium, which a laptop can
+ * draw, and climb from there while the city runs smoothly.
+ */
 export function startTier(quality: Quality, desktop: boolean) {
-  return quality === 'auto' ? (desktop ? 0 : 3) : FIXED[quality];
+  return quality === 'auto' ? (desktop ? 2 : 4) : FIXED[quality];
 }
 
 const WINDOW = 2; // seconds of frames per decision

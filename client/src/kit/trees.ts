@@ -228,7 +228,9 @@ export function buildTrees(spots: readonly TreeSpot[], detail: 'near' | 'far'): 
   const near = detail === 'near';
   const cell = near ? 220 : 1300;
   const crown = near ? crownGeometry(64, 0.78) : crownGeometry(20, 1.25);
-  const trunk = trunkGeometry();
+  const trunk = near
+    ? trunkGeometry()
+    : new THREE.CylinderGeometry(0.7, 1, 1, 4, 1, true).translate(0, 0.5, 0);
   const leaf = leafMaterial();
   const wood = bark();
   const cells = new Map<string, TreeSpot[]>();

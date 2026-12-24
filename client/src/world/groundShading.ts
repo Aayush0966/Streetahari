@@ -143,6 +143,16 @@ vec3 groundDetail(vec3 base) {
   lawn *= 0.75 + 0.5 * mix(0.5, blade, fine);
   c = mix(c, lawn, smoothstep(0.3, 0.52, gFbm(p * 0.45 + 60.0)) * 0.92);
 #endif
+#if GROUND_KIND == 0
+  // Grass takes the open ground that nobody sweeps or parks on, away from walls and shops.
+  if (uHasAO > 0.5) {
+    float free = smoothstep(0.86, 0.99, texture2D(uGroundAO, (p + ${AO_HALF.toFixed(1)}) / ${(AO_HALF * 2).toFixed(1)}).r);
+    float tuft = 0.65 * gFbm(p * 0.045 + 60.0) + 0.35 * gFbm(p * 0.5);
+    vec3 lawn = mix(vec3(0.14, 0.21, 0.05), vec3(0.3, 0.35, 0.11), gFbm(p * 0.3 + 3.0));
+    lawn *= 0.8 + 0.4 * mix(0.5, gNoise(p * vec2(19.0, 8.0)), fine);
+    c = mix(c, lawn, free * smoothstep(0.4, 0.52, tuft) * smoothstep(70.0, 170.0, length(p)) * 0.85);
+  }
+#endif
   // Up close: stones, grit and wheel-polished chips, each with its own small shadow.
   float close = 1.0 - smoothstep(0.004, 0.03, px);
   if (close > 0.01) {
@@ -215,6 +225,6 @@ export function applyGroundDetail(
         #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => `itahari-ground-v3-${kind}-${ao ? 'ao' : 'noao'}`;
+  material.customProgramCacheKey = () => `itahari-ground-v4-${kind}-${ao ? 'ao' : 'noao'}`;
   material.needsUpdate = true;
 }
