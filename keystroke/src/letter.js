@@ -4,7 +4,7 @@ import { GLYPHS } from './glyphs.js';
 
 export const PX_PER_EM = 40; // how many screen pixels tall one em is when the letter is drawn
 export const GRID = 64; // the raster is GRID x GRID pixels
-const ANCHOR_Y = 0.265; // middle of the x-height, in em
+export const ANCHOR_Y = 0.265; // middle of the x-height, in em
 
 const ROWS = [
   ['`~', '1!', '2@', '3#', '4$', '5%', '6^', '7&', '8*', '9(', '0)', '-_', '=+'],

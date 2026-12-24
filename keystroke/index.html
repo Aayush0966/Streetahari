@@ -5,10 +5,10 @@
     <title>Keystroke</title>
     <meta
       name="claude:search"
-      content="Keystroke is an interactive 3D website. You press one key on a sunlit desk and fall inside the computer in one continuous zoom: into the monitor, through its pixels, the browser, the operating system, the processor and its copper wiring, down to a single transistor that switches for the letter you pressed, and the silicon atoms it is made of. It works like a powers-of-ten film with a recorded score, and every layer can be touched: draw with pixels, bend the letter, spin the system dial, flip the bits."
+      content="Keystroke is an interactive 3D website set in a realistic room you can look around and walk through, by day or by lamplight. Type a message on the desk, then either fall inside one of its letters, down through the screen, browser, processor and one transistor to its atoms, or press Send and follow the message out: sealed, over Wi-Fi, through glass fibre, under a street, a data centre and the sea to a phone in another city. It works like a powers-of-ten film with a recorded score, and has quality settings that fit it to the device."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#5d7f74" />
+    <meta name="theme-color" content="#1c2a28" />
     <link rel="preload" href="fonts/national-park.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="modulepreload" href="vendor/three.module.min.js" />
     <link rel="stylesheet" href="style.css" />
@@ -16,36 +16,44 @@
   <body>
     <canvas
       id="view"
-      aria-label="A 3D journey from a desk down to one transistor and its atoms"
+      aria-label="A room with a desk, and two journeys that start from it: into the computer, and out across the world"
     ></canvas>
     <div id="veil"></div>
+    <p id="loading">Opening the room…</p>
 
     <header>
       <p id="brand">
         <kbd id="brandkey"><span id="letter">k</span></kbd> Keystroke
       </p>
       <div id="tools">
+        <button type="button" id="home">Desk</button>
         <button type="button" id="play">Pause</button>
         <label id="sound"
           >Sound <input type="range" id="volume" min="0" max="100" step="5"
         /></label>
+        <button type="button" id="gear" aria-expanded="false" aria-controls="panel">
+          Settings
+        </button>
       </div>
     </header>
 
     <main>
-      <section id="intro">
-        <h1 id="again">Press any key</h1>
-        <p>
-          You’ll fall through the screen, the browser, the operating system and the chip, down to
-          the one switch that knows your letter.
-        </p>
-        <button type="button" id="native">Use my phone’s keyboard</button>
+      <h1 class="quiet">Type a message, then follow it</h1>
+      <section id="desk" aria-label="At the desk">
+        <nav id="places" aria-label="Move around the room"></nav>
+        <div id="doors">
+          <button type="button" id="native">Type</button>
+          <button type="button" id="dive">Fall into k</button>
+          <button type="button" id="send" disabled>Send message</button>
+        </div>
+        <p id="hint2" aria-live="polite">Drag to look around. Nothing you type leaves this page.</p>
         <input
           id="typed"
-          aria-label="Type one letter"
+          aria-label="Your message"
           autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
+          autocapitalize="sentences"
+          enterkeyhint="send"
+          maxlength="34"
           tabindex="-1"
         />
       </section>
@@ -55,23 +63,63 @@
         <p id="text"></p>
         <p id="touch"></p>
         <p id="credit" hidden>
-          Piano: Salamander Grand by Alexander Holm, CC BY 3.0. Room light: Poly Haven.
+          Piano: Salamander Grand by Alexander Holm, CC BY 3.0. Models by Eric Chadwick, Rico
+          Cilliers and others, CC0 and CC BY 4.0. Earth: Solar System Scope, CC BY 4.0. Light: Poly
+          Haven.
         </p>
         <div id="actions">
           <button type="button" id="flip" hidden></button>
-          <button type="button" id="up" hidden>Rise back to the desk</button>
+          <button type="button" id="up" hidden></button>
         </div>
       </section>
 
-      <nav aria-label="Depth">
+      <nav id="depth" aria-label="Stops on the way">
         <ol id="rail"></ol>
         <p id="size"></p>
       </nav>
-      <p id="hint">Scroll to steer, drag to look around, press another key any time</p>
+      <p id="hint">Scroll to steer, drag to look around</p>
+      <p id="tip" aria-hidden="true"></p>
+      <p id="meter" aria-hidden="true"></p>
       <p id="fallback">
         This page needs 3D graphics (WebGL), and this browser has it turned off. Try another browser
         or turn on hardware acceleration.
       </p>
+
+      <section id="panel" aria-label="Settings">
+        <div id="panelhead">
+          <h2>Settings</h2>
+          <button type="button" id="close">Close</button>
+        </div>
+        <h3>Picture quality</h3>
+        <div id="levels" class="pick" role="group" aria-label="Picture quality">
+          <button type="button" data-level="auto">Auto</button>
+          <button type="button" data-level="low">Low</button>
+          <button type="button" data-level="medium">Medium</button>
+          <button type="button" data-level="high">High</button>
+          <button type="button" data-level="ultra">Ultra</button>
+        </div>
+        <p id="picked"></p>
+        <p id="device"></p>
+        <p id="drawn"></p>
+        <label class="row"
+          >Sharpness <input type="range" id="sharp" min="50" max="100" step="5"
+        /></label>
+        <label class="row"
+          >Camera movement <input type="range" id="motion" min="0" max="100" step="10"
+        /></label>
+        <label class="row"><input type="checkbox" id="dof" /> Lens blur</label>
+        <label class="row"><input type="checkbox" id="glow" /> Glow around bright things</label>
+        <label class="row"><input type="checkbox" id="air" /> Light beams in the air</label>
+        <label class="row"><input type="checkbox" id="fps" /> Show frames per second</label>
+        <h3>Time of day</h3>
+        <div id="times" class="pick" role="group" aria-label="Time of day">
+          <button type="button" data-time="auto">Your clock</button>
+          <button type="button" data-time="day">Day</button>
+          <button type="button" data-time="night">Night</button>
+        </div>
+        <h3>Messages go to</h3>
+        <select id="city" aria-label="City the message goes to"></select>
+      </section>
     </main>
     <script type="module" src="src/main.js"></script>
   </body>

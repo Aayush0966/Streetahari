@@ -1,7 +1,7 @@
 // 1. The screen: every pixel is three lights, and the letter is where they are off.
 import { THREE, smooth } from '../util.js';
 import { GRID, PX_PER_EM } from '../letter.js';
-import { LEGEND_EM } from './desk.js';
+import { LEGEND_EM } from './room.js';
 import { createBurst } from '../burst.js';
 import { RATIO, SKIN } from '../scale.js';
 

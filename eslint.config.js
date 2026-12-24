@@ -12,6 +12,7 @@ export default tseslint.config(
       'survey/**',
       'assets/**',
       'keystroke/vendor/**',
+      'keystroke/art/sources/**',
     ],
   },
   js.configs.recommended,
@@ -27,7 +28,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['server/**/*.ts', '*.js'],
+    files: ['server/**/*.ts', '*.js', 'keystroke/art/*.mjs'],
     languageOptions: { globals: globals.node },
   },
 );

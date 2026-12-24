@@ -42,6 +42,7 @@ export function createAudio() {
   let calm = 1;
   let pulse = 0;
   let lastTick = 0;
+  let playMusic = true;
   try {
     const v = parseFloat(localStorage.getItem('keystroke-volume'));
     if (v >= 0 && v <= 1) level = v;
@@ -194,6 +195,11 @@ export function createAudio() {
         /* fine: the choice lasts for this visit */
       }
     },
+    /** the radio on the shelf: music on or off, everything else stays */
+    setMusic(on) {
+      playMusic = on;
+      start();
+    },
     setLetter(L) {
       bits = L.bits.slice(-8);
     },
@@ -224,6 +230,27 @@ export function createAudio() {
       const n = PARTS[stage].notes;
       note('harp', n[Math.abs(i) % n.length], 0.6, 0, 0);
     },
+    /** a phone buzzing twice on wood, then a rising chime */
+    ring(chime = true) {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      for (const from of [0, 0.5])
+        for (let i = 0; i < 14; i++)
+          play('tick', {
+            gain: 0.3 * Math.sin(((i + 0.5) / 14) * Math.PI) ** 0.5,
+            rate: 0.34,
+            at: t + from + i * 0.025,
+          });
+      if (chime) this.chime(t + 0.95);
+    },
+    /** three notes going up: something has arrived */
+    chime(at = ctx?.currentTime ?? 0) {
+      if (!ctx) return;
+      const n = PARTS[stage].notes;
+      [0, 2, 4].forEach((k, i) =>
+        note('harp', n[k % n.length] + (k >= n.length ? 12 : 0), 0.7, at + i * 0.13, i * 0.3 - 0.3),
+      );
+    },
     /** depth in stages, speed in stages per second (positive is falling) */
     update(dt, depth, speed, diving) {
       pulse *= Math.exp(-dt * 5);
@@ -241,7 +268,8 @@ export function createAudio() {
       } else if (t > pad.again) startPad(stage, false);
       // falling pulls the music under; arriving opens it up again
       musicTone.frequency.setTargetAtTime(900 + 8600 * calm ** 2, t, 0.15);
-      music.gain.setTargetAtTime(diving ? 0.44 : 0.3, t, 1);
+      music.gain.setTargetAtTime(playMusic ? (diving ? 0.44 : 0.3) : 0, t, playMusic ? 1 : 0.25);
+      notesIn.gain.setTargetAtTime(playMusic ? 1 : 0, t, 0.25);
       if (windGain) {
         windGain.gain.setTargetAtTime(s ** 1.6 * 0.5, t, 0.1);
         windTone.frequency.setTargetAtTime(220 + s * 1500, t, 0.12);
