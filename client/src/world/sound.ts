@@ -1,3 +1,4 @@
+import { BikeSound, type BikeVoice } from './bikeSound';
 import type { Pulse } from './rhythm';
 
 /**
@@ -33,6 +34,8 @@ export class CitySound {
   private noise!: AudioBuffer;
   private next = { horn: 4, bird: 2, bell: 9, pop: 3 };
   private quiet: boolean;
+  private bike: BikeSound | null = null;
+  private riding = false;
 
   constructor(muted: boolean) {
     this.quiet = muted;
@@ -239,7 +242,23 @@ export class CitySound {
       });
   }
 
+  /** The visitor's motorbike, every frame while they ride; null when they get off. */
+  ride(dt: number, voice: BikeVoice | null) {
+    const ctx = this.ctx;
+    if (!voice) {
+      if (this.riding) this.bike?.stop();
+      this.riding = false;
+      return;
+    }
+    if (!ctx || this.quiet || ctx.state !== 'running') return;
+    this.bike ??= new BikeSound(ctx, this.out, this.noise);
+    if (!this.riding) this.bike.start();
+    this.riding = true;
+    this.bike.update(dt, voice);
+  }
+
   dispose() {
+    this.bike?.dispose();
     void this.ctx?.close();
     this.ctx = null;
   }

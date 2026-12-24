@@ -18,6 +18,7 @@ import { FilmScreen } from './FilmScreen';
 import { HelpSheet } from './HelpSheet';
 import { HouseCard } from './HouseCard';
 import { Icon } from './icons';
+import { BikePanel } from './BikePanel';
 import { Joystick } from './Joystick';
 import { MiniMap } from './MiniMap';
 import { MoreMenu } from './MoreMenu';
@@ -193,10 +194,11 @@ export function App() {
       const modes: Record<string, DockChoice> = {
         Digit1: 'orbit',
         Digit2: 'walk',
-        Digit3: 'ride',
-        Digit4: 'tour',
-        Digit5: 'film',
-        Digit6: 'years',
+        Digit3: 'bike',
+        Digit4: 'ride',
+        Digit5: 'tour',
+        Digit6: 'film',
+        Digit7: 'years',
       };
       if (document.querySelector('.film')) return; // the film has its own keys
       if (modes[e.code]) choose(modes[e.code]!);
@@ -260,13 +262,17 @@ export function App() {
       ? touch
         ? 'hint.orbit.touch'
         : 'hint.orbit'
-      : mode === 'ride'
-        ? 'hint.ride'
-        : touch
-          ? 'hint.walk.touch'
-          : locked
-            ? 'hint.walk.locked'
-            : 'hint.walk';
+      : mode === 'bike'
+        ? touch
+          ? 'hint.bike.touch'
+          : 'hint.bike'
+        : mode === 'ride'
+          ? 'hint.ride'
+          : touch
+            ? 'hint.walk.touch'
+            : locked
+              ? 'hint.walk.locked'
+              : 'hint.walk';
 
   const story = card?.kind === 'story' ? stories.find((s) => s.id === card.id) : undefined;
   const pinned = card?.kind === 'photo' ? photos.find((p) => p.id === card.id) : undefined;
@@ -476,6 +482,7 @@ export function App() {
                 {t(zone)}
               </p>
             )}
+            {mode === 'bike' && <BikePanel worldRef={worldRef} touch={touch} />}
             {years && <YearsPanel years={years} worldRef={worldRef} />}
             {spot && !tour && !years && card?.kind !== 'house' && (
               <PickCard

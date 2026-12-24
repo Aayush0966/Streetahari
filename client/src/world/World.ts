@@ -47,6 +47,8 @@ import { FIRST_YEAR, LAST_YEAR } from './growthYears';
 import { Houses } from './houses';
 import { buildLand, buildOutskirts } from './outskirts';
 import { TownIndex } from './townIndex';
+import { BikeRide } from './bikeRide';
+import { NearBikes } from '../kit/streetBike';
 import { CameraBlend } from './cameraBlend';
 import { FlyKeys } from './FlyKeys';
 import { LandmarkLabels } from './labels';
@@ -68,7 +70,7 @@ import { CitySound } from './sound';
 import { Townsfolk } from './townsfolk';
 import { WEATHERS, WeatherShow, type Weather } from './weather';
 
-export type CameraMode = 'orbit' | 'walk' | 'ride';
+export type CameraMode = 'orbit' | 'walk' | 'bike' | 'ride';
 
 export type WorldStatus =
   /** `progress` runs 0..1 over the stages of loading. */
@@ -184,6 +186,9 @@ const SHADOW_SPANS = [120, 260, 560];
 const SURVEY_RADIUS = 305;
 // Walks from the chowk start on the Koshi Highway, 70 m south, looking north at it.
 const WALK_START = new THREE.Vector3(4, 0, 70);
+/** On the south road, with the chowk and the hills ahead. */
+const BIKE_START = new THREE.Vector3(12, 0, 150);
+const FOV = 55;
 const HOP_RANGE = 130; // metres someone on foot can point and go
 const TAP_MS = 320;
 const TAP_PX = 8;
@@ -275,6 +280,9 @@ export class World {
   private tour: (TourState & { ids: TourState['id'][]; stay: number }) | null = null;
   private readonly look = { yaw: 0, pitch: 0, rest: 0 };
   private readonly rideDir = new THREE.Vector2(1, 0);
+  private bike: BikeRide | null = null;
+  private nearBikes: NearBikes | null = null;
+  private town: TownIndex | null = null;
   private tap: { id: number; x: number; y: number; t: number } | null = null;
   private lastTap: { x: number; y: number; t: number } | null = null;
   private lockLater = 0;
@@ -361,7 +369,7 @@ export class World {
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, NEAR_PLANE, 90000);
+    this.camera = new THREE.PerspectiveCamera(FOV, 1, NEAR_PLANE, 90000);
     this.camera.position.copy(HOME_FROM);
 
     this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
@@ -835,8 +843,29 @@ export class World {
     return d;
   }
 
+  /** Get on the motorbike at the road nearest (x, z). */
+  private mount(
+    x: number,
+    z: number,
+    facing: { x: number; z: number } = this.camera.getWorldDirection(new THREE.Vector3()),
+  ) {
+    if (!this.bike) return;
+    const from = this.camera.position.clone();
+    this.leaveView();
+    if (this.mode === 'bike') this.clearPick();
+    else this.switchMode('bike');
+    Object.assign(this.look, { yaw: 0, pitch: 0, rest: 0 });
+    this.bike.mount(x, z, facing, (px, pz) => this.town?.road(px, pz, 120) ?? null);
+    const far = from.distanceTo(this.camera.position);
+    this.moveIn(THREE.MathUtils.clamp(0.9 + far / 260, 1, 2.6));
+  }
+
   /** Go to a spot on the map in whichever way the visitor is travelling. */
   travel(x: number, z: number) {
+    if (this.mode === 'bike') {
+      this.mount(x, z);
+      return;
+    }
     if (this.mode !== 'orbit') {
       this.landAt(x, z);
       return;
@@ -875,6 +904,12 @@ export class World {
     if (mode === this.mode) return;
     this.endYears();
     if (this.mode === 'ride') this.traffic?.leave();
+    if (this.mode === 'bike') {
+      this.bike?.dismount();
+      this.sound.ride(0, null);
+      this.camera.fov = FOV;
+      this.camera.updateProjectionMatrix();
+    }
     this.mode = mode;
     this.flight = null;
     this.orbit.enabled = mode === 'orbit';
@@ -890,7 +925,12 @@ export class World {
     if (mode !== 'orbit') this.endTour();
     if (mode === 'walk') {
       // Stand where the view was: under the point in view from the air, beside the tempo.
-      const { x, z } = this.mode === 'ride' ? this.camera.position : this.orbit.target;
+      const { x, z } =
+        this.mode === 'ride'
+          ? this.camera.position
+          : this.mode === 'bike'
+            ? this.bike!.bike
+            : this.orbit.target;
       const near = this.nearest(x, z, 22);
       const plaza = this.plazaView;
       if (this.mode === 'orbit' && plaza && this.orbit.target.distanceTo(this.rowTarget) < 1)
@@ -899,6 +939,12 @@ export class World {
         this.enterWalk(WALK_START.x, WALK_START.z, { x: 0, z: 0 });
       else if (this.mode === 'orbit' && near) this.visit(this.landmarks.get(near)!);
       else this.landAt(x, z);
+    } else if (mode === 'bike') {
+      // The bike waits on the road nearest to wherever the view is.
+      const { x, z } = this.mode === 'orbit' ? this.orbit.target : this.camera.position;
+      const far = this.mode === 'orbit' && Math.hypot(x, z) < 60;
+      if (far) this.mount(BIKE_START.x, BIKE_START.z, { x: 0, z: -1 });
+      else this.mount(x, z);
     } else if (mode === 'ride') {
       if (!this.traffic?.board(this.timer.getElapsed())) return;
       this.leaveView();
@@ -965,7 +1011,23 @@ export class World {
 
   /** The on-screen stick and buttons of the street view. */
   stick(forward: number, right: number, run: boolean) {
-    this.walk.setStick(forward, right, run);
+    if (this.mode === 'bike') this.bike?.setStick(forward, right);
+    else this.walk.setStick(forward, right, run);
+  }
+
+  /** The motorbike's horn, for as long as it is held. */
+  horn(on: boolean) {
+    this.bike?.horn(on);
+  }
+
+  /** From behind the motorbike to the rider's own eyes and back. */
+  changeBikeView() {
+    this.bike?.changeView();
+  }
+
+  /** What the speedometer shows, or null off the motorbike. */
+  rideState() {
+    return this.mode === 'bike' ? (this.bike?.state() ?? null) : null;
   }
 
   jump() {
@@ -989,7 +1051,11 @@ export class World {
   view(): ViewState {
     const dir = this.camera.getWorldDirection(new THREE.Vector3());
     const air = this.mode === 'orbit';
-    const { x, z } = air ? this.orbit.target : this.camera.position;
+    const { x, z } = air
+      ? this.orbit.target
+      : this.mode === 'bike'
+        ? this.bike!.bike
+        : this.camera.position;
     return {
       x,
       z,
@@ -1040,8 +1106,8 @@ export class World {
   };
 
   private onPointerMove = (e: PointerEvent) => {
-    if (this.mode !== 'ride' || !(e.buttons & 1) || !this.tap) return;
-    // Look around from the tempo; it swings back to the road after a moment.
+    if ((this.mode !== 'ride' && this.mode !== 'bike') || !(e.buttons & 1) || !this.tap) return;
+    // Look around from the seat; it swings back to the road after a moment.
     this.look.yaw += e.movementX * 0.005;
     this.look.pitch = THREE.MathUtils.clamp(this.look.pitch + e.movementY * 0.003, -0.5, 0.35);
     this.look.rest = 2.5;
@@ -1558,6 +1624,7 @@ export class World {
       const extras = await extrasRequest;
       this.sharedFixes = await fixesRequest;
       const index = new TownIndex([...data.buildings, ...lotFootprints], data.roads);
+      this.town = index;
       // The ordinary houses: planned from footprint, height, neighbours and roof colour.
       this.houses = new Houses(
         { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO },
@@ -1616,6 +1683,20 @@ export class World {
       );
       this.traffic = Traffic.create(data.roads);
       if (this.traffic) this.scene.add(this.traffic.group);
+      this.bike = new BikeRide(
+        this.camera,
+        collider,
+        () => this.vehicles(),
+        this.traffic?.rules() ?? null,
+      );
+      this.bike.park(life.group);
+      const parked = life.group.getObjectByName('motorbikes');
+      if (parked instanceof THREE.InstancedMesh) {
+        this.nearBikes = new NearBikes(parked);
+        parked.parent!.add(this.nearBikes.mesh);
+      }
+      if (pond) this.bike.parked.addRing([...pond], 0, 3);
+      this.scene.add(this.bike.group);
       // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
       const spots = [...life.people];
       this.scene.traverse((o) => {
@@ -1783,13 +1864,19 @@ export class World {
     this.junction?.update(elapsed);
     const onFoot = this.mode === 'walk' && !this.blend.active ? this.camera.position : null;
     const now = pulse(AIR.hour.value, this.weekday);
-    this.traffic?.update(dt, elapsed, NIGHT.value, onFoot, now.traffic);
+    const riding = this.mode === 'bike' ? this.bike : null;
+    this.traffic?.update(dt, elapsed, NIGHT.value, onFoot, now.traffic, riding?.obstacles());
+    if (this.folk) this.folk.rider = riding?.bike ?? null;
     this.blend.restore();
     if (this.posed) {
       // Hold the photo pose: no walking, no orbit damping.
     } else if (this.film) this.updateFilm(dt);
     else if (this.mode === 'walk') this.walk.update(dt);
-    else if (this.mode === 'ride') this.updateRide(dt, elapsed);
+    else if (riding) {
+      riding.update(dt, elapsed);
+      this.restLook(dt);
+      riding.look(this.look, dt);
+    } else if (this.mode === 'ride') this.updateRide(dt, elapsed);
     else {
       if (this.flight) this.stepFlight(dt);
       else if (this.tour?.playing) {
@@ -1809,6 +1896,7 @@ export class World {
     this.north?.update(dt, eye);
     this.khola?.update(dt, eye);
     this.fringe?.update(eye);
+    this.nearBikes?.update(eye);
     this.pokhari?.update(dt, eye);
     this.sky.position.copy(eye);
     this.setNearPlane();
@@ -1841,10 +1929,24 @@ export class World {
     this.updateClock(frameSeconds);
     this.mountains.update(this.camera);
     this.updateSun();
+    if (riding) {
+      riding.dress(this.renderer, dt, {
+        night: NIGHT.value,
+        dir: this.keyDir,
+        power: Math.min(1, this.sun.intensity / 2.2),
+        beam: !!this.fx,
+      });
+      if (this.fx) {
+        this.fx.lens.lampAt.value.copy(riding.lampAt);
+        this.fx.lens.lampDir.value.copy(riding.lampDir);
+      }
+      this.sound.ride(dt, riding.voice(this.weather.now.rain));
+    }
     if (this.fx) {
       const { focus, aperture } = this.fx.lens;
       aperture.value = this.film?.shot.aperture ?? 0;
       focus.value = eye.distanceTo(this.orbit.target);
+      this.fx.lens.lampOn.value = riding ? THREE.MathUtils.smoothstep(NIGHT.value, 0.15, 0.6) : 0;
       this.fx.update(this.daylight?.night ?? 0, this.film?.shot ?? null, elapsed);
     }
     this.draw();
@@ -1924,6 +2026,14 @@ export class World {
     this.listen = 0;
   }
 
+  /** A dragged view swings back to the road after a moment. */
+  private restLook(dt: number) {
+    this.look.rest = Math.max(0, this.look.rest - dt);
+    if (this.look.rest > 0 || this.tap) return;
+    this.look.yaw *= Math.exp(-2 * dt);
+    this.look.pitch *= Math.exp(-2 * dt);
+  }
+
   /** Follow the tempo from just behind and above its canopy. */
   private updateRide(dt: number, time: number) {
     if (this.traffic?.rideOver()) {
@@ -1942,11 +2052,7 @@ export class World {
     this.rideDir.x += (at.dx - this.rideDir.x) * k;
     this.rideDir.y += (at.dz - this.rideDir.y) * k;
     this.rideDir.normalize();
-    this.look.rest = Math.max(0, this.look.rest - dt);
-    if (this.look.rest === 0 && !this.tap) {
-      this.look.yaw *= Math.exp(-2 * dt);
-      this.look.pitch *= Math.exp(-2 * dt);
-    }
+    this.restLook(dt);
     const a = Math.atan2(this.rideDir.y, this.rideDir.x) - this.look.yaw;
     const dx = Math.cos(a);
     const dz = Math.sin(a);
@@ -2167,6 +2273,7 @@ export class World {
     this.walk.dispose();
     this.pin.dispose();
     this.traffic?.dispose();
+    this.bike?.dispose();
     const dom = this.renderer.domElement;
     window.clearTimeout(this.lockLater);
     dom.removeEventListener('pointerdown', this.onPointerDown);

@@ -1464,7 +1464,7 @@ dialog::backdrop {
 
 .help-columns {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 20px 28px;
   padding: 4px 18px 18px;
 }
@@ -1516,6 +1516,66 @@ kbd {
     0 0 3px var(--night),
     0 0 8px var(--night);
   pointer-events: none;
+}
+
+/* On the motorbike: speed, gear and revs */
+.clocks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clocks > .tool {
+  border-radius: 50%;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.clocks-dial {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 22px;
+  min-width: 236px;
+  padding: 7px 20px 11px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+}
+
+.clocks-dial p {
+  margin: 0;
+}
+
+.clocks-dial b {
+  color: #fff;
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.clocks-dial p:first-child b {
+  display: inline-block;
+  min-width: 2ch;
+  font-size: 2.1rem;
+  text-align: right;
+}
+
+.clocks-dial i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--turmeric);
+  transform-origin: left;
+}
+
+.clocks-dial i[data-high='true'] {
+  background: #ff5a3c;
 }
 
 /* Touch walking */
@@ -1995,6 +2055,7 @@ p.splash-text {
   }
 
   .app[data-mode='walk'] .compass,
+  .app[data-mode='bike'] .compass,
   .app[data-mode='ride'] .compass {
     display: none;
   }
@@ -2061,6 +2122,26 @@ p.splash-text {
 
   .app[data-mode='walk'] .hint {
     margin-bottom: 146px;
+  }
+
+  .app[data-mode='bike'] .hint {
+    order: -1;
+    margin-bottom: 158px;
+  }
+
+  /* Above the speed, so neither thumb hides it. */
+  .app[data-mode='bike'] .touch-walk {
+    bottom: calc(var(--safe-b) + 142px);
+  }
+
+  .clocks-dial {
+    gap: 14px;
+    min-width: 0;
+    padding: 5px 14px 9px;
+  }
+
+  .clocks-dial p:first-child b {
+    font-size: 1.7rem;
   }
 
   .help-columns {
