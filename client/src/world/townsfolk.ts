@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CROSSINGS } from '../kit/chowkJunction';
-import { Crowd, dress, KINDS, type Kind, type Look } from '../kit/people';
+import { CYCLE, type Clip } from '../kit/gait';
+import { Crowd, dress, type Look, type People } from '../kit/people';
 import { mulberry32 } from '../kit/random';
 import { signalState } from '../sim/signals';
 import type { Pulse } from './rhythm';
@@ -25,14 +26,19 @@ export interface Person {
   reach: number;
   role: Role;
   look: Look;
-  /** Below the ground: someone standing in the pond. */
+  /** Height of the ground, or below it for someone standing in the river. */
   y?: number;
+  /** What they do; by who they are when left out. */
+  clip?: Clip;
   /** Out when the level of their role is above this. */
   shy: number;
 }
 
 const PER_CROSSING = 5;
-const STEP = Math.PI / 0.68; // radians of the walking cycle per metre
+/** The most people drawn at once; those within `range` of the eye rarely reach half of it. */
+const CROWD = 700;
+/** Radians of the walking cycle per metre, for someone of size 1; children take more steps. */
+const STEP = (Math.PI * 2) / CYCLE;
 
 interface Crosser {
   a: readonly [number, number];
@@ -52,7 +58,10 @@ export class Townsfolk {
   private readonly here: Float32Array;
   private lastWalk = 'stop';
 
-  constructor(private readonly people: readonly Person[]) {
+  constructor(
+    private readonly people: readonly Person[],
+    bodies?: People | null,
+  ) {
     const rand = mulberry32(511);
     for (const c of CROSSINGS)
       for (let k = 0; k < PER_CROSSING; k++) {
@@ -69,9 +78,7 @@ export class Townsfolk {
         });
       }
     this.here = new Float32Array(people.length);
-    const counts = Object.fromEntries(KINDS.map((k) => [k, 0])) as Record<Kind, number>;
-    for (const { look } of [...people, ...this.crossers]) counts[look.kind]++;
-    this.crowd = new Crowd(counts);
+    this.crowd = new Crowd(Math.min(CROWD, people.length + this.crossers.length), bodies);
   }
 
   /** Everybody straight to where they belong at this hour: for a cut, not a passing hour. */
@@ -111,9 +118,14 @@ export class Townsfolk {
     range: number,
     level: Pulse & { holi: number; chhath: number },
     rain: number,
+    /** How finely to draw them, 1 on an ordinary laptop. */
+    sharp = 1,
+    /** Riders and passengers, put among the others. */
+    aboard?: (crowd: Crowd) => void,
   ) {
     const wet = rain > 0.25;
-    this.crowd.begin();
+    this.crowd.begin(camera, time, sharp);
+    aboard?.(this.crowd);
     this.people.forEach((p, i) => {
       // Rain keeps some people in.
       const about = p.role === 'always' ? 1 : level[p.role] * (1 - rain * 0.35);
@@ -128,7 +140,11 @@ export class Townsfolk {
       if (far > range) return;
       if (p.reach < 1) {
         const [ox, oz] = this.dodge(p.x, p.z);
-        this.crowd.put(p.look, p.x + ox, p.y ?? 0, p.z + oz, p.dx, p.dz, 0, 0, here, wet);
+        this.crowd.put(p.look, p.x + ox, p.y ?? 0, p.z + oz, p.dx, p.dz, {
+          clip: p.clip,
+          grown: here,
+          umbrella: wet,
+        });
         return;
       }
       const pace = (1 + p.look.who * 0.35) * (wet ? 1.25 : 1);
@@ -151,10 +167,12 @@ export class Townsfolk {
         p.z + p.dz * along + oz,
         hx / h,
         hz / h,
-        t * STEP,
-        0.55 + 0.45 * turn,
-        here,
-        wet,
+        {
+          phase: (t * STEP) / p.look.size,
+          stride: 0.55 + 0.45 * turn,
+          grown: here,
+          umbrella: wet,
+        },
       );
     });
 
@@ -178,18 +196,11 @@ export class Townsfolk {
       const x = c.a[0] + (ux / len) * s + (uz / len) * c.lane;
       const z = c.a[1] + (uz / len) * s - (ux / len) * c.lane;
       const [ox, oz] = this.dodge(x, z);
-      this.crowd.put(
-        c.look,
-        x + ox,
-        0,
-        z + oz,
-        (ux / len) * face,
-        (uz / len) * face,
-        moving ? time * c.speed * STEP : 0,
-        moving ? 1 : 0,
-        1,
-        wet,
-      );
+      this.crowd.put(c.look, x + ox, 0, z + oz, (ux / len) * face, (uz / len) * face, {
+        phase: moving ? (time * c.speed * STEP) / c.look.size : 0,
+        stride: moving ? 1 : 0,
+        umbrella: wet,
+      });
     });
     this.crowd.end();
   }

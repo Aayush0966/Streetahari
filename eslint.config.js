@@ -11,6 +11,7 @@ export default tseslint.config(
       'pipeline/**',
       'survey/**',
       'assets/**',
+      'aeris/**',
       'keystroke/vendor/**',
       'keystroke/art/sources/**',
     ],

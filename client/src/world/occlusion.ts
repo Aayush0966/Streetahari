@@ -55,12 +55,16 @@ export class OcclusionPass extends Pass {
         uniform vec2 uTexel;
         uniform float uScale;
         varying vec2 vUv;
-        vec3 view(vec2 uv) {
+        // Half-size pixels sit on the line between two of the depth's: without choosing one,
+        // rounding picks for each row, and the ground near the eye comes out striped.
+        vec2 pixel(vec2 uv) { return (floor(uv / uTexel + 0.01) + 0.5) * uTexel; }
+        vec3 view(vec2 at) {
+          vec2 uv = pixel(at);
           vec4 p = uUnproject * vec4(vec3(uv, texture2D(tDepth, uv).x) * 2.0 - 1.0, 1.0);
           return p.xyz / p.w;
         }
         void main() {
-          if (texture2D(tDepth, vUv).x >= 1.0) { gl_FragColor = vec4(1.0, ${FAR.toFixed(1)}, 0.0, 1.0); return; }
+          if (texture2D(tDepth, pixel(vUv)).x >= 1.0) { gl_FragColor = vec4(1.0, ${FAR.toFixed(1)}, 0.0, 1.0); return; }
           vec3 p = view(vUv);
           float dist = -p.z;
           // The slope here, from whichever neighbour lies on the same surface.

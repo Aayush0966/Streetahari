@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AERIS landing directions</title>
+<meta name="claude:search" content="Chooser for three animated 3D landing page designs for AERIS, an aviation platform: First light (a cinematic flight from Everest to Kathmandu), Wind tunnel (an interactive airspeed test on flat ice blue) and One day (a scale-model airport on orange). Open each one full size and switch between them.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shared/base.css">
+<style>
+:root{color-scheme:light;--navy:#07111F;--g:clamp(16px,2.6vw,40px)}
+body{background:#E6ECF2;color:var(--navy);font:400 17px/1.5 Archivo,Helvetica,sans-serif}
+#pick{min-height:100vh;padding:clamp(24px,4vh,44px) var(--g) 32px;display:flex;flex-direction:column;gap:clamp(20px,3.4vh,36px)}
+header{display:flex;justify-content:space-between;align-items:end;gap:14px 40px;flex-wrap:wrap}
+h1{font-size:clamp(30px,3.6vw,56px);font-weight:700;letter-spacing:-.03em;line-height:1.02}
+header p{max-width:44ch}
+.set{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g)}
+.set a{text-decoration:none;display:flex;flex-direction:column;gap:14px}
+.set figure{flex:1;min-height:clamp(300px,58vh,760px);position:relative;overflow:hidden;background:var(--b)}
+.set img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .9s cubic-bezier(.16,.8,.2,1)}
+.set a:hover img{transform:scale(1.035)}
+.set h2{font-size:clamp(22px,2vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.1;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.set h2 span{font-size:17px;font-weight:600;letter-spacing:0;border-bottom:2px solid currentColor;white-space:nowrap}
+.set p{max-width:46ch;margin-top:-4px}
+:focus-visible{outline:3px solid #FF692E;outline-offset:4px}
+#view{position:fixed;inset:0;display:none;grid-template-rows:auto minmax(0,1fr);background:var(--navy)}
+#view iframe{border:0;width:100%;height:100%;display:block;background:var(--b,#07111F)}
+#bar{display:flex;align-items:center;gap:4px;background:#fff;padding:0 calc(var(--g) - 12px);font-weight:600;font-size:16px;overflow-x:auto}
+#bar a{text-decoration:none;padding:13px 12px;white-space:nowrap;border-bottom:3px solid transparent}#bar a[aria-current]{border-color:#FF692E}#bar a:first-child{margin-right:auto;font-weight:500}
+.open #pick{display:none}.open #view{display:grid}
+@media(max-width:760px){.set{grid-template-columns:minmax(0,1fr);gap:38px}.set figure{flex:none;height:110vw;min-height:0}#bar{font-size:15px}#bar a{padding:12px 9px}}
+@media(prefers-reduced-motion:reduce){.set img{transition:none}}
+</style>
+</head>
+<body>
+<main id="pick">
+<header><h1>AERIS, three landing pages</h1><p>Open one and scroll. Each is a complete, animated design with the same aircraft and the same airport, told a different way.</p></header>
+<div class="set">
+<a href="#first-light" style="--b:#1b3558"><figure><img src="shared/stills/pick-first-light.webp" alt="First light: an airliner above the Himalaya at dawn"></figure><h2>First light <span>Open</span></h2><p>A film you scroll. The aircraft passes Everest at dawn, comes apart, and lands at Kathmandu at dusk.</p></a>
+<a href="#wind-tunnel" style="--b:#A8D9FF"><figure><img src="shared/stills/pick-wind-tunnel.webp" alt="Wind tunnel: an airliner in streaming air on ice blue"></figure><h2>Wind tunnel <span>Open</span></h2><p>A test you run. Drag the airspeed until the aircraft lifts off, open the engine, repaint the tail.</p></a>
+<a href="#one-day" style="--b:#FF692E"><figure><img src="shared/stills/pick-one-day.webp" alt="One day: a scale model of an airport on orange"></figure><h2>One day <span>Open</span></h2><p>A model you light. Drag the sun across the airport, from the first arrival to the last lamp.</p></a>
+</div></main>
+<div id="view"><nav id="bar" aria-label="Designs"><a href="#">All three</a><a href="#first-light">First light</a><a href="#wind-tunnel">Wind tunnel</a><a href="#one-day">One day</a></nav><div id="slot" style="min-height:0"></div></div>
+<script>
+const N = { 'first-light': ['First light', '#07111F'], 'wind-tunnel': ['Wind tunnel', '#A8D9FF'], 'one-day': ['One day', '#FF692E'] }, slot = document.getElementById('slot');
+function route() {
+  const k = location.hash.slice(1), on = k in N; document.documentElement.classList.toggle('open', on); slot.replaceChildren(); // only one 3D scene is ever alive
+  if (!on) return; const f = document.createElement('iframe'); f.title = N[k][0]; f.src = k + '.html'; f.allow = 'autoplay'; f.style.setProperty('--b', N[k][1]); slot.append(f); f.onload = () => f.focus();
+  for (const a of document.querySelectorAll('#bar a')) a.getAttribute('href') === '#' + k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+}
+addEventListener('hashchange', route); route();
+</script>
+</body></html>
