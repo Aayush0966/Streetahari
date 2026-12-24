@@ -23,3 +23,5 @@ client/src/sim/
 client/src/world/collision.ts
 client/src/world/collision.test.ts
 client/src/world/roads.ts
+keystroke/vendor
+keystroke/src/glyphs.js
