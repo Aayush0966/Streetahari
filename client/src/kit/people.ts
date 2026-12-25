@@ -1,3 +1,4 @@
+import { asset, unpacked } from './asset';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AIR_GLSL, airUniforms } from '../world/atmosphere';
@@ -106,6 +107,15 @@ export interface Model {
   body: Body;
 }
 
+const tints = new Map<string, THREE.Color>();
+
+/** A colour by its name, read once: hundreds of people are painted in every frame. */
+function tint(name: string) {
+  let c = tints.get(name);
+  if (!c) tints.set(name, (c = new THREE.Color(name)));
+  return c;
+}
+
 const VERTEX = 24; // bytes, see figures.py
 
 /** people.bin as figures.py writes it. */
@@ -194,13 +204,13 @@ export interface People {
 }
 
 export async function loadPeople(signal?: AbortSignal, anisotropy = 4): Promise<People> {
-  const res = await fetch('/people/people.bin', { signal });
+  const res = await fetch(asset('/people/people.bin'), { signal });
   if (!res.ok) throw new Error(`people.bin: ${res.status}`);
-  const models = readPeople(await res.arrayBuffer());
+  const models = readPeople(await unpacked(res));
   const loader = new THREE.TextureLoader();
   const skins = await Promise.all(
     models.map(async ({ name }) => {
-      const t = await loader.loadAsync(`/people/${name}.webp`);
+      const t = await loader.loadAsync(asset(`/people/${name}.webp`));
       t.flipY = false;
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = Math.min(4, anisotropy);
@@ -587,7 +597,7 @@ export class Crowd {
       this.umbrellas.setMatrixAt(this.open, this.m);
       this.umbrellas.setColorAt(
         this.open++,
-        this.c.set(UMBRELLAS[Math.floor(look.who * 997) % UMBRELLAS.length]!),
+        tint(UMBRELLAS[Math.floor(look.who * 997) % UMBRELLAS.length]!),
       );
     } else if (clip === 'phone' && stride < 0.1 && this.calls < this.most) {
       const { front } = this.models[i]!.body;
@@ -606,7 +616,7 @@ export class Crowd {
     this.flat.multiplyMatrices(m, this.head(i, clip));
     this.helmets.setMatrixAt(this.covered, this.flat);
     const c = HELMETS[Math.floor(look.who * 4409) % HELMETS.length]!;
-    this.helmets.setColorAt(this.covered++, this.c.set(c));
+    this.helmets.setColorAt(this.covered++, tint(c));
   }
 
   /** The middle of the head, holding still in `clip`. */
@@ -643,12 +653,12 @@ export class Crowd {
     if (slot.n >= slot.mesh.instanceMatrix.count) return;
     const n = slot.n++;
     slot.mesh.setMatrixAt(n, m);
-    slot.mesh.setColorAt(n, this.c.set(look.a));
+    slot.mesh.setColorAt(n, tint(look.a));
     const g = slot.mesh.geometry;
     const jeans = this.models[i]!.name === 'nani';
-    this.c.set(jeans ? JEANS[Math.floor(look.who * 503) % JEANS.length]! : look.b);
+    const lower = tint(jeans ? JEANS[Math.floor(look.who * 503) % JEANS.length]! : look.b);
     (g.getAttribute('aWear') as THREE.BufferAttribute).setXYZW(
-      n, this.c.r, this.c.g, this.c.b, look.who,
+      n, lower.r, lower.g, lower.b, look.who,
     ); // prettier-ignore
     const row = (clip: Clip, t: number) =>
       i * ROWS + CLIP_ROW[clip] + (t - Math.floor(t)) * CLIPS[clip].frames;

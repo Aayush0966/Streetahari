@@ -1,3 +1,5 @@
+import { asset } from '../kit/asset';
+
 /**
  * How green the city is, spot by spot, from the satellite picture the land is drawn with
  * (Sentinel-2, 10 m to a pixel): roofs, concrete and swept earth reflect much more blue
@@ -52,7 +54,8 @@ export function greenness(green: number, blue: number) {
 export async function loadGreen(): Promise<Green | null> {
   try {
     const img = new Image();
-    img.src = '/textures/land.webp';
+    img.crossOrigin = 'anonymous'; // asked for like the texture of the land, so fetched once
+    img.src = asset('/textures/land.webp');
     await img.decode();
     const per = img.width / LAND;
     const size = Math.round(HALF * 2 * per);

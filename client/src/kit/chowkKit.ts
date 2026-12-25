@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { plainBox } from './boxes';
 import { lightRooms } from './nightGlass';
 import { applyWeathering } from './weathering';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -306,7 +307,7 @@ export class Elev {
     kind: Bucket = 'masonry',
   ) {
     if (w <= 0 || h <= 0 || d <= 0) return;
-    this.put(new THREE.BoxGeometry(w, h, d).translate(x + w / 2, y + h / 2, z + d / 2), colour, kind);
+    this.put(plainBox(x + w / 2, y + h / 2, z + d / 2, w, h, d), colour, kind);
   }
 
   skin(

@@ -1,3 +1,4 @@
+import { asset } from '../kit/asset';
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import { NIGHT } from './daylight';
@@ -13,7 +14,7 @@ import type { CityExtras } from './extras';
 const HALF = 8000;
 
 export function buildLand(): THREE.Mesh {
-  const map = new THREE.TextureLoader().load('/textures/land.webp');
+  const map = new THREE.TextureLoader().load(asset('/textures/land.webp'));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 16;
   const mat = new THREE.MeshLambertMaterial({ map });

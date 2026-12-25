@@ -1,3 +1,4 @@
+import { asset } from '../kit/asset';
 import type { Tin } from '../kit/housePlan';
 
 /**
@@ -34,7 +35,7 @@ const EMPTY: CityExtras = {
 
 export async function loadExtras(signal?: AbortSignal): Promise<CityExtras> {
   try {
-    const res = await fetch('/tiles/extras.json', { signal });
+    const res = await fetch(asset('/tiles/extras.json'), { signal });
     if (!res.ok || !res.headers.get('content-type')?.includes('json')) return EMPTY;
     const data = (await res.json()) as CityExtras;
     return data.version === 1 ? { ...EMPTY, ...data } : EMPTY;

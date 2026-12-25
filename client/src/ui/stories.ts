@@ -1,3 +1,4 @@
+import { asset } from '../kit/asset';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Lang } from '../i18n';
 import type { LandmarkRecord } from '../world/phase0';
@@ -23,7 +24,7 @@ export function useStories(landmarks: LandmarkRecord[] | null, lang: Lang, untit
   useEffect(() => {
     if (!landmarks) return;
     const stop = new AbortController();
-    fetch('/stories/stories.json', { signal: stop.signal })
+    fetch(asset('/stories/stories.json'), { signal: stop.signal })
       .then((r) => (r.ok ? (r.json() as Promise<{ stories: Story[] }>) : { stories: [] }))
       .then((f) => setStories(f.stories.filter((s) => landmarks.some((lm) => lm.id === s.lm))))
       .catch(() => {}); // the city stands without its stories

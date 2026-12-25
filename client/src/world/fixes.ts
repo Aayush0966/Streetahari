@@ -1,3 +1,4 @@
+import { asset } from '../kit/asset';
 import { FINISH, type Finish, type HouseFix } from '../kit/housePlan';
 
 /**
@@ -56,7 +57,7 @@ export const loadFixes = (signal?: AbortSignal) => load('/fixes/buildings.json',
 
 async function load(url: string, signal?: AbortSignal): Promise<Fixes> {
   try {
-    const res = await fetch(url, { signal });
+    const res = await fetch(asset(url), { signal });
     if (!res.ok || !res.headers.get('content-type')?.includes('json')) return {};
     return cleanFixes(await res.json());
   } catch {

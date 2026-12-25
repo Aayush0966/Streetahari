@@ -162,6 +162,10 @@ export class Houses {
     return this.roofs.update(camera, details * ROOF_REACH, budget) || near;
   }
 
+  set finish(f: (block: THREE.Object3D) => void) {
+    this.near.finish = this.roofs.finish = f;
+  }
+
   /** Blocks near the visitor that are still to be dressed. */
   get pending() {
     return this.near.pending + this.roofs.pending;

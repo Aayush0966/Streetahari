@@ -1,3 +1,4 @@
+import { asset } from './asset';
 import * as THREE from 'three';
 import type { BuildingRecord, Ring } from '../world/phase0';
 
@@ -232,7 +233,7 @@ export interface FacadeAtlas {
 /** Load the atlas + map; resolves to null (procedural facades only) if they're missing. */
 export async function loadFacadeDoc(url = FACADES_URL): Promise<FacadeAtlasDoc | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(asset(url));
     if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null;
     const doc = (await res.json()) as FacadeAtlasDoc;
     return doc.version === 1 ? doc : null;
@@ -250,7 +251,7 @@ export async function createFacadeAtlas(
   const table = buildFacadeTable(buildings, doc);
   if (!table.index.size) return null;
   const texture = await new THREE.TextureLoader().loadAsync(
-    new URL(doc.atlas, new URL(url, location.href)).href,
+    asset(new URL(doc.atlas, new URL(url, location.href)).pathname),
   );
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.flipY = false; // uv v runs down the image, as the JSON rects do

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { standStill } from '../kit/still';
 
 /**
  * Small things that only exist near the visitor. The city is cut into square blocks; what
@@ -24,6 +25,8 @@ export class BlockStream {
   readonly group = new THREE.Group();
   private readonly blocks = new Map<string, Block>();
   private waiting = 0;
+  /** Last touches to a block that has just been put up, such as its surfaces. */
+  finish?: (block: THREE.Object3D) => void;
 
   constructor(
     name: string,
@@ -90,6 +93,8 @@ export class BlockStream {
       made.visible = d < range;
       shown ||= made.visible;
       this.group.add(made);
+      standStill(made);
+      this.finish?.(made);
     }
     return shown;
   }
