@@ -10,6 +10,16 @@ it('keeps ordinary links and untrusted frames out of the Orbit path', () => {
   expect(orbitParent(true, '?arrival=orbit', origin + '.example.org')).toBeNull();
 });
 
+it('accepts the Apogee production Vercel domain as an Orbit parent', () => {
+  const domain = 'https://apogee-theta-dusky.vercel.app';
+  expect(orbitParent(true, '?arrival=orbit', domain + '/explore')).toBe(domain);
+  expect(orbitParent(true, '?arrival=orbit', domain)).toBe(domain);
+  expect(orbitParent(true, '?arrival=orbit', domain + '.example.org')).toBeNull();
+  expect(
+    orbitParent(true, '?arrival=orbit', 'https://evil-apogee-theta-dusky.vercel.app'),
+  ).toBeNull();
+});
+
 it('holds the first frame until the embedding Orbit requests it, exactly once', () => {
   const parent = { postMessage: vi.fn() };
   const events = new EventTarget();
