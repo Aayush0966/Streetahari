@@ -57,6 +57,22 @@ export function lightRooms<M extends THREE.MeshStandardMaterial>(
         }`,
       )
       .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        ${
+          tiles
+            ? /* glsl */ `{
+          // By day the painted glass is dark, with only a trace of its tint and of the room.
+          vec2 at = vMapUv;
+          if (${tiles.glass}) {
+            float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+            diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.3) * mix(0.22, 0.45, paneHash(13.0));
+          }
+        }`
+            : ''
+        }`,
+      )
+      .replace(
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
         if (uNight > 0.01) {
@@ -79,6 +95,6 @@ export function lightRooms<M extends THREE.MeshStandardMaterial>(
         }`,
       );
   };
-  material.customProgramCacheKey = () => `night-rooms-v3-${sheet}`;
+  material.customProgramCacheKey = () => `night-rooms-v4-${sheet}`;
   return material;
 }

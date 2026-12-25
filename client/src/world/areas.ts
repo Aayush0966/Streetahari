@@ -147,7 +147,7 @@ function gardenGroup(areas: AreaRecord[]): THREE.Group | null {
     }
   });
 
-  const shrubGeo = crownGeometry(18, 1.1).scale(0.7, 0.7, 0.7);
+  const shrubGeo = crownGeometry(18, 1.1, true).scale(0.7, 0.7, 0.7);
   const shrubMesh = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubs.length);
   shrubs.forEach((mat, i) => shrubMesh.setMatrixAt(i, mat));
   shrubMesh.castShadow = true;

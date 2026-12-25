@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from '../world/atmosphere';
 import { bananaGeometry, palmGeometry, palmMaterial } from './palms';
+import { LazyPicture } from './lazyPicture';
 import { mulberry32 } from './random';
 
 /**
@@ -33,47 +34,16 @@ export function treeSpots(flat: readonly number[]): TreeSpot[] {
   return out;
 }
 
-const GREENS = ['#9CB86C', '#8AAA5C', '#A6BE74', '#7F9F58', '#AFC07C', '#90AD62'];
+const GREENS = ['#7E9A52', '#6C8C45', '#889F58', '#5F8040', '#909E5E', '#728F4B'];
 
-let leaves: THREE.Texture | null = null;
-function leafTexture() {
-  if (leaves || typeof document === 'undefined') return leaves;
-  const S = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const rand = mulberry32(12);
-  g.strokeStyle = 'rgba(96,78,50,1)';
-  g.lineWidth = 2.5;
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7) * Math.PI * 2;
-    g.beginPath();
-    g.moveTo(S / 2, S / 2);
-    g.lineTo(S / 2 + Math.cos(a) * 84, S / 2 + Math.sin(a) * 84);
-    g.stroke();
-  }
-  for (let k = 0; k < 190; k++) {
-    const a = rand() * Math.PI * 2;
-    const d = Math.sqrt(rand()) * 108;
-    const tone = 165 + rand() * 90;
-    g.save();
-    g.translate(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d);
-    g.rotate(a + (rand() - 0.5) * 2);
-    g.fillStyle = `rgb(${tone * 0.94},${tone},${tone * 0.8})`;
-    g.beginPath();
-    g.ellipse(0, 0, 7 + rand() * 6, 3 + rand() * 2.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-  }
-  leaves = new THREE.CanvasTexture(c);
-  leaves.colorSpace = THREE.SRGBColorSpace;
-  leaves.anisotropy = 4;
-  return leaves;
-}
+/** Twigs modelled leaf by leaf (pipeline/blender/foliage.py): broad leaves left, small right. */
+export const leafPicture = new LazyPicture('/textures/leaves.webp');
 
-/** Unit crown (radius 1, centred): leaf cards that share one round shading normal field. */
-export function crownGeometry(cards: number, size: number) {
+/**
+ * Unit crown (radius 1, centred): leaf cards that share one round shading normal field. `small`
+ * leaves are for hedges and shrubs.
+ */
+export function crownGeometry(cards: number, size: number, small = false) {
   const rand = mulberry32(cards * 31);
   const pos: number[] = [];
   const nrm: number[] = [];
@@ -90,17 +60,21 @@ export function crownGeometry(cards: number, size: number) {
     const c = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring).multiplyScalar(reach);
     q.setFromEuler(new THREE.Euler(rand() * 6.3, rand() * 6.3, rand() * 6.3));
     const s = size * (0.8 + rand() * 0.45);
+    // Twigs face every way: some catch the sun, their neighbours do not.
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    if (face.dot(c) < 0) face.negate();
     const quad = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
     for (let i = 0; i < 12; i += 2) {
       v.set((quad[i]! * s) / 2, (quad[i + 1]! * s) / 2, 0)
         .applyQuaternion(q)
         .add(c);
       pos.push(v.x, v.y, v.z);
-      const shade = 0.72 + 0.5 * THREE.MathUtils.clamp(v.length() * 0.62 + v.y * 0.38, 0, 1);
+      const open = THREE.MathUtils.clamp(v.length() * 0.62 + v.y * 0.38, 0, 1);
+      const shade = 0.2 + 0.75 * open * open + 0.2 * open; // dark within and below
       v.y += 0.35;
-      v.normalize();
+      v.normalize().addScaledVector(face, 0.8).normalize();
       nrm.push(v.x, v.y, v.z);
-      uv.push(quad[i]! * 0.5 + 0.5, quad[i + 1]! * 0.5 + 0.5);
+      uv.push(quad[i]! * 0.25 + (small ? 0.75 : 0.25), quad[i + 1]! * 0.5 + 0.5);
       col.push(shade, shade, shade);
     }
   }
@@ -177,8 +151,8 @@ function trunkGeometry() {
 
 export function leafMaterial() {
   const mat = new THREE.MeshLambertMaterial({
-    map: leafTexture(),
-    alphaTest: 0.42,
+    map: leafPicture.texture,
+    alphaTest: 0.4,
     side: THREE.DoubleSide,
     vertexColors: true,
   });

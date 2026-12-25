@@ -217,7 +217,7 @@ export class Pokhari {
       }
     });
     const leaf = leafMaterial();
-    return this.instances(crownGeometry(16, 1.0), items, 'flower beds', leaf);
+    return this.instances(crownGeometry(16, 1.0, true), items, 'flower beds', leaf);
   }
 
   private lotus(edge: Edge[], rand: () => number) {
@@ -302,7 +302,7 @@ export class Pokhari {
     });
     this.group.add(
       buildTrees(spots, true),
-      this.instances(crownGeometry(30, 0.85), shrubs, 'pond shrubs', leafMaterial()),
+      this.instances(crownGeometry(30, 0.85, true), shrubs, 'pond shrubs', leafMaterial()),
     );
   }
 

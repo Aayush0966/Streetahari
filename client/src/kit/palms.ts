@@ -1,58 +1,16 @@
 import * as THREE from 'three';
-import { mulberry32 } from './random';
+import { LazyPicture } from './lazyPicture';
 
 /**
  * The betel-nut and coconut palms and the banana clumps of the gardens of the eastern Terai:
  * a slim trunk with feather leaves, or broad torn leaves straight from the ground.
  */
 
-let leaf: THREE.Texture | null = null;
-/** Left half: a feather leaf; right half: a banana leaf; the strip on top is solid. */
-function leafTexture() {
-  if (leaf || typeof document === 'undefined') return leaf;
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 256;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const rand = mulberry32(44);
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, 128, 10);
-  for (let y = 18; y < 250; y += 5)
-    for (const s of [-1, 1]) {
-      const reach = 28 * Math.sin(Math.PI * Math.min(1, 0.16 + ((250 - y) / 232) * 0.86)) + 3;
-      const tone = 170 + rand() * 80;
-      g.strokeStyle = `rgb(${tone * 0.95},${tone},${tone * 0.8})`;
-      g.lineWidth = 3.4;
-      g.beginPath();
-      g.moveTo(32, y);
-      g.lineTo(32 + s * reach, y - 9 - rand() * 5);
-      g.stroke();
-    }
-  g.fillStyle = '#e9e6c0';
-  g.fillRect(30, 14, 4, 240);
-  g.fillStyle = '#dfe8c8';
-  g.beginPath();
-  g.ellipse(96, 134, 27, 118, 0, 0, Math.PI * 2);
-  g.fill();
-  g.globalCompositeOperation = 'destination-out';
-  g.lineWidth = 2.5;
-  for (let k = 0; k < 15; k++) {
-    const y = 40 + rand() * 190;
-    const s = rand() < 0.5 ? -1 : 1;
-    g.beginPath();
-    g.moveTo(96 + s * (5 + rand() * 9), y);
-    g.lineTo(96 + s * 30, y - 5);
-    g.stroke();
-  }
-  g.globalCompositeOperation = 'source-over';
-  g.fillStyle = '#fbf9de';
-  g.fillRect(94, 14, 4, 240);
-  leaf = new THREE.CanvasTexture(c);
-  leaf.colorSpace = THREE.SRGBColorSpace;
-  leaf.anisotropy = 4;
-  return leaf;
-}
+/**
+ * Left half: a feather leaf; right half: a banana leaf; the strip on top is white, for trunks.
+ * Made in Blender (pipeline/blender/foliage.py).
+ */
+export const palmPicture = new LazyPicture('/textures/palms.webp');
 
 class Shape {
   readonly pos: number[] = [];
@@ -143,15 +101,14 @@ export function palmGeometry(plain = false) {
   const s = new Shape();
   if (plain) {
     s.trunk(9.8, 0.16, 0.12, '#8B8A6C', 3);
-    for (let k = 0; k < 6; k++)
-      s.leaf(9.7, k * 2.4, k < 3 ? 0.95 : 0.4, 2.5, 1.35, 0, '#5F8238', 2);
+    for (let k = 0; k < 6; k++) s.leaf(9.7, k * 2.4, k < 3 ? 0.95 : 0.4, 2.5, 1.5, 0, '#7F9E4C', 2);
     return s.build();
   }
   s.trunk(8.9, 0.13, 0.085, '#8F8877');
   s.trunk(1.1, 0.1, 0.07, '#7C9A4E'); // the green neck under the leaves
   for (let i = s.pos.length - 30 * 3 + 1; i < s.pos.length; i += 3) s.pos[i]! += 8.7;
-  for (let k = 0; k < 10; k++)
-    s.leaf(9.7, k * 2.4, k < 4 ? 1.05 : k < 7 ? 0.62 : 0.15, 2.5, 0.95, 0, k < 7 ? '#5F8238' : '#7A8A3E'); // prettier-ignore
+  for (let k = 0; k < 15; k++)
+    s.leaf(9.7, k * 2.4, 1.2 - k * 0.09, 2.6, 1.15, 0, k < 12 ? '#7F9E4C' : '#A0A05A'); // prettier-ignore
   return s.build();
 }
 
@@ -177,7 +134,7 @@ export function bananaGeometry() {
 
 export function palmMaterial() {
   return new THREE.MeshLambertMaterial({
-    map: leafTexture(),
+    map: palmPicture.texture,
     alphaTest: 0.45,
     side: THREE.DoubleSide,
     vertexColors: true,

@@ -29,6 +29,9 @@ const ROWS = LEVELS.length / COLUMNS;
 const RAYS = 64;
 const SLICES = 16;
 
+/** How much stronger the sun is where its shade is traced and not guessed. */
+export const SUN = 1.5;
+
 const glslFloats = (a: readonly number[]) => a.map((v) => v.toFixed(2)).join(', ');
 
 const uniforms = {
@@ -146,7 +149,7 @@ vec3 seen(vec3 o, vec3 d) {
     vec3 p = o + d * down;
     p.y = 0.3;
     vec3 e2 = uSunE * max(uSunAt.y, 0.0) * lit(p) / 3.14159;
-    return vec3(0.33, 0.305, 0.265) * (e2 + ambient(p, vec3(0.0, 1.0, 0.0)));
+    return vec3(0.27, 0.24, 0.2) * (e2 + ambient(p, vec3(0.0, 1.0, 0.0)));
   }
   return sky(d);
 }
@@ -404,10 +407,10 @@ export class BounceLight {
   set(L: Daylight, day: number) {
     const u = this.trace.uniforms;
     (u.uSunAt!.value as THREE.Vector3).copy(L.keyDir);
-    (u.uSunE!.value as THREE.Color).copy(L.keyColour).multiplyScalar(L.keyIntensity * 1.3);
+    (u.uSunE!.value as THREE.Color).copy(L.keyColour).multiplyScalar(L.keyIntensity * SUN);
     const high = u.uSkyHigh!.value as THREE.Color;
     const rim = u.uSkyRim!.value as THREE.Color;
-    const power = 0.24 + 0.34 * day;
+    const power = 0.24 + 0.2 * day;
     high.copy(L.hemiSky).lerp(L.skyTop, 0.22).multiplyScalar(power);
     rim
       .copy(L.hemiSky)
