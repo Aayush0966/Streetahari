@@ -64,7 +64,9 @@ def mesh(name, verts, faces, colours, rough) -> bpy.types.Object:
     m.polygons.foreach_set("loop_start", np.arange(0, faces.size, k, dtype=np.int32))
     m.update(calc_edges=True)
     a = m.attributes.new("tone", "FLOAT_COLOR", "POINT")
-    rgba = np.concatenate([colours, np.broadcast_to(np.reshape(rough, (-1, 1)), (len(verts), 1))], 1)
+    rgba = np.concatenate(
+        [colours, np.broadcast_to(np.reshape(rough, (-1, 1)), (len(verts), 1))], 1
+    )
     a.data.foreach_set("color", rgba.astype(np.float32).ravel())
     m.polygons.foreach_set("use_smooth", np.ones(len(faces), dtype=bool))
     o = bpy.data.objects.new(name, m)
@@ -202,7 +204,10 @@ def asphalt(n):
     colour = mixc(np.broadcast_to(tar, (n, n, 3)), dust, dusty)
     colour = colour * (0.85 + 0.3 * fine[..., None])
     sheet(tile, height, colour, 0.86 - 0.1 * (1 - dusty))
-    for count, low, high, sink, seed in ((26000, 0.0028, 0.0052, 0.62, 0), (6500, 0.005, 0.0085, 0.7, 1)):
+    for count, low, high, sink, seed in (
+        (26000, 0.0028, 0.0052, 0.62, 0),
+        (6500, 0.005, 0.0085, 0.7, 1),
+    ):
         x, y = spread(tile, count, high)
         k = len(x)
         size = RNG.uniform(low, high, k)
@@ -210,14 +215,34 @@ def asphalt(n):
         gone |= RNG.random(k) < 0.12 + 0.12 * smooth(0.6, 0.95, sample(wide, x, y, tile))
         x, y, size = x[~gone], y[~gone], size[~gone]
         k = len(x)
-        c = tones(k, "8b8780", "7a7670", "9c968b", "6b6862", "a69a86", "8a7667", "c4beb2",
-                  weights=[0.26, 0.24, 0.17, 0.14, 0.1, 0.06, 0.03])
+        c = tones(
+            k,
+            "8b8780",
+            "7a7670",
+            "9c968b",
+            "6b6862",
+            "a69a86",
+            "8a7667",
+            "c4beb2",
+            weights=[0.26, 0.24, 0.17, 0.14, 0.1, 0.06, 0.03],
+        )
         # Dust lies on the stones too, less where tyres run.
         film = 0.2 + 0.1 * smooth(0.45, 0.9, sample(wide, x, y, tile))
         c = c * (1 - film[:, None]) + dust * film[:, None]
         z = sample(height, x, y, tile)
-        scatter(f"stones{seed}", tile, pebbles(6, 2, 1.0, (0.5, 0.8)), x, y, z, size, c,
-                RNG.uniform(0.55, 0.8, k), sink, 0.12)
+        scatter(
+            f"stones{seed}",
+            tile,
+            pebbles(6, 2, 1.0, (0.5, 0.8)),
+            x,
+            y,
+            z,
+            size,
+            c,
+            RNG.uniform(0.55, 0.8, k),
+            sink,
+            0.12,
+        )
     return tile, 0.012
 
 
@@ -228,13 +253,26 @@ def soil(n):
     fine, grain = noise(n, 40, 200, 1.0, 13), noise(n, 200, 500, 0.2, 14)
     height = 0.02 * wide + 0.013 * mid + 0.0035 * fine + 0.0012 * grain
     pale, dark = lin(0.665, 0.585, 0.47), lin(0.47, 0.385, 0.285)
-    colour = mixc(np.broadcast_to(dark, (n, n, 3)), pale, np.clip(0.15 + 0.75 * mid + 0.3 * (fine - 0.5), 0, 1))
+    colour = mixc(
+        np.broadcast_to(dark, (n, n, 3)),
+        pale,
+        np.clip(0.15 + 0.75 * mid + 0.3 * (fine - 0.5), 0, 1),
+    )
     colour = colour * (0.88 + 0.24 * grain[..., None])
     sheet(tile, height, colour, np.full((n, n), 0.96))
     crowd = smooth(0.35, 0.8, noise(n, 1, 9, 1.0, 15))
     for name, count, low, high, sink, level, cols, w in (
         ("grit", 30000, 0.0018, 0.004, 0.45, 1, ("9d8f7a", "857866", "b3a68f", "6d6457"), None),
-        ("gravel", 4200, 0.005, 0.012, 0.5, 2, ("9a9186", "7f7a72", "b0a593", "8d7762", "6c6a66"), None),
+        (
+            "gravel",
+            4200,
+            0.005,
+            0.012,
+            0.5,
+            2,
+            ("9a9186", "7f7a72", "b0a593", "8d7762", "6c6a66"),
+            None,
+        ),
         ("pebble", 260, 0.012, 0.026, 0.55, 3, ("8f8a82", "a39a8c", "77736d", "9b7f68"), None),
         ("brick", 160, 0.006, 0.02, 0.5, 2, ("a8583e", "b46a4c", "8f4634"), None),
     ):
@@ -247,8 +285,19 @@ def soil(n):
         film = RNG.uniform(0.15, 0.5, k)[:, None]
         c = c * (1 - film) + pale * film
         flat = (0.35, 0.6) if name == "brick" else (0.5, 0.95)
-        scatter(name, tile, pebbles(7, level, 0.9, flat), x, y, sample(height, x, y, tile), size, c,
-                np.full(k, 0.9), sink, 0.35)
+        scatter(
+            name,
+            tile,
+            pebbles(7, level, 0.9, flat),
+            x,
+            y,
+            sample(height, x, y, tile),
+            size,
+            c,
+            np.full(k, 0.9),
+            sink,
+            0.35,
+        )
     # Dry leaves: curled lozenges, a few to the square metre.
     u, v = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(-1, 1, 7))
     leaves = []
@@ -262,8 +311,19 @@ def soil(n):
         leaves.append((np.stack([u, v * half, z], -1).reshape(-1, 3), np.concatenate([t1, t2])))
     k = 46
     x, y = RNG.uniform(0, tile, (2, k))
-    scatter("leaves", tile, leaves, x, y, sample(height, x, y, tile) + 0.004, RNG.uniform(0.018, 0.04, k),
-            tones(k, "8a6a3c", "a07b45", "6b5233", "75703c", spread_=0.15), np.full(k, 0.75), 0.25, 0.25)
+    scatter(
+        "leaves",
+        tile,
+        leaves,
+        x,
+        y,
+        sample(height, x, y, tile) + 0.004,
+        RNG.uniform(0.018, 0.04, k),
+        tones(k, "8a6a3c", "a07b45", "6b5233", "75703c", spread_=0.15),
+        np.full(k, 0.75),
+        0.25,
+        0.25,
+    )
     return tile, 0.05
 
 
@@ -283,17 +343,33 @@ def brick(n):
         pick = lambda q: q[((v + 1) * 20).astype(int), ((u + 1) * 31).astype(int)]  # noqa: E731
         edge = np.minimum((1 - np.abs(u)) * 0.115, (1 - np.abs(v)) * 0.034)
         chip = 0.0035 + 0.006 * pick(a)
-        z = 0.011 * smooth(0, chip, edge) + 0.0035 * (pick(a) - 0.5) + 0.0022 * (pick(b) - 0.5) - 0.004
+        z = (
+            0.011 * smooth(0, chip, edge)
+            + 0.0035 * (pick(a) - 0.5)
+            + 0.0022 * (pick(b) - 0.5)
+            - 0.004
+        )
         x = u * 0.1135 + 0.003 * (pick(b) - 0.5)
         y = v * 0.0335 + 0.003 * (pick(a) - 0.5)
         g = np.arange(u.size).reshape(u.shape)
         t1 = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:]], -1).reshape(-1, 3)
         t2 = np.stack([g[:-1, :-1], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 3)
         tint = 0.82 + 0.3 * pick(a) + 0.16 * (pick(b) - 0.5)
-        shapes.append((np.stack([x, y, z], -1).reshape(-1, 3), np.concatenate([t1, t2]), tint.ravel()))
+        shapes.append(
+            (np.stack([x, y, z], -1).reshape(-1, 3), np.concatenate([t1, t2]), tint.ravel())
+        )
     vs, fs, cs, rs, base = [], [], [], [], 0
-    look = tones(8 * 24, "a85e44", "b56f52", "96503b", "bd7f60", "7d4537", "a4705a", spread_=0.09,
-                 weights=[0.3, 0.22, 0.2, 0.12, 0.08, 0.08])
+    look = tones(
+        8 * 24,
+        "a85e44",
+        "b56f52",
+        "96503b",
+        "bd7f60",
+        "7d4537",
+        "a4705a",
+        spread_=0.09,
+        weights=[0.3, 0.22, 0.2, 0.12, 0.08, 0.08],
+    )
     for row in range(24):
         for col in range(-1, 9):
             i = row * 8 + col % 8
@@ -355,10 +431,16 @@ def concrete(n):
     g = np.random.default_rng(42)
     f = np.fft.fftfreq(n) * n
     fx, fy = np.meshgrid(f, f)
-    amp = np.where((np.abs(fy) > 20) & (np.abs(fy) < 300) & (np.abs(fx) < 14), 1 / np.abs(fy).clip(1) ** 0.5, 0)
+    amp = np.where(
+        (np.abs(fy) > 20) & (np.abs(fy) < 300) & (np.abs(fx) < 14), 1 / np.abs(fy).clip(1) ** 0.5, 0
+    )
     z = np.fft.ifft2(amp * np.exp(2j * np.pi * g.random((n, n)))).real
     grain = (z.ravel().argsort().argsort() / (n * n - 1)).reshape(n, n)
-    cloud, mid, sand = noise(n, 1, 9, 1.5, 43), noise(n, 8, 60, 1.2, 44), noise(n, 200, 500, 0.2, 45)
+    cloud, mid, sand = (
+        noise(n, 1, 9, 1.5, 43),
+        noise(n, 8, 60, 1.2, 44),
+        noise(n, 200, 500, 0.2, 45),
+    )
     height = 0.0011 * lift[:, None] + 0.0009 * grain + 0.002 * cloud + 0.0012 * mid + 0.0004 * sand
     fin = np.exp(-((seam / 0.004) ** 2))[:, None] * (noise(n, 2, 40, 1.0, 46) - 0.35)
     height = height + 0.0035 * fin
@@ -489,11 +571,16 @@ def photograph(name, size, out):
 
     def save(kind, *channels):
         v = np.dstack(channels)[::-1]
-        Image.fromarray((np.clip(v, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, f"{name}_{kind}.png"))
+        Image.fromarray((np.clip(v, 0, 1) * 255 + 0.5).astype(np.uint8)).save(
+            os.path.join(out, f"{name}_{kind}.png")
+        )
 
     save("colour", srgb, h)
     save("relief", n[..., 0], n[..., 1], a, 1 - g[..., 0])
-    print(f"{name}: tile {tile} m, height {hi - lo:.4f} m, colour {rgb.mean((0, 1)).round(3)}, shade {a.mean():.3f}")
+    print(
+        f"{name}: tile {tile} m, height {hi - lo:.4f} m, "
+        f"colour {rgb.mean((0, 1)).round(3)}, shade {a.mean():.3f}"
+    )
 
 
 ORDER = ("plaster", "concrete", "asphalt", "soil", "brick")  # as SURFACE in surfaces.ts
@@ -506,7 +593,9 @@ def pack(src, to):
     for name in ORDER:
         c = np.asarray(Image.open(os.path.join(src, f"{name}_colour.png")), float) / 255
         r = np.asarray(Image.open(os.path.join(src, f"{name}_relief.png")), float) / 255
-        rgb = np.where(c[..., :3] <= 0.04045, c[..., :3] / 12.92, ((c[..., :3] + 0.055) / 1.055) ** 2.4)
+        rgb = np.where(
+            c[..., :3] <= 0.04045, c[..., :3] / 12.92, ((c[..., :3] + 0.055) / 1.055) ** 2.4
+        )
         rgb = rgb * r[..., 2:3]
         skins.append(np.sqrt(np.clip(rgb / rgb.mean((0, 1)) * 0.25, 0, 1)))
         relief.append(np.dstack([r[..., 0], r[..., 1], c[..., 3]]))
