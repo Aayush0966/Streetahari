@@ -1928,6 +1928,15 @@ p.splash-text {
 }
 
 @media (max-height: 520px) {
+  /* The riding stick is placed from this box, so it reaches from edge to edge. */
+  .bottom {
+    width: calc(100vw - var(--safe-l) - var(--safe-r));
+  }
+
+  .bottom .touch-walk {
+    inset: auto 0 0 !important;
+  }
+
   .touch-walk {
     bottom: var(--safe-b);
   }
@@ -1941,7 +1950,7 @@ p.splash-text {
     max-width: 60vw;
   }
 
-  .app[data-mode='walk'] .hint {
+  .app:is([data-mode='walk'], [data-mode='bike']) .hint {
     max-width: 36vw;
     margin-bottom: 0;
   }
