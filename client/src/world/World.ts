@@ -298,6 +298,12 @@ export class World {
   private readonly desktop: boolean;
   private watch: FrameWatch;
   private ready = false;
+  private awaitingOrbit = false;
+
+  /** Keep the first frame while Orbit is still approaching Earth. */
+  parkForOrbit(parked: boolean) {
+    this.awaitingOrbit = parked;
+  }
   /** Slow opening spin until the visitor takes over. */
   private idle = false;
   private tour: (TourState & { ids: TourState['id'][]; stay: number }) | null = null;
@@ -2037,6 +2043,7 @@ export class World {
 
   private frame(time: number) {
     this.timer.update(time);
+    if (this.awaitingOrbit) return;
     const frameSeconds = this.timer.getDelta();
     const dt = THREE.MathUtils.clamp(frameSeconds, 0, 0.1); // the first can come out below 0
     const elapsed = this.timer.getElapsed();
