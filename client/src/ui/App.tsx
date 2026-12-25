@@ -18,20 +18,19 @@ import { Dock, type DockChoice } from './Dock';
 import { FilmScreen } from './FilmScreen';
 import { HelpSheet } from './HelpSheet';
 import { HouseCard } from './HouseCard';
-import { Icon } from './icons';
 import { BikePanel } from './BikePanel';
 import { Joystick } from './Joystick';
-import { MiniMap } from './MiniMap';
-import { MoreMenu } from './MoreMenu';
+import { Menu } from './Menu';
 import { readPhoto } from './photos';
 import { PickCard } from './PickCard';
 import { PlacesPanel } from './PlacesPanel';
 import { Splash } from './Splash';
 import { recall, remember } from './storage';
-import { SkyPanel, type Clock } from './SkyPanel';
+import type { Clock } from './SkyDial';
 import { PhotoCard, PhotoSheet, StoryCard, type Draft } from './StoryCard';
 import { useStories } from './stories';
 import { TourCard } from './TourCard';
+import { TownMap } from './TownMap';
 import { useWorldView } from './useWorldView';
 import { Welcome } from './Welcome';
 import { WorldCanvas } from './WorldCanvas';
@@ -68,7 +67,7 @@ const savedFixes = (): Fixes => {
 const asked = new URLSearchParams(location.search);
 
 /** Only one of these is open at a time. */
-type Panel = 'places' | 'sky' | 'more' | 'map' | 'help' | null;
+type Panel = 'places' | 'menu' | 'map' | 'help' | null;
 /** What the card beside the view is about. */
 type Card = { kind: 'story' | 'photo' | 'house'; id: string } | null;
 
@@ -81,13 +80,11 @@ export function App() {
   const [zone, setZone] = useState<string | null>(null);
   const [clock, setClock] = useState<Clock | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [fullscreen, setFullscreen] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
   const [spot, setSpot] = useState<PickedSpot | null>(null);
   const [tour, setTour] = useState<TourState | null>(null);
   const [welcome, setWelcome] = useState(() => recall(WELCOMED) === null);
   const [quality, setQuality] = useState<Quality>(savedQuality);
-  const [tags, setTags] = useState(true);
   const [clean, setClean] = useState(false);
   const [film, setFilm] = useState<FilmState | null>(null);
   const [years, setYears] = useState<YearsState | null>(null);
@@ -141,6 +138,7 @@ export function App() {
   }, []);
   const show = (p: Exclude<Panel, null>) => (open: boolean) => setPanel(open ? p : null);
 
+  const flying = mode === 'orbit' && !tour && !years && !welcome;
   const choose = useCallback(
     (c: DockChoice) => {
       const world = worldRef.current;
@@ -152,12 +150,15 @@ export function App() {
       else if (c === 'film') world.startFilm();
       else if (c === 'years') world.startYears();
       else {
+        // Fly, pressed while already flying, leads back to the chowk.
+        const home = c === 'orbit' && flying;
         world.endTour();
         world.endYears();
-        world.setMode(c);
+        if (home) world.goHome();
+        else world.setMode(c);
       }
     },
-    [endWelcome],
+    [endWelcome, flying],
   );
 
   const toggleSound = useCallback(
@@ -202,12 +203,6 @@ export function App() {
   };
 
   useEffect(() => {
-    const sync = () => setFullscreen(document.fullscreenElement !== null);
-    document.addEventListener('fullscreenchange', sync);
-    return () => document.removeEventListener('fullscreenchange', sync);
-  }, []);
-
-  useEffect(() => {
     if (!toast) return;
     const id = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(id);
@@ -235,13 +230,15 @@ export function App() {
       } else if (e.key === '?') setPanel('help');
       else if (e.code === 'KeyM') setPanel('map');
       else if (e.code === 'KeyN') toggleSound();
-      else if (e.code === 'KeyH') setClean((c) => !c);
-      else return;
+      else if (e.code === 'KeyH') {
+        setClean(!clean);
+        if (!clean) setToast(t('clean.back'));
+      } else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ready, choose, toggleSound]);
+  }, [ready, choose, toggleSound, clean, t]);
 
   const share = async () => {
     const url = worldRef.current?.shareUrl();
@@ -275,13 +272,6 @@ export function App() {
     }
     download(blob, `itahari-${(clock?.label ?? '').replace(':', '')}.png`);
     setToast(t('photo.saved'));
-  };
-
-  const toggleFullscreen = () => {
-    const done = fullscreen
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen();
-    done.catch(() => setToast(t('fullscreen.failed')));
   };
 
   const hint: Key =
@@ -318,7 +308,7 @@ export function App() {
       <WorldCanvas
         lang={lang}
         quality={quality}
-        tags={tags && !arriving && !clean && !welcoming && !film}
+        tags={!arriving && !clean && !welcoming && !film}
         muted={muted}
         pins={pins}
         fixes={fixes}
@@ -364,144 +354,53 @@ export function App() {
                 if (at) worldRef.current?.travel(at.x, at.z);
                 openPin(id);
               }}
+              onMap={() => setPanel('map')}
             />
-            <div className="tools" data-keep-out>
-              {clock && (
-                <SkyPanel
-                  clock={clock}
-                  open={panel === 'sky'}
-                  onOpen={show('sky')}
-                  weather={weather}
-                  onWeather={(w) => {
-                    setWeather(w);
-                    worldRef.current?.setWeather(w);
-                  }}
-                  festival={festival}
-                  onFestival={(f) => {
-                    setFestival(f);
-                    worldRef.current?.setFestival(f);
-                  }}
-                  worldRef={worldRef}
-                />
-              )}
+            {welcoming ? (
               <button
                 type="button"
-                className="tool"
-                aria-label={t(muted ? 'sound.on' : 'sound.off')}
-                title={t(muted ? 'sound.on' : 'sound.off')}
-                onClick={toggleSound}
-              >
-                <Icon name={muted ? 'mute' : 'sound'} />
-              </button>
-              <button
-                type="button"
-                className="tool wide"
-                aria-label={t('photo.button')}
-                title={t('photo.button')}
-                onClick={() => void photo()}
-              >
-                <Icon name="photo" />
-              </button>
-              <button
-                type="button"
-                className="tool wide"
-                aria-label={t('share.button')}
-                title={t('share.button')}
-                onClick={() => void share()}
-              >
-                <Icon name="share" />
-              </button>
-              <button
-                type="button"
-                className="tool"
+                className="tool menu-button"
                 lang={lang === 'ne' ? 'en' : 'ne'}
                 onClick={() => setLang(lang === 'ne' ? 'en' : 'ne')}
               >
-                <span className="lang-long">{t('lang.switch')}</span>
-                <span className="lang-short" aria-hidden="true">
-                  {lang === 'ne' ? 'EN' : 'ने'}
-                </span>
+                {t('lang.switch')}
               </button>
-              <MoreMenu
-                open={panel === 'more'}
-                onOpen={show('more')}
+            ) : (
+              <Menu
+                open={panel === 'menu'}
+                onOpen={show('menu')}
+                worldRef={worldRef}
+                clock={clock}
+                weather={weather}
+                onWeather={(w) => {
+                  setWeather(w);
+                  worldRef.current?.setWeather(w);
+                }}
+                festival={festival}
+                onFestival={(f) => {
+                  setFestival(f);
+                  worldRef.current?.setFestival(f);
+                }}
+                onChoose={choose}
+                onPhoto={() => void photo()}
+                onShare={() => void share()}
+                muted={muted}
+                onSound={toggleSound}
                 quality={quality}
                 onQuality={(q) => {
                   setQuality(q);
                   remember(QUALITY, q);
                 }}
-                tags={tags}
-                onTags={setTags}
-                fullscreen={fullscreen}
-                onFullscreen={document.fullscreenEnabled ? toggleFullscreen : undefined}
-                onPhoto={() => void photo()}
-                onShare={() => void share()}
-                onHide={() => setClean(true)}
                 onHelp={() => setPanel('help')}
               />
-            </div>
+            )}
           </header>
 
           {welcoming && <Welcome onChoose={choose} />}
 
-          <div className="corner" data-keep-out>
-            <div className="view-buttons">
-              <button
-                type="button"
-                className="tool compass"
-                aria-label={t('view.north')}
-                title={t('view.north')}
-                disabled={mode !== 'orbit'}
-                onClick={() => worldRef.current?.faceNorth()}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  style={{ transform: `rotate(${-(view?.heading ?? 0)}deg)` }}
-                >
-                  <path d="M12 2.5 16 12H8Z" className="compass-north" />
-                  <path d="M12 21.5 8 12h8Z" />
-                </svg>
-              </button>
-              {mode === 'orbit' && (
-                <>
-                  <button
-                    type="button"
-                    className="tool"
-                    aria-label={t('view.closer')}
-                    title={t('view.closer')}
-                    onClick={() => worldRef.current?.nudge(0, 0.62)}
-                  >
-                    <Icon name="plus" />
-                  </button>
-                  <button
-                    type="button"
-                    className="tool"
-                    aria-label={t('view.further')}
-                    title={t('view.further')}
-                    onClick={() => worldRef.current?.nudge(0, 1.6)}
-                  >
-                    <Icon name="minus" />
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                className="tool"
-                aria-label={t('view.home')}
-                title={t('view.home')}
-                onClick={() => worldRef.current?.goHome()}
-              >
-                <Icon name="home" />
-              </button>
-            </div>
-            <MiniMap
-              map={status.map}
-              worldRef={worldRef}
-              open={panel === 'map'}
-              onOpen={show('map')}
-            />
-          </div>
+          {panel === 'map' && (
+            <TownMap map={status.map} worldRef={worldRef} onClose={() => setPanel(null)} />
+          )}
 
           <div className="bottom" data-keep-out>
             {mode === 'walk' && zone && isZone(zone) && (
@@ -577,18 +476,7 @@ export function App() {
           )}
           {mode === 'walk' && touch && <Joystick worldRef={worldRef} />}
           {mode === 'walk' && locked && <div className="crosshair" aria-hidden="true" />}
-          <p className="attribution corner-credit">{t('attribution')}</p>
-          {clean && (
-            <button
-              type="button"
-              className="tool unclean"
-              aria-label={t('more.show')}
-              title={t('more.show')}
-              onClick={() => setClean(false)}
-            >
-              <Icon name="eye" />
-            </button>
-          )}
+          <p className="attribution corner-credit">{t('attribution.short')}</p>
           {panel === 'help' && <HelpSheet onClose={() => setPanel(null)} />}
           {draft && (
             <PhotoSheet

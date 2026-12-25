@@ -125,7 +125,6 @@ export function BikePanel({
         {note && t(`bike.${note}`)}
       </p>
       <div className="clocks">
-        {!touch && <Horn worldRef={worldRef} />}
         <div className="clocks-dial">
           <p>
             <b ref={speed}>0</b> <span>{t('bike.speed')}</span>
@@ -135,7 +134,6 @@ export function BikePanel({
           </p>
           <i ref={revs} aria-hidden="true" />
         </div>
-        {!touch && <ViewButton worldRef={worldRef} />}
       </div>
       {touch && (
         <div className="touch-walk">

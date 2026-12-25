@@ -1,14 +1,21 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useI18n } from '../i18n';
 import { FIRST, shortName } from '../world/names';
 import type { CityMap, World } from '../world/World';
 import { Icon } from './icons';
 import { drawMap, drawSheet, MAP_BOUNDS, toWorld, type MapFrame } from './mapDrawing';
 
-const SMALL_SCALE = 0.4; // px per metre
 const FRAME_MS = 50;
 
-function useMapCanvas(worldRef: RefObject<World | null>, sheet: HTMLCanvasElement, whole: boolean) {
+/** The still part is drawn when the map is first opened, and kept. */
+const sheets = new WeakMap<CityMap, HTMLCanvasElement>();
+function sheetOf(map: CityMap) {
+  const sheet = sheets.get(map) ?? drawSheet(map);
+  sheets.set(map, sheet);
+  return sheet;
+}
+
+function useMapCanvas(worldRef: RefObject<World | null>, sheet: HTMLCanvasElement) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frame = useRef<MapFrame | null>(null);
   useEffect(() => {
@@ -30,21 +37,19 @@ function useMapCanvas(worldRef: RefObject<World | null>, sheet: HTMLCanvasElemen
       }
       const view = world.view();
       const { x0, x1, z0, z1 } = MAP_BOUNDS;
-      frame.current = whole
-        ? {
-            w,
-            h,
-            ratio,
-            cx: (x0 + x1) / 2,
-            cz: (z0 + z1) / 2,
-            scale: Math.min(w / (x1 - x0), h / (z1 - z0)),
-          }
-        : { w, h, ratio, cx: view.x, cz: view.z, scale: SMALL_SCALE };
+      frame.current = {
+        w,
+        h,
+        ratio,
+        cx: (x0 + x1) / 2,
+        cz: (z0 + z1) / 2,
+        scale: Math.min(w / (x1 - x0), h / (z1 - z0)),
+      };
       drawMap(g, sheet, frame.current, view, world.vehicles());
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [worldRef, sheet, whole]);
+  }, [worldRef, sheet]);
   return { canvas, frame };
 }
 
@@ -102,20 +107,19 @@ function placeNames(sheet: HTMLElement) {
   });
 }
 
-function BigMap({
+/** The whole town: point anywhere to travel there. */
+export function TownMap({
   map,
-  sheet,
   worldRef,
   onClose,
 }: {
   map: CityMap;
-  sheet: HTMLCanvasElement;
   worldRef: RefObject<World | null>;
   onClose: () => void;
 }) {
   const { t, lang } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
-  const { canvas, frame } = useMapCanvas(worldRef, sheet, true);
+  const { canvas, frame } = useMapCanvas(worldRef, sheetOf(map));
   const { x0, x1, z0, z1 } = MAP_BOUNDS;
   useEffect(() => {
     const el = dialog.current!;
@@ -175,36 +179,5 @@ function BigMap({
         ))}
       </div>
     </dialog>
-  );
-}
-
-/** A small map that follows the visitor; press it for the whole town and travel by pointing. */
-export function MiniMap({
-  map,
-  worldRef,
-  open,
-  onOpen,
-}: {
-  map: CityMap;
-  worldRef: RefObject<World | null>;
-  open: boolean;
-  onOpen: (open: boolean) => void;
-}) {
-  const { t } = useI18n();
-  const sheet = useMemo(() => drawSheet(map), [map]);
-  const { canvas } = useMapCanvas(worldRef, sheet, false);
-  return (
-    <>
-      <button
-        type="button"
-        className="map-small"
-        aria-label={t('map.open')}
-        title={t('map.open')}
-        onClick={() => onOpen(true)}
-      >
-        <canvas ref={canvas} />
-      </button>
-      {open && <BigMap map={map} sheet={sheet} worldRef={worldRef} onClose={() => onOpen(false)} />}
-    </>
   );
 }

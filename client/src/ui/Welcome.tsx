@@ -2,7 +2,7 @@ import { useI18n } from '../i18n';
 import { Icon } from './icons';
 import type { DockChoice } from './Dock';
 
-/** First visit: what this is and three ways in, over the city as it swoops into view. */
+/** First visit: what this is and two ways in, over the city as it swoops into view. */
 export function Welcome({ onChoose }: { onChoose: (c: DockChoice) => void }) {
   const { t, lang } = useI18n();
   return (
@@ -16,10 +16,6 @@ export function Welcome({ onChoose }: { onChoose: (c: DockChoice) => void }) {
         <button type="button" className="action" onClick={() => onChoose('film')}>
           <Icon name="play" />
           {t('welcome.film')}
-        </button>
-        <button type="button" className="action quiet" onClick={() => onChoose('walk')}>
-          <Icon name="walk" />
-          {t('welcome.walk')}
         </button>
         <button type="button" className="action quiet" onClick={() => onChoose('orbit')}>
           <Icon name="fly" />

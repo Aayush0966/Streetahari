@@ -4,17 +4,16 @@ import { Icon, type IconName } from './icons';
 
 export type DockChoice = CameraMode | 'tour' | 'film' | 'years';
 
-const CHOICES: { id: DockChoice; icon: IconName; label: Key }[] = [
-  { id: 'orbit', icon: 'fly', label: 'dock.fly' },
-  { id: 'walk', icon: 'walk', label: 'dock.walk' },
-  { id: 'bike', icon: 'bike', label: 'dock.bike' },
+/** The three ways to move about yourself are always there; the rest are in the menu. */
+const CHOICES: { id: DockChoice; icon: IconName; label: Key; always?: true }[] = [
+  { id: 'orbit', icon: 'fly', label: 'dock.fly', always: true },
+  { id: 'walk', icon: 'walk', label: 'dock.walk', always: true },
+  { id: 'bike', icon: 'bike', label: 'dock.bike', always: true },
   { id: 'ride', icon: 'ride', label: 'dock.ride' },
   { id: 'tour', icon: 'tour', label: 'dock.tour' },
-  { id: 'film', icon: 'film', label: 'dock.film' },
   { id: 'years', icon: 'years', label: 'dock.years' },
 ];
 
-/** The ways to see the city: four to move about yourself, three to be shown. */
 export function Dock({
   active,
   onChoose,
@@ -25,13 +24,13 @@ export function Dock({
   const { t } = useI18n();
   return (
     <nav className="dock" aria-label={t('dock.label')}>
-      {CHOICES.map(({ id, icon, label }) => (
+      {CHOICES.filter((c) => c.always || c.id === active).map(({ id, icon, label }) => (
         <button
           key={id}
           type="button"
           className="dock-choice"
-          data-choice={id}
           aria-pressed={active === id}
+          title={id === 'orbit' && active === id ? t('dock.home') : undefined}
           onClick={() => onChoose(id)}
         >
           <Icon name={icon} />
