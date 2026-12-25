@@ -23,8 +23,8 @@ function initialLang(): Lang {
   } catch {
     // storage unavailable (private mode etc.)
   }
-  // Nepali by default.
-  return 'ne';
+  // English by default; Nepali is one tap away and the choice is remembered.
+  return 'en';
 }
 
 interface I18n {
