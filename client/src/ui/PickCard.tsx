@@ -35,19 +35,22 @@ export function PickCard({
         </button>
         <button
           type="button"
-          className="action quiet"
-          onClick={() => worldRef.current?.travel(spot.x, spot.z)}
+          className="tool"
+          aria-label={t('photo.short')}
+          title={t('photo.short')}
+          onClick={onPhoto}
         >
-          {t('pick.fly')}
-        </button>
-        <button type="button" className="action quiet" onClick={onPhoto}>
           <Icon name="photo" />
-          {t('photo.short')}
         </button>
         {spot.building && (
-          <button type="button" className="action quiet" onClick={onHouse}>
+          <button
+            type="button"
+            className="tool"
+            aria-label={t('house.short')}
+            title={t('house.short')}
+            onClick={onHouse}
+          >
             <Icon name="brush" />
-            {t('house.short')}
           </button>
         )}
         <button

@@ -108,8 +108,14 @@ so after an update only what changed is fetched. Shaders are made while the city
 not when the visitor meets the first thing that needs them.
 
 On Medium and up, daylight and shop light bounce between the houses. The graphics card traces the
-rays itself, a little each frame while the sun moves (`world/bounce.ts`). Plaster, concrete, asphalt
-and soil are worked out when the city loads (`world/surfaces.ts`); no photographs are used.
+rays itself, a little each frame while the sun moves (`world/bounce.ts`). Asphalt, soil, brick,
+plaster and concrete are modelled in Blender, stone by stone and crack by crack, and baked into two
+small pictures (`pipeline/blender/tiles.py`, `world/surfaces.ts`); no photographs are used. A map of
+the road edges (`world/roadMap.ts`) tells the ground where tyres run and where the tarmac crumbles.
+
+The chairs, gas cylinders, sacks, crates, bricks, weeds and litter along the streets, and the leaves
+of the trees, are Blender models too (`props.py`, `foliage.py`). They stand where there is room
+between traffic and walls (`world/clutter.ts`), but not at the exact spots they have in real life.
 
 People come in three versions, from about 5,000 triangles close by to about 500 across the street,
 and the graphics card bends them. Their steps are worked out from the length of their legs, so feet
@@ -118,7 +124,8 @@ curves and painted in the browser (`kit/coachwork.ts`, `kit/vehicles.ts`).
 
 ## Getting around
 
-Seven ways to see the city, on the bar at the bottom or keys `1` to `7`:
+Only five buttons stay on the screen: the red plate, the menu, and Fly, Walk and Bike. The menu
+holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
 
 | Mode      | Mouse and keyboard                                                                                                                                                               | Touch                                                                               |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -138,20 +145,22 @@ kerbs and is stopped by walls and other vehicles. Its engine sound is worked out
 pulse by pulse (`world/bikeSound.ts`); no recordings are used.
 
 - **Find a place:** press the red plate, or `/`, and type its name in English or Nepali.
-- **Map:** press the small map, or `M`, and choose any spot to go there.
-- **Sky:** press the clock and drag the sun to any hour, or play the whole day. The same
-  panel has monsoon, winter fog, Tihar, Holi and Chhath, which takes you to the river.
+- **Map:** press the red plate and then the map beside the search box, or `M`. Choose any spot to
+  go there.
+- **Sky:** open the menu and drag the sun to any hour. Below it are monsoon, winter fog, Tihar,
+  Holi and Chhath, which takes you to the river.
+- **Back to the chowk:** press Fly again while flying.
 - **Stories and photos:** press a marigold pin to read a short story with its source. Pick
   any spot to pin a photo of your own there; it stays on your device.
 - **Put a building right:** pick a building you know and choose its real colour, walls,
   floors and roof. Download your corrections and send them in
   (see [CONTRIBUTING.md](CONTRIBUTING.md)).
-- **Sound:** quiet, made in the browser, off with the speaker button or `N`.
+- **Sound:** quiet, made in the browser, off in the menu or with `N`.
 - **Hide the controls:** `H`. **All shortcuts:** `?`.
 
 URL options: `?time=HH:MM` holds the sky at an Itahari time, `?weather=rain` or `fog`,
 `?festival=tihar`, `holi` or `chhath`, `?place=<landmark id>` opens at a landmark, `?cam=`
-reopens a shared view (the Share button writes them). `?light=old` shows the plain light and flat
+reopens a shared view (Share in the menu writes them). `?light=old` shows the plain light and flat
 surfaces for comparison, `?light=new` turns the new ones on where they are left out.
 
 ## How it's built
@@ -179,6 +188,11 @@ uv run --group facades python 08_region.py  # → client/public/tiles/region.*, 
 uv run --group people python 09_people.py   # → client/public/people/
 uv run --group facades python 10_places.py  # → client/public/tiles/places.json
 python 11_animals.py   # → client/public/tiles/animals.json; needs `pip install bpy` (Blender)
+# in blender/, with the same bpy:
+python tiles.py asphalt soil brick plaster concrete --out DIR
+python tiles.py --pack ../../client/public/textures --out DIR   # → skins.webp, relief.webp
+python foliage.py --out ../../client/public/textures            # → leaves.webp, palms.webp
+python props.py --out ../../client/public/models/props.bin
 ```
 
 What the yearly view shows is an estimate: Google's Open Buildings 2.5D reads heights from

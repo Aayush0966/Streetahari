@@ -10,10 +10,10 @@ const VERSIONS = 'virtual:versions';
 const EARLY = ['/tiles/phase0.json', '/tiles/extras.json', '/people/people.bin'];
 
 /** Hosts squeeze text on the way out but not these; kit/asset.ts opens them again. */
-const SQUEEZE = ['/people/people.bin'];
+const SQUEEZE = ['/people/people.bin', '/models/props.bin'];
 
 /** Fonts for browsers that cannot run the city anyway, pictures for link previews, the page. */
-const SKIP = /\.woff$|\.html$|^\/(sw\.js|card\.jpg|icon-180\.png)/;
+const SKIP = /\.woff$|\.html$|^\/(sw\.js|card\.jpg|icon-180\.png|textures\/(skins|relief)\.webp)/;
 
 /**
  * Everything the city needs, kept by the browser until it really changes. Data files get a

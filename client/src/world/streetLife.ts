@@ -586,7 +586,7 @@ export function buildStreetLife(
     b.crown.mesh(roadsideCrown(), leaves, 'tree-crowns'),
     b.palm.mesh(K.palmGeometry(), lambert({ flatShading: true }), 'palms'),
     b.bush.mesh(
-      crownGeometry(16, 1.15).scale(0.66, 0.46, 0.55).translate(0, 0.4, 0),
+      crownGeometry(16, 1.15, true).scale(0.66, 0.46, 0.55).translate(0, 0.4, 0),
       leaves,
       'bushes',
       false,

@@ -19,7 +19,8 @@ import { buildQfxStreetRow, loadStreetRow } from '../kit/qfxStreetRow';
 import { buildLeftLanes } from '../kit/leftLanes';
 import { buildMarket } from '../kit/market';
 import { buildFringe } from './fringe';
-import { buildTrees, TownTrees, treeSpots, type TreeSpot } from '../kit/trees';
+import { palmPicture } from '../kit/palms';
+import { buildTrees, leafPicture, TownTrees, treeSpots, type TreeSpot } from '../kit/trees';
 import { buildSky, HORIZON, setSkyTime, SKY_MIST } from './sky';
 import { atItahariMinutes, itahariClock, itahariMinutes, sunPosition } from './celestial';
 import { daylightAt, NIGHT, type Daylight } from './daylight';
@@ -42,11 +43,12 @@ import { layerFixes, loadColours, loadFixes, type Fixes } from './fixes';
 import { Growth } from './growth';
 import { FIRST_YEAR, LAST_YEAR } from './growthYears';
 import { Houses } from './houses';
-import { buildLaneRoads, laneMaterial } from './laneRoads';
+import { buildLaneRoads, laneMaterial, unpaved } from './laneRoads';
 import { loadPlaces } from './places';
 import { Animals, loadAnimals } from './animals';
 import { loadGreen, type Green } from './green';
 import { buildStreams } from './streams';
+import { Clutter, floorOf, loadProps, strew } from './clutter';
 import { hangNames, Streetside } from './streetside';
 import { Nameboards } from '../kit/nameboards';
 import { buildGrounds } from '../kit/grounds';
@@ -63,9 +65,10 @@ import { FlyKeys } from './FlyKeys';
 import { LandmarkLabels } from './labels';
 import type { LabelLang } from './names';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord, type Phase0Data } from './phase0';
-import { BounceLight } from './bounce';
+import { BounceLight, SUN } from './bounce';
 import { MovingShadows } from './movingShadows';
-import { bakeSurfaces, dressSurfaces } from './surfaces';
+import { dressSurfaces, loadSurfaces } from './surfaces';
+import { buildRoadMap, roadLines } from './roadMap';
 import { applyGroundDetail, buildGroundAO } from './groundShading';
 import { GroundPin } from './pin';
 import { Pins, type Pin } from './pins';
@@ -189,7 +192,6 @@ const SUN_DIR = new THREE.Vector3(-0.94, 0.25, 0.34).normalize();
 const SHADOW_TURN = 0.004;
 const ENV_TURN = 0.035;
 // Time-lapse: Itahari minutes per real second.
-const TIMELAPSE_RATE = 12;
 const SUN_DISTANCE = 900;
 const SHADOW_MAP = 2048;
 const SHADOW_FOCUS_STEP = 4;
@@ -267,6 +269,7 @@ export class World {
   private houses: Houses | null = null;
   private trees: TownTrees | null = null;
   private streetside: Streetside | null = null;
+  private clutter: Clutter | null = null;
   private streams: THREE.Group | null = null;
   /** Seconds since something was built that has no shadow yet. */
   private unshaded = 0;
@@ -315,7 +318,8 @@ export class World {
   private readonly bounceDir = new THREE.Vector3();
   private bounceSun = -1;
   private settleLight = false;
-  private surfaces: THREE.WebGLArrayRenderTarget | null = null;
+  private roadMap: THREE.Texture | null = null;
+  private surfaces: { dispose: () => void } | null = null;
   private parked: ParkedVehicles | null = null;
   private town: TownIndex | null = null;
   private tap: { id: number; x: number; y: number; t: number } | null = null;
@@ -367,7 +371,6 @@ export class World {
   private daylight: Daylight | null = null;
   /** Fixed Itahari time of day (minutes past midnight), or null to follow the real clock. */
   private timeOverride: number | null = null;
-  private timelapse = false;
   private clockSeconds = Infinity;
   private clockKey = '';
   private weekday = 0;
@@ -463,7 +466,6 @@ export class World {
    * `glide` runs the sun there over a couple of seconds instead of cutting to it.
    */
   setTimeOfDay(minutes: number | null, glide = false) {
-    this.timelapse = false;
     this.timeGlide = null;
     this.clockSeconds = Infinity; // apply on the next frame
     const now = itahariMinutes(new Date());
@@ -739,14 +741,6 @@ export class World {
   snapshot(): Promise<Blob | null> {
     this.draw();
     return new Promise((resolve) => this.renderer.domElement.toBlob(resolve, 'image/png'));
-  }
-
-  /** Run the day forward quickly from the current hour, or stop. */
-  setTimelapse(on: boolean) {
-    this.timeGlide = null;
-    this.timelapse = on;
-    if (on && this.timeOverride === null) this.timeOverride = itahariMinutes(new Date());
-    this.clockSeconds = Infinity;
   }
 
   // ------------------------------------------------------------------------ getting around
@@ -1026,13 +1020,6 @@ export class World {
     }
   }
 
-  /** On-screen buttons: turn the view (radians) and move closer (< 1) or further. */
-  nudge(turn: number, scale: number) {
-    if (this.mode !== 'orbit') return;
-    this.takeOver();
-    this.keys.ease(turn, scale);
-  }
-
   private festivalTime(festival: Festival) {
     return festival === 'chhath' ? this.sunTimes().sunset : FESTIVAL_TIME[festival];
   }
@@ -1046,12 +1033,6 @@ export class World {
       return m;
     };
     return { sunrise: low(720, -3), noon: 720, sunset: low(720, 3), night: 20 * 60 };
-  }
-
-  /** Turn until north is up the screen. */
-  faceNorth() {
-    const h = THREE.MathUtils.degToRad(this.view().heading);
-    this.nudge(h > Math.PI ? h - Math.PI * 2 : h, 1);
   }
 
   /** The on-screen stick and buttons of the street view. */
@@ -1436,6 +1417,7 @@ export class World {
       const placesRequest = loadPlaces(this.abort.signal);
       const greenRequest = loadGreen();
       const animalsRequest = loadAnimals(this.abort.signal);
+      const propsRequest = loadProps(this.abort.signal);
       const peopleRequest = loadPeople(this.abort.signal, anisotropy).catch((err: unknown) => {
         console.warn('the people are not loaded; the streets stay empty', err);
         return null;
@@ -1518,7 +1500,8 @@ export class World {
       this.lightUp();
       // Only the town inside the owner's limits is modelled; see cityBounds.ts.
       const { data, townRoads, coreRoads } = trimToCity(result.data);
-      const [real, green] = await Promise.all([placesRequest, greenRequest]);
+      const leaves = [leafPicture.load(), palmPicture.load()];
+      const [real, green] = await Promise.all([placesRequest, greenRequest, ...leaves]);
       this.green = green;
       // Facade textures are optional: without them every building stays procedural.
       const plazaSet = doc?.sets.central_plaza;
@@ -1648,11 +1631,13 @@ export class World {
         real.grounds.filter((g) => yardKinds.has(g.k)).map((g) => g.ring),
         green,
       );
+      const paved = data.roads.filter((r) => !unpaved(r));
+      this.roadMap = buildRoadMap(roadLines(paved, [{ x: 0, z: 0, r: 58 }]));
       // The surveyed middle and the highways in detail, the lanes round them in tiles.
       const wide = new Set(['trunk', 'primary']);
       const roads = buildRoadsMesh([...coreRoads.filter((r) => !wide.has(r.cls)), ...data.roads.filter((r) => wide.has(r.cls))]); // prettier-ignore
       const laneLook = { asphalt: laneMaterial(), earth: laneMaterial() };
-      applyGroundDetail(laneLook.asphalt, 'asphalt', groundAO);
+      applyGroundDetail(laneLook.asphalt, 'road', groundAO);
       applyGroundDetail(laneLook.earth, 'track', groundAO);
       const outer = data.roads
         .filter((r) => !wide.has(r.cls))
@@ -1668,7 +1653,7 @@ export class World {
       }
       const lamps = this.desktop ? this.pokhari?.lamps : [];
       const areas = buildAreas(data.areas, this.windTime, lamps);
-      applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+      applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'road', groundAO);
       for (const a of areas) {
         if (a.name === 'junction' && a instanceof THREE.Mesh) {
           applyGroundDetail(a.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
@@ -1677,7 +1662,7 @@ export class World {
       // The survey's photographed carriageways and aprons get the same asphalt detail.
       const surveyRoads = this.scene.getObjectByName('Gol Chowk carriageways and service aprons');
       if (surveyRoads instanceof THREE.Mesh) {
-        applyGroundDetail(surveyRoads.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+        applyGroundDetail(surveyRoads.material as THREE.MeshLambertMaterial, 'road', groundAO);
       }
       for (const m of pendingAsphalt)
         applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
@@ -1802,6 +1787,28 @@ export class World {
       const standing: Parked[] = [...life.vehicles, ...this.streetside.parked, ...grounds.vehicles];
       this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
       this.parked = new ParkedVehicles(standing);
+      const props = await propsRequest;
+      if (props) {
+        const paving: THREE.Mesh[] = [];
+        this.scene.traverse((o) => {
+          if (o instanceof THREE.Mesh && /footways|service aprons|lane asphalt/.test(o.name))
+            paving.push(o);
+        });
+        const { stalls } = this.streetside;
+        this.clutter = new Clutter(
+          props,
+          strew({
+            roads: data.roads.filter((r) => r.w >= 3 && !unpaved(r)),
+            town: index,
+            collider,
+            inTraffic,
+            taken: [...standing, ...stalls],
+            floor: floorOf(paving),
+          }),
+        );
+        this.clutter.finish = (block) => this.dress(block);
+        this.scene.add(this.clutter.group);
+      }
       const models = await animalsRequest;
       if (models && green) {
         const highways = data.roads.filter((r) => wide.has(r.cls));
@@ -2007,7 +2014,7 @@ export class World {
     if (light === 'new' || (light !== 'old' && TIERS[this.watch.tier]!.samples > 0)) {
       this.movers = new MovingShadows();
       this.bounce = new BounceLight(this.renderer);
-      this.surfaces = bakeSurfaces(this.renderer);
+      this.surfaces = loadSurfaces(this.renderer);
     }
     this.refreshEnvironment();
   }
@@ -2115,6 +2122,7 @@ export class World {
     const built = [
       this.houses?.update(eye, street, tier.walkBuildings, tier.details, budget),
       this.streetside?.update(eye, tier.details * 1.7, budget),
+      this.clutter?.update(eye, tier.details * 0.5, budget),
     ].includes(true);
     // New things cast their shadows twice a second, not with every block that comes in.
     this.unshaded = built || this.unshaded > 0 ? this.unshaded + dt : 0;
@@ -2393,11 +2401,9 @@ export class World {
         if (g.live) this.timeOverride = null;
       }
     }
-    if (this.timelapse && this.timeOverride !== null)
-      this.timeOverride = (this.timeOverride + seconds * TIMELAPSE_RATE) % 1440;
     this.clockSeconds += seconds;
     // Live, the sun moves a quarter of a degree a minute: once a second is plenty.
-    if (this.clockSeconds < (this.timelapse ? 0 : 1)) return;
+    if (this.clockSeconds < 1) return;
     this.clockSeconds = 0;
     const now = this.film ? FILM_DAY : new Date();
     const when = this.timeOverride === null ? now : atItahariMinutes(now, this.timeOverride);
@@ -2406,7 +2412,7 @@ export class World {
     this.applyDaylight(this.weather.tint(daylightAt(when)));
     const label = itahariClock(when);
     const key = `${label}${this.timeOverride === null}`;
-    if (key !== this.clockKey || this.timelapse) {
+    if (key !== this.clockKey) {
       this.clockKey = key;
       this.callbacks.onClock?.({
         label,
@@ -2434,7 +2440,7 @@ export class World {
     this.hemi.groundColor.copy(L.hemiGround);
     this.hemi.intensity = L.hemiIntensity;
     this.sun.color.copy(L.keyColour);
-    this.sun.intensity = L.keyIntensity * (this.bounce ? 1.3 : 1);
+    this.sun.intensity = L.keyIntensity * (this.bounce ? SUN : 1);
     this.sun.castShadow = L.keyIntensity > 0.03;
     // The film response of a real camera: soft in the highlights, calm in loud colours.
     if (this.bounce) this.renderer.toneMapping = THREE.AgXToneMapping;
@@ -2554,6 +2560,8 @@ export class World {
     this.facadeAtlas?.texture.dispose();
     this.facadeAtlas?.table.dispose();
     this.groundAO?.dispose();
+    this.clutter?.dispose();
+    this.roadMap?.dispose();
     this.envMap?.dispose();
     this.pmrem?.dispose();
     this.envGround.dispose();

@@ -520,7 +520,7 @@ export class DetailKit {
   private readonly plane = new THREE.PlaneGeometry(1, 1);
   private readonly plant = shared(plantGeometry());
   private readonly bush = shared(
-    crownGeometry(12, 1.1).scale(0.5, 0.42, 0.5).translate(0, 0.36, 0),
+    crownGeometry(12, 1.1, true).scale(0.5, 0.42, 0.5).translate(0, 0.36, 0),
   );
   private readonly solid = new THREE.MeshLambertMaterial();
   private readonly cut = panelMaterial();

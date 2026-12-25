@@ -103,10 +103,6 @@ ul {
   stroke-linejoin: round;
 }
 
-.narrow {
-  display: none !important;
-}
-
 /* The city */
 .world {
   position: fixed;
@@ -191,36 +187,6 @@ ul {
   background: rgb(255 255 255 / 0.28);
 }
 
-.chip {
-  display: inline-flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 4px 14px;
-  border-radius: 20px;
-  background: var(--lift);
-}
-
-.chip .icon {
-  width: 18px;
-  height: 18px;
-}
-
-.chip:hover:not(:disabled) {
-  background: var(--lift-more);
-}
-
-.chip:disabled {
-  opacity: 0.45;
-}
-
-.chip[aria-pressed='true'] {
-  background: var(--cream);
-  color: var(--night);
-}
-
 .link {
   padding: 4px 0;
   color: var(--turmeric);
@@ -259,20 +225,6 @@ legend {
 .choices label {
   position: relative;
   cursor: pointer;
-}
-
-.choices.even label {
-  flex: 1 1 auto;
-  text-align: center;
-}
-
-.choices.even span {
-  padding-inline: 8px;
-  white-space: nowrap;
-}
-
-.lang-short {
-  display: none;
 }
 
 .choices input {
@@ -323,8 +275,7 @@ legend {
   pointer-events: auto;
 }
 
-.tools,
-.view-buttons,
+.menu-button,
 .dock {
   border-radius: 20px;
   background: var(--glass);
@@ -335,10 +286,14 @@ legend {
     var(--shade);
 }
 
-.tools {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
+.menu-button {
+  min-width: 52px;
+  height: 52px;
+  padding: 0 14px;
+}
+
+.menu-button:hover:not(:disabled) {
+  background: var(--pane);
 }
 
 .places {
@@ -394,8 +349,15 @@ legend {
   overflow: hidden;
 }
 
+.places-top {
+  display: flex;
+  gap: 4px;
+  padding: 14px 10px 8px 14px;
+}
+
 .places-search {
-  margin: 14px 14px 8px;
+  flex: 1;
+  min-width: 0;
   height: var(--tool);
   padding: 0 18px;
   border: 0;
@@ -483,31 +445,55 @@ legend {
   color: var(--mist);
 }
 
-/* The sky: a dial, the weather, the festivals */
-.sky,
-.more {
+/* The menu: the sky, things to watch, settings */
+.menu {
   position: relative;
+  flex: none;
 }
 
-.sky-time {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.sky-panel,
-.more-panel {
+.menu-panel {
   position: absolute;
-  top: calc(100% + 12px);
-  right: -4px;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 14px;
   width: min(344px, calc(100vw - 2 * var(--edge)));
-  max-height: calc(100dvh - 160px);
+  max-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 60px);
   overflow-y: auto;
   padding: 16px;
+  scrollbar-color: var(--line) transparent;
 }
 
-.sky-panel {
+.menu-panel legend {
+  padding-bottom: 4px;
+  font-size: 0.875rem;
+}
+
+.menu-help {
+  justify-self: center;
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+
+.tiles {
   display: grid;
-  gap: 16px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.tile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 2px 6px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  transition: background-color 0.18s;
+}
+
+.tile:hover {
+  background: var(--lift);
 }
 
 .sky-dial {
@@ -566,9 +552,8 @@ legend {
 
 .sky-now {
   position: absolute;
-  inset: 76% 0 auto;
-  display: grid;
-  justify-items: center;
+  inset: 72% 0 auto;
+  text-align: center;
   font-family: var(--font-title);
   font-size: 1.6rem;
   font-weight: 500;
@@ -576,11 +561,15 @@ legend {
   line-height: 1;
 }
 
-.sky-now span {
+.sky-live {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: fit-content;
+  margin: 2px auto 0;
+  padding: 0;
   color: var(--turmeric);
-  font-family: var(--font-ui);
   font-size: 0.875rem;
-  line-height: 1.3;
 }
 
 .sky-dial input {
@@ -598,68 +587,7 @@ legend {
   cursor: grabbing;
 }
 
-.sky-play {
-  display: flex;
-  gap: 6px;
-}
-
-.festivals {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-/* Each in its own light: lamps in the dark, thrown colour, the low sun on water. */
-.festival {
-  display: flex;
-  align-items: flex-end;
-  height: 68px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  color: #fff;
-  font-family: var(--font-title);
-  font-size: 1.1rem;
-  font-weight: 500;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.55);
-}
-
-.festival[data-festival='tihar'] {
-  background:
-    radial-gradient(circle 9px at 18% 26%, #ffd27a 12%, transparent),
-    radial-gradient(circle 9px at 39% 34%, #ffb64d 12%, transparent),
-    radial-gradient(circle 9px at 60% 34%, #ffd27a 12%, transparent),
-    radial-gradient(circle 9px at 81% 26%, #ff8f5a 12%, transparent), #1d1747;
-}
-
-.festival[data-festival='holi'] {
-  background:
-    radial-gradient(circle at 20% 20%, #f03a8c, transparent 55%),
-    radial-gradient(circle at 85% 30%, #f5c518, transparent 50%),
-    radial-gradient(circle at 60% 90%, #12a87b, transparent 60%), #6a45c9;
-}
-
-.festival[data-festival='chhath'] {
-  background:
-    radial-gradient(circle 11px at 74% 42%, #ffe0a0 60%, transparent 64%),
-    linear-gradient(#e2793a 48%, #7e3b3a 48%, #2f2a4c);
-}
-
-.festival[aria-pressed='true'] {
-  box-shadow:
-    0 0 0 2px var(--pane),
-    0 0 0 4px var(--turmeric);
-}
-
-/* Settings */
-.more-panel {
-  display: grid;
-  gap: 2px;
-}
-
-.more-panel fieldset {
-  margin: 0 0 8px;
-}
-
+/* One of a few, in one row */
 .segments {
   display: flex;
   padding: 3px;
@@ -694,30 +622,6 @@ legend {
 
 .segments input:focus-visible + span {
   outline: 2px solid var(--turmeric);
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 42px;
-  padding: 4px 8px;
-  margin: 0;
-  border-radius: 8px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.row:hover {
-  background: var(--lift);
-}
-
-.row input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--turmeric);
 }
 
 /* Bottom centre: what is going on, and the ways to see the city */
@@ -758,19 +662,6 @@ legend {
   transition: background-color 0.18s;
 }
 
-/* Go yourself on the left, be shown on the right. */
-.dock-choice[data-choice='tour'] {
-  margin-left: 11px;
-}
-
-.dock-choice[data-choice='tour']::before {
-  content: '';
-  position: absolute;
-  inset: 10px auto 10px -6px;
-  width: 1px;
-  background: var(--line);
-}
-
 .dock-choice .icon {
   width: 25px;
   height: 25px;
@@ -803,8 +694,7 @@ legend {
 }
 
 .hint {
-  /* clear of the map and its buttons */
-  max-width: max(300px, calc(100vw - 560px));
+  max-width: 560px;
   pointer-events: none;
   animation: hint 9s forwards;
 }
@@ -1304,56 +1194,7 @@ legend {
   pointer-events: none;
 }
 
-/* Bottom right: the map and the view buttons */
-.corner {
-  position: fixed;
-  right: var(--safe-r);
-  bottom: var(--safe-b);
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.view-buttons {
-  display: grid;
-  padding: 4px;
-}
-
-.compass svg {
-  width: 26px;
-  height: 26px;
-  fill: var(--mist);
-}
-
-.compass .compass-north {
-  fill: #ff6a5c;
-}
-
-.compass:disabled {
-  opacity: 0.75;
-}
-
-.map-small {
-  width: 184px;
-  height: 184px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 20px;
-  background: var(--night);
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--shade);
-}
-
-.map-small:hover {
-  box-shadow:
-    0 0 0 2px var(--turmeric),
-    var(--shade);
-}
-
-.map-small canvas,
+/* The map */
 .map-sheet canvas {
   display: block;
   width: 100%;
@@ -1510,7 +1351,6 @@ kbd {
   position: fixed;
   left: var(--safe-l);
   bottom: var(--safe-b);
-  max-width: min(340px, calc(50vw - 290px));
   color: #fff;
   text-shadow:
     0 0 3px var(--night),
@@ -1682,7 +1522,7 @@ kbd {
   pointer-events: auto;
 }
 
-.app[data-welcome='true'] :is(.places, .corner, .bottom, .corner-credit) {
+.app[data-welcome='true'] :is(.places, .bottom, .corner-credit) {
   display: none;
 }
 
@@ -1748,23 +1588,8 @@ p.splash-text {
   font-variant-numeric: tabular-nums;
 }
 
-/* A clean view for photos and watching */
-.unclean {
-  background: var(--glass);
-  position: fixed;
-  right: var(--safe-r);
-  bottom: var(--safe-b);
-  z-index: 3;
-  opacity: 0.55;
-}
-
-.unclean:hover,
-.unclean:focus-visible {
-  opacity: 1;
-}
-
-.app[data-clean='true']
-  :is(.top, .corner, .dock, .hint, .corner-credit, .side-card, .pick-card, .years) {
+/* A clean view for photos and watching: H */
+.app[data-clean='true'] :is(.top, .dock, .hint, .corner-credit, .side-card, .pick-card, .years) {
   display: none;
 }
 
@@ -1948,23 +1773,7 @@ p.splash-text {
 }
 
 /* Phones and other narrow or short windows */
-/* Tablets: no room beside the dock, so the map and the zoom buttons hang from the top bar. */
-@media (min-width: 761px) and (max-width: 1020px) {
-  .corner {
-    top: calc(var(--safe-t) + 64px);
-    bottom: auto;
-    align-items: flex-start;
-  }
-}
-
-/* The zoom buttons and the map take 262px on the right; the centred card stays clear. */
-@media (min-width: 1021px) {
-  .years {
-    width: min(620px, calc(100vw - 550px));
-  }
-}
-
-@media (max-width: 1080px) {
+@media (max-width: 900px) {
   .corner-credit {
     display: none;
   }
@@ -1985,14 +1794,6 @@ p.splash-text {
     --edge: 12px;
   }
 
-  .narrow {
-    display: flex !important;
-  }
-
-  .wide {
-    display: none !important;
-  }
-
   .plate {
     min-height: var(--tool);
     padding: 2px 12px 2px 14px;
@@ -2005,18 +1806,6 @@ p.splash-text {
 
   .plate-name {
     font-size: 1.15rem;
-  }
-
-  .corner {
-    top: calc(var(--safe-t) + 56px);
-    bottom: auto;
-    flex-direction: column-reverse;
-    align-items: flex-end;
-  }
-
-  .map-small {
-    width: 108px;
-    height: 108px;
   }
 
   .bottom {
@@ -2039,25 +1828,10 @@ p.splash-text {
     font-size: 0.9375rem;
   }
 
-  .tools .tool {
-    min-width: 40px;
-    padding: 0 8px;
-  }
-
-  /* The place name matters more here than the hour, which the dial shows. */
-  .sky-time,
-  .lang-long {
-    display: none;
-  }
-
-  .lang-short {
-    display: inline;
-  }
-
-  .app[data-mode='walk'] .compass,
-  .app[data-mode='bike'] .compass,
-  .app[data-mode='ride'] .compass {
-    display: none;
+  .menu-button {
+    min-width: var(--tool);
+    height: var(--tool);
+    padding: 0 11px;
   }
 
   .side-card {
@@ -2070,21 +1844,6 @@ p.splash-text {
 
   .side-text {
     line-height: 1.4;
-  }
-
-  .dock-choice[data-choice='tour'] {
-    margin-left: 7px;
-  }
-
-  .dock-choice[data-choice='tour']::before {
-    left: -4px;
-  }
-
-  .sky-panel,
-  .more-panel {
-    position: fixed;
-    top: calc(var(--safe-t) + 62px);
-    right: var(--safe-r);
   }
 
   .years {
@@ -2114,10 +1873,6 @@ p.splash-text {
 
   .years-ticks {
     margin: 0 -4px;
-  }
-
-  .app[data-years='true'] .corner {
-    display: none;
   }
 
   .app[data-mode='walk'] .hint {
@@ -2173,20 +1928,17 @@ p.splash-text {
 }
 
 @media (max-height: 520px) {
-  .corner {
-    top: auto;
-    bottom: var(--safe-b);
-    flex-direction: row;
+  /* The riding stick is placed from this box, so it reaches from edge to edge. */
+  .bottom {
+    width: calc(100vw - var(--safe-l) - var(--safe-r));
   }
 
-  .map-small {
-    width: 108px;
-    height: 108px;
+  .bottom .touch-walk {
+    inset: auto 0 0 !important;
   }
 
   .touch-walk {
     bottom: var(--safe-b);
-    right: calc(var(--safe-r) + 172px);
   }
 
   .dock-choice {
@@ -2198,7 +1950,7 @@ p.splash-text {
     max-width: 60vw;
   }
 
-  .app[data-mode='walk'] .hint {
+  .app:is([data-mode='walk'], [data-mode='bike']) .hint {
     max-width: 36vw;
     margin-bottom: 0;
   }

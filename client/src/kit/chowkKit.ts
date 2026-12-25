@@ -219,13 +219,8 @@ export class Buckets {
         'rows',
       ),
       glazing: lightRooms(
-        new THREE.MeshPhysicalMaterial({
-          vertexColors: true,
-          roughness: 0.32,
-          metalness: 0.12,
-          clearcoat: 0.6,
-          clearcoatRoughness: 0.21,
-        }),
+        // By day a window is dark, with the sky in it.
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, color: '#5d6468' }),
         null,
       ),
       // Interiors sit in the building's shadow: a soft emissive stands in for room lights.
