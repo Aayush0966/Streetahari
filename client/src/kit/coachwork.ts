@@ -509,7 +509,7 @@ export function coachMaterial(sheet: Sheet | null) {
         /* glsl */ `#include <common>
         attribute vec4 aSkin;
         attribute vec4 aWheel;
-        attribute vec3 aDrive; // how far the wheels have turned, steering, brakes
+        attribute vec4 aDrive; // how far the wheels have turned, steering, brakes, how far gone
         vec3 rolled(vec3 p, float solid) {
           if (aWheel.y == 0.0) return p;
           vec3 c = vec3(aWheel.xy, aWheel.z) * solid;
@@ -526,7 +526,8 @@ export function coachMaterial(sheet: Sheet | null) {
         varying vec3 vCoat;
         varying vec3 vPlace;
         varying vec2 vSheet;
-        varying float vBrake;`,
+        varying float vBrake;
+        varying float vGone;`,
       )
       .replace(
         '#include <color_vertex>',
@@ -539,7 +540,8 @@ export function coachMaterial(sheet: Sheet | null) {
         vSkin = aSkin;
         vSheet = uv;
         vPlace = position;
-        vBrake = aDrive.z;`,
+        vBrake = aDrive.z;
+        vGone = aDrive.w;`,
       )
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = rolled(normal, 0.0);')
       .replace('#include <begin_vertex>', 'vec3 transformed = rolled(position, 1.0);');
@@ -555,6 +557,7 @@ export function coachMaterial(sheet: Sheet | null) {
         varying vec3 vPlace;
         varying vec2 vSheet;
         varying float vBrake;
+        varying float vGone;
         float grime(vec2 p) {
           vec2 i = floor(p), f = fract(p);
           f = f * f * (3.0 - 2.0 * f);
@@ -566,6 +569,8 @@ export function coachMaterial(sheet: Sheet | null) {
       .replace(
         '#include <color_fragment>',
         /* glsl */ `
+        // Coming and going, far off, it thins out like haze.
+        if (vGone > 0.0 && vGone > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
         vec4 finish = vSkin; // paint, rough, metal, lamp
         vec3 coat = vColor.rgb;
         #ifdef SHEET

@@ -863,7 +863,7 @@ export class North {
     const houses = buildHouses(region, skip, fine);
     this.traffic = new RoadTraffic(
       along(region.doc.highway, STEP)
-        .filter((p) => p.z < -1100)
+        .filter((p) => p.z < -1155) // nearer, the highway has its own (trafficView.ts)
         .map((p) => ({ ...p, y: this.height(p.x, p.z) + (p.z < -FLAT ? 0.75 : 0.05) })),
       fine ? 90 : 36,
       'traffic to Dharan',

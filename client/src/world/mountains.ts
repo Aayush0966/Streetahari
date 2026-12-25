@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Daylight } from './daylight';
+import { NOISE_GLSL, noiseUniform } from './noise';
 import type { RegionData } from './region';
 
 /**
@@ -37,11 +38,11 @@ export class Mountains {
     uNight: { value: 0 },
     /** 1: lost behind rain or fog. */
     uVeil: { value: 0 },
+    uNoise: noiseUniform(),
   };
   private readonly material = new THREE.ShaderMaterial({
     uniforms: this.uniforms,
     side: THREE.DoubleSide,
-    depthTest: false,
     depthWrite: false,
     // Drawn with the solid things, straight after the sky, yet soft along the skyline.
     blending: THREE.CustomBlending,
@@ -51,6 +52,7 @@ export class Mountains {
       void main() {
         vAngle = aAngle;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position.z = gl_Position.w; // behind everything, like the sky
       }`,
     fragmentShader: /* glsl */ `
       precision highp float;
@@ -67,12 +69,8 @@ export class Mountains {
       uniform float uNight;
       uniform float uVeil;
       varying vec2 vAngle;
-      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float n(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
-      }
+      ${NOISE_GLSL}
+      #define n gNoise
       // One of the four grey pictures stacked in the strip.
       float plane(float k, vec2 at) {
         float t = clamp(at.y, 0.002, 0.998);
@@ -182,7 +180,7 @@ export class Mountains {
     g.setIndex(index);
     const mesh = new THREE.Mesh(g, this.material);
     mesh.frustumCulled = false;
-    mesh.renderOrder = -0.9; // right after the sky
+    mesh.renderOrder = 6.1; // right after the sky
     this.group.add(mesh);
   }
 

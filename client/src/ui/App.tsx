@@ -31,7 +31,6 @@ import { PhotoCard, PhotoSheet, StoryCard, type Draft } from './StoryCard';
 import { useStories } from './stories';
 import { TourCard } from './TourCard';
 import { TownMap } from './TownMap';
-import { useAwake } from './useAwake';
 import { useWorldView } from './useWorldView';
 import { Welcome } from './Welcome';
 import { WorldCanvas } from './WorldCanvas';
@@ -54,8 +53,10 @@ const ZONES = [
 const isZone = (z: string): z is (typeof ZONES)[number] => (ZONES as readonly string[]).includes(z);
 
 const WELCOMED = 'itahari.welcomed';
-const QUALITY = 'itahari.quality';
-const savedQuality = (): Quality => QUALITIES.find((q) => q === recall(QUALITY)) ?? 'auto';
+/** The visitor's own choice of picture quality; until then it is Medium, or less where slow. */
+const QUALITY = 'itahari.graphics';
+const savedQuality = () => QUALITIES.find((q) => q === recall(QUALITY)) ?? null;
+const TOLD = 'itahari.told-graphics';
 
 const SOUND = 'itahari.sound';
 const NAMES = 'itahari.names';
@@ -87,7 +88,11 @@ export function App() {
   const [spot, setSpot] = useState<PickedSpot | null>(null);
   const [tour, setTour] = useState<TourState | null>(null);
   const [welcome, setWelcome] = useState(() => recall(WELCOMED) === null);
-  const [quality, setQuality] = useState<Quality>(savedQuality);
+  const [picked, setPicked] = useState<Quality | null>(savedQuality);
+  const [fitting, setFitting] = useState<Quality>('medium');
+  const quality = picked ?? fitting;
+  /** About the picture quality: that it can be changed, or that it had to go down. */
+  const [notice, setNotice] = useState<'graphics' | 'slow' | null>(null);
   const [names, setNames] = useState(() => recall(NAMES) === 'on');
   const [film, setFilm] = useState<FilmState | null>(null);
   const [years, setYears] = useState<YearsState | null>(null);
@@ -141,8 +146,20 @@ export function App() {
     setWelcome(false);
     remember(WELCOMED, '1');
   }, []);
-  // The controls greet the visitor, then leave the screen to the city.
-  const { awake, wake, sleep } = useAwake(ready && !arriving && !welcoming ? 9000 : 0);
+  const settled = ready && !arriving && !welcoming;
+  useEffect(() => {
+    if (!settled || quality !== 'medium' || recall(TOLD) !== null) return;
+    const id = window.setTimeout(() => {
+      setNotice((n) => n ?? 'graphics');
+      remember(TOLD, '1');
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, [settled, quality]);
+  useEffect(() => {
+    if (!notice || !settled) return;
+    const id = window.setTimeout(() => setNotice(null), 12000);
+    return () => window.clearTimeout(id);
+  }, [notice, settled]);
   const showNames = useCallback((on: boolean) => {
     setNames(on);
     remember(NAMES, on ? 'on' : 'off');
@@ -157,7 +174,6 @@ export function App() {
       endWelcome();
       setPanel(null);
       setCard(null);
-      wake(9000);
       if (c === 'tour') world.startTour();
       else if (c === 'film') world.startFilm();
       else if (c === 'years') world.startYears();
@@ -170,7 +186,7 @@ export function App() {
         else world.setMode(c);
       }
     },
-    [endWelcome, flying, wake],
+    [endWelcome, flying],
   );
 
   const toggleSound = useCallback(
@@ -242,15 +258,12 @@ export function App() {
       else if (e.code === 'KeyM') setPanel('map');
       else if (e.code === 'KeyN') toggleSound();
       else if (e.code === 'KeyL') showNames(!names);
-      else if (e.code === 'KeyH') {
-        if (awake) sleep();
-        else wake(8000);
-      } else return;
+      else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ready, choose, toggleSound, names, showNames, awake, wake, sleep]);
+  }, [ready, choose, toggleSound, names, showNames]);
 
   const share = async () => {
     const url = worldRef.current?.shareUrl();
@@ -310,7 +323,6 @@ export function App() {
   return (
     <div
       className="app"
-      data-awake={awake || panel !== null}
       data-mode={mode}
       data-welcome={welcoming}
       data-film={!!film}
@@ -320,6 +332,11 @@ export function App() {
       <WorldCanvas
         lang={lang}
         quality={quality}
+        chosen={picked !== null}
+        onQuality={(q) => {
+          setFitting(q);
+          setNotice('slow');
+        }}
         tags={names && !arriving && !welcoming && !film}
         muted={muted || arriving}
         pins={pins}
@@ -402,7 +419,8 @@ export function App() {
                 onNames={showNames}
                 quality={quality}
                 onQuality={(q) => {
-                  setQuality(q);
+                  setPicked(q);
+                  setNotice(null);
                   remember(QUALITY, q);
                 }}
                 onHelp={() => setPanel('help')}
@@ -439,10 +457,23 @@ export function App() {
                 }}
               />
             )}
-            {!spot && !tour && !years && !card && !welcoming && (
-              <p className="hint" key={hint} aria-live="polite">
-                {t(hint)} {t(touch ? 'hint.controls.touch' : 'hint.controls')}
+            {notice && panel !== 'menu' ? (
+              <p className="notice" role="status">
+                {t(`notice.${notice}`)}
+                <button type="button" className="link" onClick={() => setPanel('menu')}>
+                  {t('notice.change')}
+                </button>
               </p>
+            ) : (
+              !spot &&
+              !tour &&
+              !years &&
+              !card &&
+              !welcoming && (
+                <p className="hint" key={hint} aria-live="polite">
+                  {t(hint)}
+                </p>
+              )
             )}
             <Dock active={active} onChoose={choose} />
           </div>

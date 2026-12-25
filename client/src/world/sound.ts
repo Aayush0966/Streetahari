@@ -22,6 +22,8 @@ export interface Ears {
 }
 
 const LOUDNESS = 0.6;
+/** The town itself is only just there, far below the visitor's own motorbike. */
+const TOWN = 0.42;
 /** The street is heard whole up to a first floor, and not at all above the roofs (metres). */
 const [ROOF, SKY] = [8, 30];
 export const onGround = (height: number) => Math.max(0, Math.min(1, (SKY - height) / (SKY - ROOF)));
@@ -38,7 +40,7 @@ export class CitySound {
   /** Send to the soft echo of the open air. */
   private space!: GainNode;
   /** Seconds until each is heard again. */
-  private next = { insects: 1.5, dog: 16, voices: 7 };
+  private next = { insects: 1.5, dog: 60, voices: 25 };
   private quiet: boolean;
   private bike: BikeSound | null = null;
   private riding = false;
@@ -191,7 +193,7 @@ export class CitySound {
       );
     }
     const here = onGround(e.height);
-    this.glide(this.street, here, 0.5);
+    this.glide(this.street, here * TOWN, 0.5);
     this.glide(this.hiss, 0.05 * e.rain, 1);
     if (!here || !this.clips) return;
     const dry = 1 - 0.8 * e.rain;
@@ -220,11 +222,11 @@ export class CitySound {
           far: 0.3,
         });
     });
-    soon('dog', 100 - 40 * e.night, () => this.dog(0.09 * dry));
+    soon('dog', 190 - 70 * e.night, () => this.dog(0.09 * dry));
     // Talk from across the street: dulled until no word or shout stands out of it.
     const people = e.pulse.crowd * (e.bazaar ?? 0.5) * dry;
     if (people > 0.12)
-      soon('voices', 45, () =>
+      soon('voices', 100, () =>
         this.play('voices', {
           gain: 0.13 * Math.sqrt(people),
           pan: Math.random() * 0.8 - 0.4,

@@ -37,6 +37,7 @@ import { cityDistance, clipPolyline, coreDistance, compounds, holdInTown, inTown
 import { AIR } from './atmosphere';
 import { castTown } from './cast';
 import { CollisionWorld, pointInPolygon } from './collision';
+import { nearFirst } from './drawOrder';
 import { loadExtras } from './extras';
 import { Festivals, FESTIVAL_TIME, FESTIVALS, type Festival } from './festivals';
 import { Film, FILM_DAY, shots, type ShotId } from './film';
@@ -76,7 +77,9 @@ import { GroundPin } from './pin';
 import { Pins, type Pin } from './pins';
 import { pulse } from './rhythm';
 import { PostFx } from './postfx';
-import { FrameWatch, startTier, TIERS, type Quality } from './quality';
+import { readGpu, type Gpu } from './gpu';
+import { Pace } from './pace';
+import { FrameWatch, pixelRatio, startTier, TIERS, type Quality } from './quality';
 import { buildRoadsMesh } from './roads';
 import { buildFacadeClutter, buildStreetLife } from './streetLife';
 import { TOUR_STAY, TOUR_STOPS, type TourState } from './tour';
@@ -150,6 +153,8 @@ export interface WorldCallbacks {
   onStatus?: (status: WorldStatus) => void;
   onPointerLock?: (locked: boolean) => void;
   onFps?: (fps: number) => void;
+  /** It ran too slowly, so the picture quality is now this. */
+  onQuality?: (quality: Quality) => void;
   /** Labelled walk zone the player is in (e.g. 'zone.clothes' for an approximate shop). */
   onZone?: (zone: string | null) => void;
   /** Itahari clock shown in the HUD: "HH:MM", minutes past midnight, following real time? */
@@ -202,7 +207,10 @@ const ENV_TURN = 0.035;
 // Time-lapse: Itahari minutes per real second.
 const SUN_DISTANCE = 900;
 const SHADOW_MAP = 2048;
-const SHADOW_FOCUS_STEP = 4;
+// Nearer than this (m) no vehicle comes or goes before the visitor's eyes.
+const NOTICED = 190;
+/** Moving about, the shadows are drawn again each time the view has gone this part of their reach. */
+const SHADOW_STEPS = 16;
 // The shadow frustum follows the view: tight near the street, wider from the air.
 const SHADOW_SPANS = [120, 260, 560];
 // Radius (m) round the chowk where the photo-survey kits model the street furniture.
@@ -303,7 +311,12 @@ export class World {
   private years: { year: number; playing: boolean; hidden: THREE.Object3D[] } | null = null;
   /** Ground, roads, water and the country round the town: stays for the years view. */
   private readonly landscape = new Set<THREE.Object3D>();
-  private quality: Quality = 'auto';
+  private quality: Quality = 'medium';
+  /** The visitor's own choice stays; the city's may go down where it is too much. */
+  private adapts = true;
+  private readonly pace = new Pace();
+  /** What draws the city, where the browser tells. */
+  readonly gpu: Gpu | null;
   private readonly desktop: boolean;
   private watch: FrameWatch;
   private ready = false;
@@ -497,12 +510,14 @@ export class World {
       antialias: true,
       powerPreference: 'high-performance',
     });
+    this.gpu = readGpu(this.renderer.getContext());
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Asking a shader for its errors makes the browser wait for it.
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.setOpaqueSort(nearFirst as (a: THREE.RenderItem, b: THREE.RenderItem) => number);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
@@ -1355,24 +1370,21 @@ export class World {
 
   // ------------------------------------------------------------------------ picture quality
 
-  setQuality(quality: Quality) {
+  /** `chosen`: by the visitor, and not to be changed again. */
+  setQuality(quality: Quality, chosen: boolean) {
+    this.adapts = !chosen;
     if (quality === this.quality) return;
     this.quality = quality;
     this.watch = this.newWatch();
     this.applyTier();
   }
 
-  /** High and Low stay as chosen; Medium may step down for a slow laptop, never up. */
-  private get adapts() {
-    return this.quality === 'auto' || this.quality === 'medium';
-  }
-
   private newWatch() {
     // Two WebGL contexts share the GPU on approach. Start without postprocessing,
     // then let the existing frame monitor increase detail as headroom returns.
-    if (this.orbitHost && this.quality === 'auto') return new FrameWatch(5, 4);
     const start = startTier(this.quality, this.desktop);
-    return new FrameWatch(start, this.desktop && this.quality === 'auto' ? 0 : start);
+    if (this.orbitHost && this.adapts) return new FrameWatch(5, start);
+    return new FrameWatch(start, start);
   }
 
   /**
@@ -1381,6 +1393,14 @@ export class World {
    * the side and the picture changes over when they are ready.
    */
   private async changeTier(before: number) {
+    // Below the effects there is only one thing left to be, on a computer: Low.
+    const low = startTier('low', this.desktop);
+    if (this.desktop && this.watch.tier > before && !TIERS[this.watch.tier]!.samples)
+      this.watch.tier = Math.max(low, this.watch.tier);
+    if (this.watch.tier >= low && before < low && this.quality !== 'low') {
+      this.quality = 'low';
+      this.callbacks.onQuality?.('low');
+    }
     if (TIERS[before]!.samples && !TIERS[this.watch.tier]!.samples) {
       this.changing = true;
       this.renderer.setRenderTarget(null);
@@ -1397,7 +1417,7 @@ export class World {
   private applyTier() {
     const tier = TIERS[this.watch.tier]!;
     const { clientWidth: w, clientHeight: h } = this.container;
-    let ratio = THREE.MathUtils.clamp(window.devicePixelRatio, tier.finer ?? 0, tier.ratio);
+    let ratio = pixelRatio(tier, window.devicePixelRatio, w, h);
     // The film is drawn 4K wide where the machine can: finer than the screen is still
     // sharper on it. Phones get their own full resolution.
     if (this.film && this.fineFilm && tier.samples)
@@ -1893,7 +1913,11 @@ export class World {
       );
       const lanesOnly = data.roads.filter((r) => !wide.has(r.cls) && r.w >= 3);
       this.traffic = Traffic.create(data.roads, lanesOnly);
-      if (this.traffic) this.scene.add(this.traffic.group);
+      if (this.traffic) {
+        this.scene.add(this.traffic.group);
+        this.traffic.surface = (x, z) => this.khola?.surface(x, z) ?? 0;
+        this.traffic.seen = (x, z) => this.notices(x, z);
+      }
       this.bike = new BikeRide(
         this.camera,
         collider,
@@ -2188,6 +2212,7 @@ export class World {
   }
 
   private frame(time: number) {
+    if (this.quality !== 'high' && !this.pace.due(time)) return;
     this.timer.update(time);
     if (this.awaitingOrbit) return;
     const frameSeconds = this.timer.getDelta();
@@ -2348,11 +2373,22 @@ export class World {
       // In the film the extra pixels go first.
       if (change !== null && change > before && this.film && this.fineFilm) {
         this.fineFilm = false;
-        this.watch = new FrameWatch(before, this.desktop ? 0 : before);
+        this.watch = new FrameWatch(before, before);
         this.applyTier();
       } else if (change !== null) void this.changeTier(before);
     }
   }
+
+  /** Whether a vehicle that comes or goes at (x, z) would be noticed: in view, and not far off. */
+  private notices(x: number, z: number) {
+    const { x: ex, y: ey, z: ez } = this.camera.position;
+    if (Math.hypot(x - ex, ey, z - ez) > NOTICED) return false;
+    const p = this.spot.set(x, 1, z).applyMatrix4(this.camera.matrixWorldInverse);
+    if (p.z > 6) return false; // behind
+    const wide = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
+    return Math.abs(p.x) < Math.max(0, -p.z) * wide + 8;
+  }
+  private readonly spot = new THREE.Vector3();
 
   /** In the hills the view rides over the ground instead of the plain's level. */
   private overGround(dt: number) {
@@ -2483,8 +2519,9 @@ export class World {
       cam.right = cam.top = want;
       cam.updateProjectionMatrix();
     }
-    this.focus.x = Math.round(this.focus.x / SHADOW_FOCUS_STEP) * SHADOW_FOCUS_STEP;
-    this.focus.z = Math.round(this.focus.z / SHADOW_FOCUS_STEP) * SHADOW_FOCUS_STEP;
+    const step = want / SHADOW_STEPS;
+    this.focus.x = Math.round(this.focus.x / step) * step;
+    this.focus.z = Math.round(this.focus.z / step) * step;
     if (!spanChanged && this.focus.equals(this.sun.target.position)) return;
     this.sun.target.position.copy(this.focus);
     this.sun.position.copy(this.focus).addScaledVector(this.keyDir, SUN_DISTANCE);
@@ -2634,6 +2671,9 @@ export class World {
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (w === 0 || h === 0) return;
+    const tier = TIERS[this.watch.tier]!;
+    // The film has a sharpness of its own (applyTier).
+    if (!this.film) this.renderer.setPixelRatio(pixelRatio(tier, window.devicePixelRatio, w, h));
     this.renderer.setSize(w, h, false);
     this.fx?.setSize(w, h);
     this.labels.setSize(w, h);

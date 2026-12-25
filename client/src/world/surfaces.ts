@@ -66,20 +66,31 @@ uniform highp sampler2DArray uRelief;
 const float surfaceTile[${TILE.length}] = float[](${floats(TILE)});
 const float glossLow[${TILE.length}] = float[](${floats(GLOSS.map((g) => g[0]!))});
 const float glossHigh[${TILE.length}] = float[](${floats(GLOSS.map((g) => g[1]!))});
-vec4 cloud(vec2 p, vec2 gx, vec2 gy, float size) {
-  return textureGrad(uRelief, vec3(p / size, ${CLOUD}.0), gx / size, gy / size);
+/** Clouds are soft: the plain read of the right size will do, at a fraction of the price. */
+vec4 cloud(vec2 p, float px, float size) {
+  return textureLod(uRelief, vec3(p / size, ${CLOUD}.0), log2(max(px * ${SIZE}.0 / size, 1.0)));
 }
-/** Colour against the average of the tile, slope and height. */
-void lay(int which, vec2 p, vec2 gx, vec2 gy, bool turned, out vec3 skin, out vec3 relief) {
+/**
+ * Colour against the average of the tile, slope and height. px: metres a pixel covers across
+ * the view; gx and gy only count where it covers much more along it.
+ */
+void lay(int which, vec2 p, vec2 gx, vec2 gy, float px, bool slant, bool turned, out vec3 skin, out vec3 relief) {
   // The second lay is turned (never on a wall, where boards and courses are level) and shifted.
   const mat2 turn = mat2(0.7986, 0.6018, -0.6018, 0.7986);
   float size = surfaceTile[which];
   if (turned) { p = turn * p; gx = turn * gx; gy = turn * gy; size *= 1.23; }
   vec3 at = vec3(p / size, float(which));
-  vec3 s = textureGrad(uSkins, at, gx / size, gy / size).rgb;
+  vec3 s;
+  if (slant) {
+    s = textureGrad(uSkins, at, gx / size, gy / size).rgb;
+    relief = textureGrad(uRelief, at, gx / size, gy / size).rgb;
+  } else {
+    float lod = log2(max(px * ${SIZE}.0 / size, 1.0));
+    s = textureLod(uSkins, at, lod).rgb;
+    relief = textureLod(uRelief, at, lod).rgb;
+  }
   skin = s * s * 4.0;
   if (which == 3) skin *= sqrt(skin); // trodden, the grit stands out from the dust
-  relief = textureGrad(uRelief, at, gx / size, gy / size).rgb;
   relief.rg = relief.rg * 2.0 - 1.0;
   if (turned) relief.rg = relief.rg * turn;
 }
@@ -98,21 +109,28 @@ void surfaceDetail(inout vec3 colour, inout vec3 normalView, vec3 at) {
   if (gPlaned) { p = gPlane; tx = normalize(vec3(n.z, 0.0, -n.x)); }
   vec2 gx = dFdx(p), gy = dFdy(p);
   if (gSurfaceOn < 0.01) return;
-  // Where a pixel covers more than the largest stone there is only the average to see.
-  float px2 = max(dot(gx, gx), dot(gy, gy));
-  vec4 near = cloud(p, gx, gy, 23.0);
-  vec4 wide = cloud(p + 7.0, gx, gy, 71.0);
+  // The spot of surface under a pixel is an ellipse: its long and its short side, in metres.
+  float wideSide = sqrt(max(max(dot(gx, gx), dot(gy, gy)), 1e-9));
+  float px = max(abs(gx.x * gy.y - gx.y * gy.x) / wideSide, wideSide * 0.25);
+  bool slant = wideSide > px * 1.6;
+  vec4 near = cloud(p, wideSide, 23.0);
+  vec4 wide = cloud(p + 7.0, wideSide, 71.0);
   // Two lays of the same surface in patches: no visible repeat.
   float pick = gSurface == 4 ? 0.0 : smoothstep(0.47, 0.53, near.g);
-  vec3 skin, relief, skin2, relief2;
-  bool turned = level;
-  vec2 shift = level ? vec2(0.0) : vec2(0.37, 0.5) * surfaceTile[gSurface];
-  if (px2 > 0.36) { skin = vec3(1.0); relief = vec3(0.0, 0.0, 0.5); pick = 0.0; }
-  else if (pick < 0.99) lay(gSurface, p, gx, gy, false, skin, relief);
-  if (pick > 0.01) {
-    lay(gSurface, p + shift, gx, gy, turned, skin2, relief2);
-    if (pick > 0.99) { skin = skin2; relief = relief2; }
-    else { skin = mix(skin, skin2, pick); relief = mix(relief, relief2, pick); }
+  vec3 skin = vec3(1.0), relief = vec3(0.0, 0.0, 0.5);
+  // Where a pixel covers more than the largest stone there is only the average to see.
+  float seen = 1.0 - smoothstep(0.13, 0.2, px);
+  if (seen > 0.0) {
+    vec3 skin2, relief2;
+    vec2 shift = level ? vec2(0.0) : vec2(0.37, 0.5) * surfaceTile[gSurface];
+    if (pick < 0.99) lay(gSurface, p, gx, gy, px, slant, false, skin, relief);
+    if (pick > 0.01) {
+      lay(gSurface, p + shift, gx, gy, px, slant, level, skin2, relief2);
+      if (pick > 0.99) { skin = skin2; relief = relief2; }
+      else { skin = mix(skin, skin2, pick); relief = mix(relief, relief2, pick); }
+    }
+    skin = mix(vec3(1.0), skin, seen);
+    relief = mix(vec3(0.0, 0.0, 0.5), relief, seen);
   }
   float gloss = glossLow[gSurface] + glossHigh[gSurface] * relief.b;
   float on = gSurfaceOn;
@@ -124,16 +142,16 @@ void surfaceDetail(inout vec3 colour, inout vec3 normalView, vec3 at) {
   if (gSurface == 2) {
     #ifdef SURFACE_WORN
       // Road paint: tyres scrub it off the stones, and it goes first where most of them pass.
-      float rub = relief.b + 0.9 * (near.r - 0.5) + 0.7 * (cloud(p, gx, gy, 5.0).r - 0.5);
+      float rub = relief.b + 0.9 * (near.r - 0.5) + 0.7 * (cloud(p, wideSide, 5.0).r - 0.5);
       colour = mix(colour * vec3(0.78, 0.76, 0.71), vec3(0.135, 0.128, 0.116) * skin, smoothstep(0.62, 0.42, rub) * 0.92);
     #endif
     #ifdef ROAD_EDGE
-      roadWear(colour, relief, gloss, skin, p, gx, gy);
+      roadWear(colour, relief, gloss, skin, p, gx, gy, wideSide, px, slant);
     #endif
   }
   if (!level) {
     // The monsoon runs down every wall and leaves its soot and moss.
-    float run = textureGrad(uRelief, vec3(p.x / 7.0, p.y / 60.0, ${CLOUD}.0), vec2(gx.x / 7.0, gx.y / 60.0), vec2(gy.x / 7.0, gy.y / 60.0)).r;
+    float run = textureLod(uRelief, vec3(p.x / 7.0, p.y / 60.0, ${CLOUD}.0), log2(max(px * ${(SIZE / 7).toFixed(1)}, 1.0))).r;
     float soot = smoothstep(0.55, 0.78, run) * on;
     colour = mix(colour, colour * vec3(0.55, 0.53, 0.47), soot * 0.7);
     float splash = (1.0 - smoothstep(0.1, 0.9 + 1.6 * (near.r - 0.5), at.y)) * on;

@@ -31,6 +31,9 @@ const SHADED = 260;
 /** Drawn in full up to here (m), further on a sharper setting. */
 const NEAR = 42;
 
+/** The last metres of a highway, out in the fields: there vehicles come out of the haze. */
+const HAZE = 30;
+
 /** Metres of road covered on either side of the chowk when riding along. */
 const RIDE_IN = 170;
 const RIDE_OUT = 190;
@@ -78,6 +81,11 @@ export class Traffic {
   private readonly seatAt = new THREE.Matrix4();
   private readonly tail = new THREE.Color();
   private riding: Vehicle | null = null;
+
+  /** How high the road lies at (x, z): over the bridge it climbs. */
+  surface: (x: number, z: number) => number = () => 0;
+  /** Whether the visitor would notice something come or go at (x, z). */
+  seen: (x: number, z: number) => boolean = () => false;
 
   /** Those of the highways, then those of the lanes. */
   private readonly all: readonly (Vehicle | LaneVehicle)[];
@@ -229,6 +237,7 @@ export class Traffic {
     about: { x: number; z: number } = eye ?? { x: 0, z: 0 },
   ) {
     this.sim.busy = this.lanes.busy = busy;
+    this.lanes.seen = this.seen;
     this.sim.rider = this.lanes.rider = rider;
     this.sim.walker = this.lanes.walker = walker ? { ...walker, r: 0.35 } : null;
     for (let left = dt; left > 1e-4; left -= 0.05) {
@@ -245,29 +254,35 @@ export class Traffic {
       const { length, half } = VEHICLES[v.kind];
       const i = v.id;
       const { model, colour } = this.looks[i]!;
-      // Grow in and out at the road ends, out in the fields.
+      // They come and go at the road ends, out in the fields, or where nobody looks.
       const far = eye ? Math.hypot(v.x - eye.x, eye.y, v.z - eye.z) : 0;
       let size: number;
       if ('fade' in v) size = this.shown[i] = v.parked ? 0 : v.fade;
       else {
         const edge = Math.min(v.s, v.route.path.length - v.s) - length / 2;
-        const out = v === this.riding || !this.sim.resting(v);
+        const out = v === this.riding || !this.sim.resting(v) || this.seen(v.x, v.z);
         const shown = (this.shown[i] = THREE.MathUtils.clamp(
           (this.shown[i] ?? +out) + (out ? dt : -dt) / 0.8,
           0,
           1,
         ));
         if (shown === 0) v.parked = true;
-        size = v.parked ? 0 : THREE.MathUtils.clamp(edge / 8, 0, 1) * shown;
+        size = v.parked ? 0 : THREE.MathUtils.clamp(edge / HAZE, 0, 1) * shown;
       }
       if (far > SIGHT) size = 0;
       const round = far < SHADED ? size : 0;
-      // Columns: local x along the heading, y up, z to its right.
+      const front = this.surface(v.x + v.dx * length * 0.4, v.z + v.dz * length * 0.4);
+      const back = this.surface(v.x - v.dx * length * 0.4, v.z - v.dz * length * 0.4);
+      const road = (front + back) / 2;
+      const rise = (front - back) / (length * 0.8);
+      const flat = 1 / Math.hypot(1, rise);
+      const climb = rise * flat;
+      // Columns: local x along the heading and up the slope, y up from the road, z to its right.
       const frame = (sx: number, sy: number, sz: number, y: number, fwd: number) =>
         this.m.set(
-          v.dx * sx, 0, -v.dz * sz, v.x + v.dx * fwd,
-          0, sy, 0, y,
-          v.dz * sx, 0, v.dx * sz, v.z + v.dz * fwd,
+          v.dx * flat * sx, -v.dx * climb * sy, -v.dz * sz, v.x + v.dx * fwd,
+          climb * sx, flat * sy, 0, road + y + rise * fwd,
+          v.dz * flat * sx, -v.dz * climb * sy, v.dx * sz, v.z + v.dz * fwd,
           0, 0, 0, 1,
         ); // prettier-ignore
       const put = (
@@ -291,14 +306,14 @@ export class Traffic {
         }
         const { mesh, drive } = this.fleets.get(model)![far < NEAR * sharp ? 'near' : 'far'];
         const k = mesh.count++;
-        put(mesh, k, size, size, size, 0.07, 0);
+        put(mesh, k, 1, 1, 1, 0.07, 0);
         mesh.setColorAt(k, colour);
-        drive.setXYZ(k, v.s, this.steer[i] ?? 0, v.braking ? 1 : 0);
+        drive.setXYZW(k, v.s, this.steer[i] ?? 0, v.braking ? 1 : 0, 1 - size);
       }
-      was.copy(frame(size, size, size, 0.07, 0));
+      was.copy(frame(1, 1, 1, 0.07, 0));
       put(this.shadows, i, (length + 1.1) * round, 1, (half * 2 + 1.1) * round, 0.09, 0);
       put(this.beams, i, 11 * size, 1, (half * 2 + 3) * size, 0.1, length / 2 + 4.6);
-      const y = v.kind === 'bus' ? 0.95 : 0.85;
+      const y = (v.kind === 'bus' ? 0.95 : 0.85) + road;
       const spread = v.kind === 'bike' || v.kind === 'tempo' ? 0 : half * 0.72;
       for (const [j, side] of [
         [0, 1],
@@ -307,7 +322,7 @@ export class Traffic {
         lampPos.setXYZ(
           i * 3 + j,
           v.x + v.dx * (length / 2 + 0.12) - v.dz * spread * side,
-          size > 0.5 ? y : -50,
+          size > 0.5 ? y + rise * length * 0.5 : -50,
           v.z + v.dz * (length / 2 + 0.12) + v.dx * spread * side,
         );
         lampCol.setXYZ(i * 3 + j, 1, 0.9, 0.72);
@@ -315,7 +330,7 @@ export class Traffic {
       lampPos.setXYZ(
         i * 3 + 2,
         v.x - v.dx * (length / 2 + 0.12),
-        size > 0.5 ? y : -50,
+        size > 0.5 ? y - rise * length * 0.5 : -50,
         v.z - v.dz * (length / 2 + 0.12),
       );
       this.tail.setRGB(1, 0.07, 0.04).multiplyScalar(v.braking ? 1 : 0.4);

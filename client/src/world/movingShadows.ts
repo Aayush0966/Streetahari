@@ -11,7 +11,7 @@ import { BEND, type Bent } from '../kit/people';
 const SIZE = 1024;
 
 export const movingUniforms = {
-  tMovers: { value: null as THREE.Texture | null },
+  tMovers: { value: null as THREE.DepthTexture | null },
   /** Middle of the picture (x, z), one over its half width, how strong; 0 = no sun. */
   uMovers: { value: new THREE.Vector4(0, 0, 1 / 40, 0) },
   /** How far a shadow leans per metre of height. */
@@ -20,7 +20,7 @@ export const movingUniforms = {
 
 /** How much of the sun is left at `p`, for bounce.ts to put in every lit material. */
 export const MOVING_READ = /* glsl */ `
-uniform sampler2D tMovers;
+uniform highp sampler2DShadow tMovers;
 uniform vec4 uMovers;
 uniform vec2 uMoversLean;
 #ifndef MOVER_BIAS
@@ -34,24 +34,19 @@ float moverLight(vec3 p) {
   if (edge > 0.99) return 1.0;
   vec2 at = (q * 0.5 + 0.5) * ${SIZE.toFixed(1)} - 0.5;
   vec2 f = fract(at);
-  ivec2 i = ivec2(floor(at));
-  float h = p.y + MOVER_BIAS;
-  // Sixteen comparisons in four rows: a soft edge three texels wide.
-  float s = 0.0;
-  for (int y = -1; y <= 2; y++) {
-    float wy = y == -1 ? 1.0 - f.y : y == 2 ? f.y : 1.0;
-    for (int x = -1; x <= 2; x++) {
-      float wx = x == -1 ? 1.0 - f.x : x == 2 ? f.x : 1.0;
-      s += step(h, texelFetch(tMovers, i + ivec2(x, y), 0).r) * wx * wy;
-    }
-  }
+  // A soft edge three texels wide: sixteen comparisons, which the hardware does in four reads.
+  vec2 i = at - f + 0.5;
+  vec2 a = 2.0 - f, b = 1.0 + f;
+  vec2 lo = (i - 1.0 + 1.0 / a) / ${SIZE.toFixed(1)}, hi = (i + 1.0 + f / b) / ${SIZE.toFixed(1)};
+  float h = 0.5 - (p.y + MOVER_BIAS) / 32.0;
+  float s = 9.0 - texture(tMovers, vec3(lo, h)) * a.x * a.y - texture(tMovers, vec3(hi.x, lo.y, h)) * b.x * a.y
+    - texture(tMovers, vec3(lo.x, hi.y, h)) * a.x * b.y - texture(tMovers, vec3(hi, h)) * b.x * b.y;
   return 1.0 - s / 9.0 * uMovers.w * (1.0 - smoothstep(0.9, 0.99, edge));
 }`;
 
 export class MovingShadows {
   private readonly target = new THREE.WebGLRenderTarget(SIZE, SIZE, {
     format: THREE.RedFormat,
-    type: THREE.HalfFloatType,
     minFilter: THREE.NearestFilter,
     magFilter: THREE.NearestFilter,
     generateMipmaps: false,
@@ -64,7 +59,11 @@ export class MovingShadows {
   private readonly focus = new THREE.Vector3();
 
   constructor() {
-    movingUniforms.tMovers.value = this.target.texture;
+    const depth = new THREE.DepthTexture(SIZE, SIZE, THREE.UnsignedIntType);
+    depth.compareFunction = THREE.LessEqualCompare;
+    depth.minFilter = depth.magFilter = THREE.LinearFilter;
+    this.target.depthTexture = depth;
+    movingUniforms.tMovers.value = depth;
     this.scene.matrixWorldAutoUpdate = false;
     this.solid = this.paint('', '');
   }
@@ -80,7 +79,6 @@ export class MovingShadows {
       vertexShader: /* glsl */ `
         uniform vec4 uMovers;
         uniform vec2 uMoversLean;
-        varying float vHigh;
         ${pars}
         void main() {
           vec4 p = vec4(position, 1.0);
@@ -89,13 +87,10 @@ export class MovingShadows {
             p = instanceMatrix * p;
           #endif
           p = modelMatrix * p;
-          vHigh = p.y;
           vec2 q = (p.xz - uMoversLean * p.y - uMovers.xy) * uMovers.z;
           gl_Position = vec4(q, -p.y / 16.0, 1.0);
         }`,
-      fragmentShader: /* glsl */ `
-        varying float vHigh;
-        void main() { gl_FragColor = vec4(vHigh, 0.0, 0.0, 1.0); }`,
+      fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }', // only the depth counts
     });
   }
 
@@ -192,6 +187,7 @@ export class MovingShadows {
 
   dispose() {
     movingUniforms.uMovers.value.w = 0;
+    this.target.depthTexture?.dispose();
     this.target.dispose();
     this.solid.dispose();
     for (const m of this.bent.values()) m.dispose();

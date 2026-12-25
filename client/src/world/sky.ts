@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AIR } from './atmosphere';
 import type { Daylight } from './daylight';
+import { NOISE_GLSL, noiseUniform } from './noise';
 
 /**
  * Sky dome: blue overhead fading to the pale haze that sits on the Terai horizon most
@@ -32,12 +33,14 @@ export function buildSky(
       windTime,
       rain: AIR.rain,
       mist: SKY_MIST,
+      uNoise: noiseUniform(),
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() {
         vDir = normalize(position);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position.z = gl_Position.w; // behind everything
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 top;
@@ -50,16 +53,11 @@ export function buildSky(
       uniform float rain;
       uniform float mist;
       varying vec3 vDir;
-      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      ${NOISE_GLSL}
       float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      float n(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
-      }
       float fbm(vec2 p) {
         float v = 0.0, a = 0.5;
-        for (int i = 0; i < 5; i++) { v += a * n(p); p *= 2.07; a *= 0.5; }
+        for (int i = 0; i < 5; i++) { v += a * gNoise(p); p *= 2.07; a *= 0.5; }
         return v;
       }
       void main() {
@@ -131,7 +129,7 @@ export function buildSky(
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 16), material);
   mesh.name = 'sky';
-  mesh.renderOrder = -1;
+  mesh.renderOrder = 6; // after all that is solid: only where it shows is it worked out
   mesh.frustumCulled = false;
   return mesh;
 }

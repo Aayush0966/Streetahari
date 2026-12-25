@@ -229,9 +229,21 @@ function patchLighting() {
     sunShadow,
     `${sunShadow}
     #if defined( BOUNCE ) && UNROLLED_LOOP_INDEX == 0
-      directLight.color *= moverLight( cameraPosition - transformDirectionByInverseViewMatrix( vViewPosition, viewMatrix ) * length( vViewPosition ) );
+      if ( FACES_SUN ) directLight.color *= moverLight( cameraPosition - transformDirectionByInverseViewMatrix( vViewPosition, viewMatrix ) * length( vViewPosition ) );
     #endif`,
   );
+  // Walls that face away from the sun are dark whatever stands in its way.
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+    '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap',
+    '( directLight.visible && receiveShadow && FACES_SUN ) ? getShadow( directionalShadowMap',
+  );
+  THREE.ShaderChunk[pars] += /* glsl */ `
+#ifdef SURFACE
+  #define FACES_SUN dot( geometryNormal, directLight.direction ) > 0.0
+#else
+  #define FACES_SUN true
+#endif
+`;
   THREE.ShaderChunk[maps] += /* glsl */ `
 #if defined( BOUNCE ) && defined( RE_IndirectDiffuse )
 {

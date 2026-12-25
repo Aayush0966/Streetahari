@@ -9,17 +9,15 @@ const VERSIONS = 'virtual:versions';
 /** Asked for by the page itself, before the code that reads them has even arrived. */
 const EARLY = ['/tiles/phase0.json', '/tiles/extras.json', '/people/people.bin'];
 
-const POSTER = '/loading/poster.jpg';
+const PICTURE = '/loading/city.webp';
 
 /** Hosts squeeze text on the way out but not these; kit/asset.ts opens them again. */
 const SQUEEZE = ['/people/people.bin', '/models/props.bin'];
 
 /**
- * Fonts for browsers that cannot run the city anyway, pictures for link previews, the page, and
- * the film shown while loading: a visitor whose city is already on disk hardly sees it.
+ * Fonts for browsers that cannot run the city anyway, pictures for link previews and the page.
  */
-const SKIP =
-  /\.woff$|\.html$|^\/loading\/film\.|^\/(sw\.js|card\.jpg|icon-180\.png|textures\/(skins|relief)\.webp)/;
+const SKIP = /\.woff$|\.html$|^\/(sw\.js|card\.jpg|icon-180\.png|textures\/(skins|relief)\.webp)/;
 
 /**
  * Everything the city needs, kept by the browser until it really changes. Data files get a
@@ -62,7 +60,7 @@ export function cachePlugin(): Plugin {
         const world = Object.values(bundle).find((f) => f.type === 'chunk' && f.name === 'World');
         return [
           // Seen first, so asked for first.
-          link({ rel: 'preload', as: 'image', fetchpriority: 'high', href: address(POSTER) }),
+          link({ rel: 'preload', as: 'image', fetchpriority: 'high', href: address(PICTURE) }),
           ...(world
             ? [link({ rel: 'modulepreload', crossorigin: true, href: `/${world.fileName}` })]
             : []),

@@ -108,11 +108,11 @@ describe('the sound of the town', () => {
     const { insects, dogs, voices, all } = await listen(20, ears({}));
     expect(insects.length + dogs.length + voices.length).toBe(all.length);
     expect(insects.length).toBeGreaterThan(60);
-    // Barks come one to three at a time, a minute or two apart; talk no more than now and then.
-    expect(dogs.length).toBeGreaterThan(5);
-    expect(dogs.length).toBeLessThan(65);
-    expect(voices.length).toBeGreaterThan(10);
-    expect(voices.length).toBeLessThan(40);
+    // Barks come one to three at a time, minutes apart; talk no more than now and then.
+    expect(dogs.length).toBeGreaterThan(2);
+    expect(dogs.length).toBeLessThan(35);
+    expect(voices.length).toBeGreaterThan(5);
+    expect(voices.length).toBeLessThan(19);
     for (const v of voices) expect(v.length).toBeLessThanOrEqual(6);
   });
 

@@ -7,7 +7,8 @@
  */
 :root {
   --night: #0c1a2c;
-  --glass: rgb(12 26 44 / 0.66);
+  /* No blur of what is behind: over a moving city it would be worked out again every frame. */
+  --glass: rgb(12 26 44 / 0.8);
   --pane: rgb(12 26 44 / 0.84);
   --lift: rgb(255 255 255 / 0.1);
   --lift-more: rgb(255 255 255 / 0.18);
@@ -17,7 +18,6 @@
   --cream: #f8f5ee;
   --mist: #b9c7d8;
   --shade: 0 12px 36px rgb(4 10 20 / 0.34);
-  --blur: blur(18px) saturate(1.35);
 
   --font-ui: 'Mukta', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-title: 'Eczar', 'Noto Serif Devanagari', Georgia, serif;
@@ -28,15 +28,6 @@
   --safe-t: max(var(--edge), env(safe-area-inset-top));
   --safe-b: max(var(--edge), env(safe-area-inset-bottom));
   color-scheme: dark;
-}
-
-/* Blurring what is behind every panel is work a phone can use elsewhere. */
-@media (pointer: coarse) {
-  :root {
-    --glass: rgb(12 26 44 / 0.82);
-    --pane: rgb(12 26 44 / 0.95);
-    --blur: none;
-  }
 }
 
 * {
@@ -126,8 +117,6 @@ ul {
   border: 0;
   border-radius: 20px;
   background: var(--pane);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   color: var(--cream);
   box-shadow:
     inset 0 0 0 1px var(--line),
@@ -279,8 +268,6 @@ legend {
 .dock {
   border-radius: 20px;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   box-shadow:
     inset 0 0 0 1px var(--line),
     var(--shade);
@@ -683,12 +670,11 @@ legend {
 
 .hint,
 .note,
+.notice,
 .toast {
   padding: 7px 18px;
   border-radius: 20px;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   text-align: center;
   text-wrap: balance;
 }
@@ -697,6 +683,19 @@ legend {
   max-width: 560px;
   pointer-events: none;
   animation: hint 9s forwards;
+}
+
+.notice {
+  max-width: 560px;
+  pointer-events: auto;
+}
+
+.notice .link {
+  margin-left: 8px;
+}
+
+.menu-gpu {
+  margin-top: -6px;
 }
 
 @keyframes hint {
@@ -1368,8 +1367,6 @@ kbd {
 .clocks > .tool {
   border-radius: 50%;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
 }
 
 .clocks-dial {
@@ -1383,8 +1380,6 @@ kbd {
   overflow: hidden;
   border-radius: 20px;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   color: var(--mist);
   font-variant-numeric: tabular-nums;
 }
@@ -1530,7 +1525,7 @@ kbd {
   justify-content: flex-end;
 }
 
-/* Loading: scenes of the city, and its name fills up as it arrives, where the welcome puts it */
+/* Loading: a picture of the city, its name, and a thin line that fills up */
 .splash {
   position: fixed;
   inset: 0;
@@ -1547,120 +1542,58 @@ kbd {
   visibility: hidden;
 }
 
-.splash-film :is(img, video) {
-  position: absolute;
-  inset: 0;
+.splash img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: splash-near 30s ease-out forwards;
 }
 
-.splash-film video {
-  opacity: 0;
-  transition: opacity 0.6s ease;
-}
-
-.splash-film video[data-playing='true'] {
-  opacity: 1;
+@keyframes splash-near {
+  to {
+    scale: 1.07;
+  }
 }
 
 .splash-words {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 14px;
-  padding: var(--edge) clamp(20px, 6vw, 96px) clamp(28px, 9vh, 96px);
-  background: linear-gradient(to top, rgb(8 17 30 / 0.88), rgb(8 17 30 / 0.4) 38%, transparent 70%);
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 30vh 24px max(9vh, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgb(8 17 30 / 0.58), transparent);
 }
 
 .splash-name {
-  position: relative;
-  align-self: flex-start;
-  color: rgb(255 255 255 / 0.3);
   font-family: var(--font-title);
-  font-size: clamp(4.6rem, 15vw, 11rem);
-  font-weight: 700;
-  line-height: 1.02;
-}
-
-.splash-name span {
-  position: absolute;
-  inset: 0;
-  color: #fff;
-  transition: clip-path 0.5s ease-out;
+  font-size: clamp(3rem, 7vw, 5.4rem);
+  font-weight: 600;
+  line-height: 1.1;
+  text-shadow: 0 2px 30px rgb(8 17 30 / 0.5);
 }
 
 .splash-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 24px;
-  font-size: 1.2rem;
-}
-
-.splash-text[role='alert'] {
-  flex-direction: column;
+  display: grid;
+  justify-items: center;
   gap: 16px;
+  text-align: center;
 }
 
-.splash-percent {
-  display: inline-block;
-  min-width: 3em;
-  font-variant-numeric: tabular-nums;
+.splash-bar {
+  overflow: hidden;
+  width: min(280px, 60vw);
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.28);
 }
 
-.splash-scene {
-  color: var(--mist);
-  animation: splash-scene 0.8s ease;
-}
-
-@keyframes splash-scene {
-  from {
-    opacity: 0;
-  }
-}
-
-/* The city has the screen to itself; the controls come when they are wanted (useAwake.ts) */
-.top,
-.dock,
-.corner-credit,
-.touch-walk {
-  transition:
-    opacity 0.45s,
-    translate 0.45s;
-}
-
-.app[data-awake='false'] {
-  .top,
-  .dock,
-  .corner-credit {
-    opacity: 0;
-  }
-
-  .top {
-    translate: 0 -12px;
-  }
-
-  .dock {
-    translate: 0 12px;
-  }
-
-  .top > *,
-  .dock {
-    pointer-events: none;
-  }
-
-  /* The thumbs still find these. */
-  .touch-walk {
-    opacity: 0.3;
-  }
-
-  .touch-walk:active {
-    opacity: 0.75;
-  }
+.splash-bar span {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: left;
+  transition: scale 0.5s ease-out;
 }
 
 .fps {

@@ -86,22 +86,27 @@ Everything around the chowk is data, not decoration:
 - **Street life** — medians, hoardings, trees, poles with sagging wires and parked
   motorbikes, placed deterministically so the street looks the same on every load.
 - **Moving traffic** — motorbikes, tempos, cars, microbuses and buses keep to the left,
-  queue at the signals, circle the chowk clockwise and brake for you. Whoever turns left
-  uses the separate left lane, on every arm of the chowk. People walk
-  the pavements and cross on the green man. Where they go is simulated, not recorded.
+  queue at the signals, circle the chowk clockwise and brake for you. No vehicle near you
+  comes or goes in plain view. Whoever turns left uses the separate left lane, on every arm
+  of the chowk. People walk the pavements and cross on the green man. Where they go is
+  simulated, not recorded.
 - **Its people** — twelve modelled bodies with faces and hair, in sari, kurta suruwal, daura and
   dhaka topi, school uniform, shirts and jeans, dyed differently each time. They walk, stand,
   talk, carry umbrellas in the rain, sell vegetables and ride along. None is a real person.
 
-On Medium the town and the country round it take 330–630 draw calls and about 2 million
-triangles, depending on the view. Picture quality adapts to the device: computers start at
-Medium, made for an ordinary laptop, and climb while the city runs smoothly. Medium can also
-step down when it doesn't. High and Low stay as chosen; High draws finer than the screen and
-shows small details from further away. Phones skip the effects.
+On Medium the town and the country round it take 500–900 draw calls and about 2 million
+triangles, depending on the view. Almost all of the time goes into pixels, so that is where it is
+saved: solid things are drawn from near to far and the ground and sky last (`world/drawOrder.ts`),
+noise comes from a small picture instead of arithmetic (`world/noise.ts`), and grit, plaster and
+brick are only read where a pixel is small enough to show them (`world/surfaces.ts`). Screens faster
+than 90 Hz get every second or third picture, evenly (`world/pace.ts`).
 
-While the city loads, scenes of it play behind its name: a short silent film recorded in the city
-itself (`client/public/loading/`). Slow connections, data savers and visitors who prefer less motion
-get a still picture instead.
+The city opens at Medium. Where that runs below 38 pictures a second it goes down to Low and says
+so. What the visitor chooses in Settings stays. High draws finer than the screen and shows small
+details from further away. Phones skip the effects. Settings also names what draws the city: many
+laptops have a strong graphics card but give the browser the weak one.
+
+While the city loads, a picture of it is shown, taken in the city itself (`client/public/loading/`).
 
 A release keeps its files on the visitor's disk (`client/sw.template.js`), so the second visit
 downloads nothing and also opens without a connection. Every file carries a hash of its contents,
@@ -125,10 +130,8 @@ curves and painted in the browser (`kit/coachwork.ts`, `kit/vehicles.ts`).
 
 ## Getting around
 
-The city has the screen to itself. The controls hide after a few seconds and come back when the
-mouse reaches the top or bottom edge, on a tap, or with `H`: the red plate, the menu, and Fly, Walk
-and Bike. The menu
-holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
+Three controls are always there: the red plate to find a place, Settings, and Fly, Walk and Bike.
+Settings holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
 
 | Mode      | Mouse and keyboard                                                                                                                                                               | Touch                                                                               |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
