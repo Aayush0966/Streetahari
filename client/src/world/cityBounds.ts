@@ -37,6 +37,20 @@ export const cityDistance = (x: number, z: number) => reach(CITY_LIMITS, x, z);
 /** The same for the surveyed middle of town. */
 export const coreDistance = (x: number, z: number) => reach(CORE_LIMITS, x, z);
 
+/**
+ * Where walking and riding end. Dharan, the hills and all the country round are a view: only
+ * the town has ground made to stand on, and past it you would sink under the forest.
+ */
+export const TOWN_EDGE = 1.05;
+
+export const inTown = (x: number, z: number) => cityDistance(x, z) <= TOWN_EDGE;
+
+/** (x, z), or the last spot of the town on the way there from the chowk. */
+export function holdInTown(x: number, z: number, edge = TOWN_EDGE): [number, number] {
+  const d = cityDistance(x, z); // grows in step with the distance from the chowk
+  return d <= edge ? [x, z] : [(x * edge) / d, (z * edge) / d];
+}
+
 function hash(id: string) {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);

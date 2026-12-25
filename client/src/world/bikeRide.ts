@@ -312,10 +312,11 @@ export class BikeRide {
     for (const v of this.traffic())
       if (Math.hypot(v.x - bike.x, v.z - bike.z) < 13) this.near.push(v);
     const input = this.input();
-    // Past the last houses the road is only a drawing: the bike runs out of puff.
+    // Past the last houses the bike runs out of puff, down to a pace for turning round. Where
+    // the town ends for good, the collision world holds it.
     const out = beyondTown(bike.x, bike.z);
     if (out > 0 && beyondTown(bike.x + bike.dx, bike.z + bike.dz) > out) {
-      const limit = Math.max(0, 1 - out / 12) * 8;
+      const limit = Math.max(2.4, (1 - out / 12) * 8);
       if (bike.speed > limit) input.brake = Math.max(input.brake, 0.6);
       if (bike.speed >= limit) input.throttle = 0;
     }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { cityDistance, TOWN_EDGE } from './cityBounds';
 import type { CollisionWorld } from './collision';
 import { typing } from './FlyKeys';
 
@@ -207,7 +208,9 @@ export class WalkControls {
 
   private updateZone() {
     const p = this.camera.position;
-    const zone = this.collider?.zoneAt(p.x, p.z) ?? null;
+    // The last dozen metres of the town say that it ends here.
+    const edge = cityDistance(p.x, p.z) > TOWN_EDGE - 0.012 ? 'edge' : null;
+    const zone = this.collider?.zoneAt(p.x, p.z) ?? edge;
     if (zone === this.zone) return;
     this.zone = zone;
     this.zoneListener?.(zone);

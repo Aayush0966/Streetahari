@@ -894,6 +894,13 @@ export class North {
     return this.region.height(x, z, this.skip);
   }
 
+  /** The lowest a flying visitor may be: over the ground, and in the forest over its roof. */
+  above(x: number, z: number) {
+    const trees = THREE.MathUtils.smoothstep(this.region.wood(x, z), 0.05, 0.4);
+    const hills = THREE.MathUtils.smoothstep(-z, FLAT - 400, FLAT);
+    return this.height(x, z) + 3 + 11 * hills + (ROOF + 9) * trees;
+  }
+
   update(dt: number, eye: THREE.Vector3) {
     // From the town the hills are 15 km away and the forest 5: a quarter of the triangles do.
     const far = eye.z > -2600 && eye.y < 900;

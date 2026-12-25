@@ -1,3 +1,4 @@
+import { cityDistance } from '../world/cityBounds';
 import type { Route } from './routes';
 import { signalState, type Approach } from './signals';
 
@@ -18,12 +19,10 @@ interface StopLine extends LanePoint {
 const CELL = 6;
 const key = (x: number, z: number) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
 
-/** The country round the mapped town, where the roads fade into the fields. */
-const EDGE = { x0: -500, x1: 665, z0: -515, z1: 492 } as const;
-
-/** How far beyond the ridable town (x, z) is; 0 inside it. */
+/** Metres past the last houses, where the bike runs out of road; 0 in town. */
 export function beyondTown(x: number, z: number) {
-  return Math.max(0, EDGE.x0 - x, x - EDGE.x1, EDGE.z0 - z, z - EDGE.z1);
+  const d = cityDistance(x, z);
+  return d <= 1 ? 0 : Math.hypot(x, z) * (1 - 1 / d);
 }
 
 /** Keep left, and stop at red: knows the lanes of the four main roads. */
