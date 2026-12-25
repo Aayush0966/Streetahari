@@ -15,7 +15,9 @@ it('accepts the Apogee production Vercel domain as an Orbit parent', () => {
   expect(orbitParent(true, '?arrival=orbit', domain + '/explore')).toBe(domain);
   expect(orbitParent(true, '?arrival=orbit', domain)).toBe(domain);
   expect(orbitParent(true, '?arrival=orbit', domain + '.example.org')).toBeNull();
-  expect(orbitParent(true, '?arrival=orbit', 'https://evil-apogee-theta-dusky.vercel.app')).toBeNull();
+  expect(
+    orbitParent(true, '?arrival=orbit', 'https://evil-apogee-theta-dusky.vercel.app'),
+  ).toBeNull();
 });
 
 it('holds the first frame until the embedding Orbit requests it, exactly once', () => {
