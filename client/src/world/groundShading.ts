@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MOONLIT_GLSL, NIGHT } from './daylight';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import type { Green } from './green';
 import type { BuildingRecord, Ring } from './phase0';
@@ -318,6 +319,7 @@ export function applyGroundDetail(
   };
   material.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
+    shader.uniforms.uNight = NIGHT;
     shader.uniforms.uGroundAO = { value: ao };
     shader.uniforms.uRoadMap = roadMapUniform;
     shader.uniforms.uHasAO = { value: ao ? 1 : 0 };
@@ -328,10 +330,10 @@ export function applyGroundDetail(
         '#include <begin_vertex>\nvGroundW = (modelMatrix * vec4(transformed, 1.0)).xz;',
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${DETAIL}`)
+      .replace('#include <common>', `#include <common>\n${DETAIL}\n${MOONLIT_GLSL}`)
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb = groundDetail(diffuseColor.rgb);\ndiffuseColor.a *= 1.0 - smoothstep(0.25, 0.75, gField);',
+        '#include <color_fragment>\ndiffuseColor.rgb = groundDetail(diffuseColor.rgb);\ndiffuseColor.rgb = mix(diffuseColor.rgb, moonlit(diffuseColor.rgb), smoothstep(80.0, 500.0, distance(vec3(vGroundW.x, 0.0, vGroundW.y), cameraPosition)));\ndiffuseColor.a *= 1.0 - smoothstep(0.25, 0.75, gField);',
       )
       .replace(
         '#include <opaque_fragment>',
@@ -349,6 +351,6 @@ export function applyGroundDetail(
         #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => `itahari-ground-v7-${kind}-${ao ? 'ao' : 'noao'}`;
+  material.customProgramCacheKey = () => `itahari-ground-v8-${kind}-${ao ? 'ao' : 'noao'}`;
   material.needsUpdate = true;
 }

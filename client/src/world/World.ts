@@ -39,7 +39,7 @@ import { castTown } from './cast';
 import { CollisionWorld, pointInPolygon } from './collision';
 import { loadExtras } from './extras';
 import { Festivals, FESTIVAL_TIME, FESTIVALS, type Festival } from './festivals';
-import { Film, FILM_DAY, shots, type ShotId, type Stage } from './film';
+import { Film, FILM_DAY, shots, type ShotId } from './film';
 import { layerFixes, loadColours, loadFixes, type Fixes } from './fixes';
 import { Growth } from './growth';
 import { FIRST_YEAR, LAST_YEAR } from './growthYears';
@@ -65,6 +65,7 @@ import { CameraBlend } from './cameraBlend';
 import { FlyKeys } from './FlyKeys';
 import { LandmarkLabels } from './labels';
 import type { LabelLang } from './names';
+import { shadowsFrom, softenShadowEdge } from './shadowEdge';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord, type Phase0Data } from './phase0';
 import { BounceLight, SUN } from './bounce';
 import { MovingShadows } from './movingShadows';
@@ -83,7 +84,6 @@ import { Traffic } from './trafficView';
 import { Viewpoints } from './viewpoints';
 import { WalkControls } from './WalkControls';
 import { CitySound } from './sound';
-import { HEARD, type Passing } from './engines';
 import { Townsfolk } from './townsfolk';
 import { WEATHERS, WeatherShow, type Weather } from './weather';
 
@@ -287,10 +287,8 @@ export class World {
   private readonly weather = new WeatherShow();
   private readonly sound = new CitySound(false);
   private readonly pins: Pins;
-  private temples: LandmarkRecord[] = [];
   private listen = 0;
   private film: Film | null = null;
-  private stage: Pick<Stage, 'market'> = { market: null };
   /** Black cloth over the picture between shots of the film. */
   private readonly curtain = document.createElement('div');
   /** The last picture of a shot, melting away over the next one. */
@@ -641,9 +639,8 @@ export class World {
     this.remember();
     this.film = new Film(
       shots({
-        ...this.stage,
         river: this.khola?.heart ?? null,
-        ground: this.north ? (x, z) => this.north!.height(x, z) : null,
+        hills: !!this.north,
       }),
     );
     this.orbit.enabled = this.keys.enabled = false;
@@ -1475,6 +1472,7 @@ export class World {
 
     const sun = new THREE.DirectionalLight('#FFC88E', 3.4);
     sun.castShadow = true;
+    softenShadowEdge();
     sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = SUN_DISTANCE * 2;
@@ -1844,7 +1842,7 @@ export class World {
         lanes,
         ...areas,
         buildTrees(treeSpots(extras.farTrees)),
-        buildOutskirts(extras),
+        buildOutskirts(extras, data.roads),
       ];
       for (const o of country) this.landscape.add(o);
       this.scene.add(...country, this.houses.group, this.trees.group);
@@ -1954,7 +1952,6 @@ export class World {
         market: data.landmarks.find((lm) => lm.id === 'rct_market') ?? null,
       });
       this.market = buildMarket(cast.stalls);
-      this.stage = { market: cast.stalls[0] ?? null };
       this.festivals = new Festivals(
         () => this.houses?.plans.values() ?? [],
         this.khola?.banks ?? [],
@@ -1966,7 +1963,6 @@ export class World {
       );
       this.festivals.finish = (part) => this.dress(part);
       this.folk = new Townsfolk([...cast.people, ...this.festivals.people], await peopleRequest);
-      this.temples = data.landmarks.filter((lm) => lm.kind === 'temple');
       this.scene.add(this.folk.crowd.group, this.market, this.festivals.group);
       this.scene.add(
         life.group,
@@ -2388,34 +2384,11 @@ export class World {
     this.listen += dt;
     if (this.listen < 0.2) return;
     const eye = this.camera.position;
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    const pan = (x: number, z: number) => {
-      const d = Math.hypot(x - eye.x, z - eye.z) || 1;
-      return ((x - eye.x) * right.x + (z - eye.z) * right.z) / d;
-    };
-    const vehicles: Passing[] = [];
-    if (eye.y < 60 && this.traffic)
-      for (const v of this.traffic.positions()) {
-        const d = Math.hypot(v.x - eye.x, v.z - eye.z, eye.y);
-        if (d > 60) continue;
-        const away = (v.speed * (v.dx * (v.x - eye.x) + v.dz * (v.z - eye.z))) / Math.max(1, d);
-        vehicles.push({ id: v.id, kind: v.kind, d, pan: pan(v.x, v.z), speed: v.speed, away });
-      }
-    vehicles.sort((a, b) => a.d - b.d).splice(HEARD);
-    let temple: { d: number; pan: number } | null = null;
-    for (const t of this.temples) {
-      const d = Math.hypot(t.x - eye.x, t.z - eye.z, eye.y);
-      if (!temple || d < temple.d) temple = { d, pan: pan(t.x, t.z) };
-    }
     this.sound.update(this.listen, {
       height: eye.y,
-      hour: AIR.hour.value,
       night: NIGHT.value,
       pulse: now,
       rain: this.weather.now.rain,
-      vehicles,
-      temple,
-      festival: this.festivals?.now ?? null,
       green: this.green?.near(eye.x, eye.z) ?? 0,
       bazaar: Math.max(0, 1 - cityDistance(eye.x, eye.z)),
     });
@@ -2501,6 +2474,7 @@ export class World {
     const want = street
       ? SHADOW_SPANS[0]!
       : (SHADOW_SPANS.find((s) => s >= dist * 0.9) ?? SHADOW_SPANS[SHADOW_SPANS.length - 1]!);
+    this.sun.shadow.intensity = street ? 1 : shadowsFrom(dist);
     const cam = this.sun.shadow.camera;
     const spanChanged = want !== this.shadowSpan;
     if (spanChanged) {

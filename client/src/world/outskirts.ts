@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import { MOONLIT_GLSL, NIGHT } from './daylight';
 import type { CityExtras } from './extras';
+import type { RoadRecord } from './phase0';
 
 /**
  * The real land round the modelled town: a cloud-free satellite picture 16 km across
@@ -199,7 +200,11 @@ export function ribbons(
   return g;
 }
 
-export function buildOutskirts(extras: CityExtras): THREE.Group {
+/** `town`: the streets inside, whose own lamps are too small to be seen from far off. */
+export function buildOutskirts(
+  extras: CityExtras,
+  town: readonly Pick<RoadRecord, 'w' | 'pts'>[] = [],
+): THREE.Group {
   const group = new THREE.Group();
   group.name = 'outskirts';
   // The town's own streets run a little past its edge; these take over from there.
@@ -222,7 +227,10 @@ export function buildOutskirts(extras: CityExtras): THREE.Group {
   group.add(mesh);
 
   const lamps: number[] = [];
-  for (const r of roads) {
+  const inside: number[] = [];
+  const streets = new Set(town.map((r) => [r.w, ...r.pts]));
+  for (const r of [...roads, ...streets]) {
+    const own = streets.has(r) ? 1 : 0;
     const gap = r[0]! > 8 ? 42 : 58;
     let left = gap * 0.5;
     for (let i = 1; i + 3 < r.length; i += 2) {
@@ -232,13 +240,16 @@ export function buildOutskirts(extras: CityExtras): THREE.Group {
       for (; left < len; left += gap) {
         const x = r[i]! + (dx * left) / len;
         const z = r[i + 1]! + (dz * left) / len;
-        if (Math.hypot(x, z) < 5200) lamps.push(x, 6, z);
+        if (Math.hypot(x, z) > 5200) continue;
+        lamps.push(x, 6, z);
+        inside.push(own);
       }
       left -= len;
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(lamps, 3));
+  g.setAttribute('inside', new THREE.Float32BufferAttribute(inside, 1));
   const points = new THREE.Points(
     g,
     new THREE.ShaderMaterial({
@@ -248,12 +259,14 @@ export function buildOutskirts(extras: CityExtras): THREE.Group {
       uniforms: { uNight: NIGHT, uTime: { value: 0 } },
       vertexShader: /* glsl */ `
         uniform float uNight;
+        attribute float inside;
         varying vec3 vC;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           float d = -mv.z;
           float r = fract(sin(dot(position.xz, vec2(12.9898, 78.233))) * 43758.5453);
           vC = mix(vec3(1.0, 0.62, 0.3), vec3(0.85, 0.92, 1.0), step(0.62, r)) * uNight * exp(-d / 3800.0);
+          vC *= mix(1.0, smoothstep(350.0, 1000.0, d), inside);
           gl_PointSize = clamp(1700.0 / d, 1.4, 7.0);
           gl_Position = uNight < 0.02 ? vec4(0.0, 0.0, -2.0, 1.0) : projectionMatrix * mv;
         }`,

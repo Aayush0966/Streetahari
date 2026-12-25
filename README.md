@@ -138,7 +138,7 @@ holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
 | **Tempo** | Follow a tempo through the chowk. Drag to look around, choose Walk to get off                                                                                                    | The same                                                                            |
 | **Tour**  | Eight stops with a short note on each. Pause, skip, or land at any of them                                                                                                       | The same                                                                            |
 
-| **Film** | A day in Itahari and the country round it in fifteen shots, drawn in 4K where the computer can. Arrow keys skip, `Esc` leaves | The same |
+| **Film** | A day in Itahari and the country round it in six shots, drawn in 4K where the computer can. Arrow keys skip, `Esc` leaves | The same |
 | **Years** | Every mapped building from 2016 to 2023: orange where one appeared, blue where one grew by a floor | The same |
 
 On the motorbike, keep left and stop at red: the traffic treats you as one of its own, and a
@@ -161,9 +161,9 @@ pulse by pulse (`world/bikeSound.ts`); no recordings are used.
 - **Put a building right:** pick a building you know and choose its real colour, walls,
   floors and roof. Download your corrections and send them in
   (see [CONTRIBUTING.md](CONTRIBUTING.md)).
-- **Sound:** the town as it lives: each vehicle's engine as it passes, horns, voices in the
-  bazaar, dogs and insects at night, roosters at dawn, the temple bell, rain. It starts with your
-  first click or tap; off in the menu or with `N`.
+- **Sound:** quiet, and only on the ground: insects, now and then a dog, a little talk near the
+  bazaar while it is busy, and rain. In the sky it is silent. It starts with your first click or
+  tap; off in the menu or with `N`.
 - **Hide or show the controls:** `H`. **All shortcuts:** `?`.
 
 URL options: `?time=HH:MM` holds the sky at an Itahari time, `?weather=rain` or `fog`,
@@ -255,11 +255,10 @@ data courtesy of the U.S. Geological Survey. Some house colours
 by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by
 Ek Type and Eczar by Rosetta (SIL Open Font License 1.1). Each story names its source.
 
-Voices, animals and horns (`client/public/sound/city.mp3`, listed in `client/src/world/soundClips.ts`)
-are CC0 1.0 recordings from [OpenGameArt](https://opengameart.org) and
-[Freesound](https://freesound.org) (FSD50K), collected in
-[game-sound-effects](https://www.npmjs.com/package/game-sound-effects). Engines, doves and bells are
-worked out in the browser.
+Insects, dogs and voices (`client/public/sound/city.mp3`, listed in
+`client/src/world/soundClips.ts`) are CC0 1.0 recordings from [Freesound](https://freesound.org)
+(FSD50K) and [OpenGameArt](https://opengameart.org), collected in
+[game-sound-effects](https://www.npmjs.com/package/game-sound-effects).
 
 The people (`client/public/people/`) are made from [MakeHuman](https://static.makehumancommunity.org/)
 bodies, skins, hair and clothes, released under CC0 1.0 by the MakeHuman team and community, and read
