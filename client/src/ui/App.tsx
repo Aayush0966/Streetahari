@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { orbitParent, trackVisit, waitForOrbit } from '../orbit';
 import { useI18n, type Key } from '../i18n';
 import { QUALITIES, type Quality } from '../world/quality';
 import type { HouseFix } from '../kit/housePlan';
@@ -35,6 +36,9 @@ import { useWorldView } from './useWorldView';
 import { Welcome } from './Welcome';
 import { WorldCanvas } from './WorldCanvas';
 import { YearsPanel } from './YearsPanel';
+
+const arrival = orbitParent(window.parent !== window, location.search, document.referrer);
+if (!arrival) trackVisit();
 
 const touch = window.matchMedia('(pointer: coarse)').matches;
 
@@ -87,7 +91,8 @@ export function App() {
   const [clean, setClean] = useState(false);
   const [film, setFilm] = useState<FilmState | null>(null);
   const [years, setYears] = useState<YearsState | null>(null);
-  const [muted, setMuted] = useState(() => recall(SOUND) === 'off');
+  const [muted, setMuted] = useState(() => !!arrival || recall(SOUND) === 'off');
+  const [arriving, setArriving] = useState(!!arrival);
   const [weather, setWeather] = useState<WeatherName>(
     () => WEATHER_NAMES.find((w) => w === asked.get('weather')) ?? 'clear',
   );
@@ -103,7 +108,29 @@ export function App() {
   const worldRef = useRef<World | null>(null);
 
   const ready = status.state === 'ready';
-  const welcoming = ready && welcome && !status.placed;
+  const welcoming = ready && welcome && !arrival && !status.placed;
+  useEffect(() => {
+    const world = worldRef.current;
+    if (!arrival) return;
+    if (status.state === 'error' || status.state === 'missing') {
+      window.parent.postMessage('itahari:error', arrival);
+      return;
+    }
+    if (!world || !ready) return;
+    world.parkForOrbit(true);
+    let reveal: number | undefined;
+    const detach = waitForOrbit(arrival, () => {
+      world.parkForOrbit(false);
+      world.goHome();
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      reveal = window.setTimeout(() => setArriving(false), reduced ? 0 : 2100);
+    });
+    return () => {
+      window.clearTimeout(reveal);
+      detach();
+      world.parkForOrbit(false);
+    };
+  }, [ready, status.state]);
   const view = useWorldView(worldRef, ready);
   const landmarks = status.state === 'ready' ? status.landmarks : null;
   const { stories, photos, pins, add, remove } = useStories(landmarks, lang, t('photo.untitled'));
@@ -291,7 +318,7 @@ export function App() {
       <WorldCanvas
         lang={lang}
         quality={quality}
-        tags={tags && !clean && !welcoming && !film}
+        tags={tags && !arriving && !clean && !welcoming && !film}
         muted={muted}
         pins={pins}
         fixes={fixes}
@@ -317,7 +344,7 @@ export function App() {
       />
 
       {film && <FilmScreen film={film} worldRef={worldRef} />}
-      {ready && !film && (
+      {ready && !arriving && !film && (
         <>
           <header className="top">
             <PlacesPanel
@@ -596,7 +623,7 @@ export function App() {
       {import.meta.env.DEV && fps !== null && (
         <div className="fps">{t('performance.fps', { fps })}</div>
       )}
-      <Splash status={status} />
+      {!arrival && <Splash status={status} />}
     </div>
   );
 }
