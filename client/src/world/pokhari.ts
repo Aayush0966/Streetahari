@@ -281,14 +281,16 @@ export class Pokhari {
         (k) => !solid(x + Math.cos(k * 0.785) * r, z + Math.sin(k * 0.785) * r),
       ) && !solid(x, z);
     edge.forEach((e, i) => {
+      // The film looks across the water here (film.ts, 'pond').
+      const inView = Math.hypot(e.x - 302, e.z + 17) < 13;
       const at = (d: number) => [e.x - e.nx * d, e.z - e.nz * d] as const;
       const [x, z] = at(2.6 + rand() * 1.2);
-      if (i % 6 === 0 && free(x, z, 2.2)) {
+      if (i % 6 === 0 && !inView && free(x, z, 2.2)) {
         const h = 5 + rand() * 4;
         spots.push({ x, z, h, r: 1.9 + rand() * 1.1 });
       }
       const [sx, sz] = at(0.9 + rand() * 0.8);
-      if (i % 2 === 0 && free(sx, sz, 0.6)) {
+      if (i % 2 === 0 && !inView && free(sx, sz, 0.6)) {
         const s = 0.42 + rand() * 0.4;
         shrubs.push({
           m: new THREE.Matrix4().compose(
