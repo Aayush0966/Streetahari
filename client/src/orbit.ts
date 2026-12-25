@@ -4,6 +4,8 @@ export function orbitParent(framed: boolean, query: string, referrer: string) {
   if (!framed || !referrer || new URLSearchParams(query).get('arrival') !== 'orbit') return null;
   const { origin } = new URL(referrer);
   if (origin === 'https://apogee.lowkeybuilds.dev') return origin;
+  // The Apogee project's own production Vercel domain (not team-suffixed).
+  if (origin === 'https://apogee-theta-dusky.vercel.app') return origin;
   if (/^https:\/\/apogee(-[a-z0-9-]+)?-aayush-chettris-projects\.vercel\.app$/.test(origin))
     return origin;
   if (/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) return origin;
