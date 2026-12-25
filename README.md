@@ -107,6 +107,7 @@ details from further away. Phones skip the effects. Settings also names what dra
 laptops have a strong graphics card but give the browser the weak one.
 
 While the city loads, a picture of it is shown, taken in the city itself (`client/public/loading/`).
+It lifts when everything round the first view stands, and the motorbike too, so nothing appears later.
 
 A release keeps its files on the visitor's disk (`client/sw.template.js`), so the second visit
 downloads nothing and also opens without a connection. Every file carries a hash of its contents,

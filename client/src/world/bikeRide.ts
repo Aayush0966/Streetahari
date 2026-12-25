@@ -232,12 +232,7 @@ export class BikeRide {
     this.near = [];
     this.bike.place(at.x, at.z, heading);
     this.cam.yaw = heading;
-    if (!this.model) {
-      this.model = new Motorbike();
-      this.shadow = new BikeShadow(this.model.root);
-      this.group.add(this.model.root, this.shadow.mesh);
-    }
-    this.model.pose(0, this.pose());
+    this.build().pose(0, this.pose());
     this.on = this.group.visible = true;
     this.note = null;
     this.litIn = 0;
@@ -395,6 +390,21 @@ export class BikeRide {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+  }
+
+  private build() {
+    if (!this.model) {
+      this.model = new Motorbike();
+      this.shadow = new BikeShadow(this.model.root);
+      this.group.add(this.model.root, this.shadow.mesh);
+    }
+    return this.model;
+  }
+
+  /** Make the motorbike while the city loads, not when the visitor gets on it. */
+  prepare(renderer: THREE.WebGLRenderer) {
+    this.build();
+    this.shadow!.draw(renderer, { x: 0, y: 0, z: 0, dx: 1, dz: 0 }, new THREE.Vector3(0, 1, 0), 1);
   }
 
   /** Lamps, glow and shadow, once the camera stands. */

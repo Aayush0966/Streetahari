@@ -509,7 +509,7 @@ export function coachMaterial(sheet: Sheet | null) {
         /* glsl */ `#include <common>
         attribute vec4 aSkin;
         attribute vec4 aWheel;
-        attribute vec4 aDrive; // how far the wheels have turned, steering, brakes, how far gone
+        attribute vec4 aDrive; // how far the wheels have turned, steering, brakes (below 0: parked), how far gone
         vec3 rolled(vec3 p, float solid) {
           if (aWheel.y == 0.0) return p;
           vec3 c = vec3(aWheel.xy, aWheel.z) * solid;
@@ -599,7 +599,8 @@ export function coachMaterial(sheet: Sheet | null) {
       .replace(
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
-        float glow = vPlace.x > 0.0 ? uLampsOn * 3.2 : uLampsOn * 0.7 + vBrake * 1.9;
+        float glow = vBrake < 0.0 ? 0.0 :
+          vPlace.x > 0.0 ? uLampsOn * 3.2 : uLampsOn * 0.7 + vBrake * 1.9;
         totalEmissiveRadiance += coat * finish.w * glow;`,
       )
       // The sun flashes off glass and chrome, but not enough to hide the vehicle.

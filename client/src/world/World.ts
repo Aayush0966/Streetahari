@@ -410,6 +410,7 @@ export class World {
     this.orbitExitSent = false;
     this.watch.reset();
     this.startFlight(HOME.position, HOME.target, 5.2);
+    this.opening = true;
     this.arrivalComplete = done;
   }
 
@@ -418,6 +419,8 @@ export class World {
     this.awaitingOrbit = parked;
     if (parked) this.arrivalComplete = null;
   }
+  /** The flight that opens the city, down to HOME. */
+  private opening = false;
   /** Slow opening spin until the visitor takes over. */
   private idle = false;
   private tour: (TourState & { ids: TourState['id'][]; stay: number }) | null = null;
@@ -918,6 +921,7 @@ export class World {
       return;
     }
     const far = this.orbit.target.distanceTo(toTarget) + this.camera.position.distanceTo(toPos);
+    this.opening = false;
     this.flight = {
       fromPos: this.camera.position.clone(),
       fromTarget: this.orbit.target.clone(),
@@ -2072,10 +2076,16 @@ export class World {
         if (prefersReducedMotion()) this.camera.position.copy(HOME.position);
         else {
           this.startFlight(HOME.position, HOME.target, 4.5);
+          this.opening = true;
           this.idle = true;
         }
         this.orbit.update();
       }
+      await this.furnishFirstView((part) => {
+        const p = LOADED * (0.95 + 0.01 * part);
+        this.callbacks.onStatus?.({ state: 'loading', progress: p });
+      });
+      if (this.abort.signal.aborted) return;
       // Draw once behind the loading screen, so shaders are compiled before it lifts.
       if (await progress(0.96)) return;
       await this.warmUp((part) => {
@@ -2107,8 +2117,36 @@ export class World {
     }
   }
 
+  /** Dress the blocks round `eye`, for so many milliseconds. True when something new stands. */
+  private furnish(eye: THREE.Vector3, street: boolean, ms: number) {
+    const tier = TIERS[this.watch.tier]!;
+    const budget = { until: performance.now() + ms };
+    return [
+      this.houses?.update(eye, street, tier.walkBuildings, tier.details, budget),
+      this.streetside?.update(eye, tier.details * 1.7, budget),
+      this.clutter?.update(eye, tier.details * 0.5, budget),
+    ].includes(true);
+  }
+
+  /** Everything round the first view, so that nothing appears after the loading screen lifts. */
+  private async furnishFirstView(progress: (part: number) => void) {
+    const eye = this.opening ? HOME.position : this.camera.position;
+    const left = () =>
+      (this.houses?.pending ?? 0) + (this.streetside?.pending ?? 0) + (this.clutter?.pending ?? 0);
+    const until = performance.now() + 8000;
+    for (let all = 0; performance.now() < until && !this.abort.signal.aborted;) {
+      this.furnish(eye, this.mode !== 'orbit', this.orbitHost ? 8 : 60);
+      if (!left()) return;
+      all = Math.max(all, left());
+      progress(1 - left() / all);
+      await breathe();
+    }
+  }
+
   /** Let the graphics driver compile the city's shaders side by side where it can. */
   private async warmUp(progress: (part: number) => void) {
+    this.bike?.prepare(this.renderer);
+    this.dress();
     this.renderer.setRenderTarget(this.fx?.target ?? null); // shaders differ by target
     this.renderer.compile(this.scene, this.camera);
     this.renderer.setRenderTarget(null);
@@ -2282,12 +2320,9 @@ export class World {
     this.setNearPlane();
     const low = !!this.film && eye.y < 14;
     const street = low || (this.mode !== 'orbit' && !this.blend.active);
-    const budget = { until: performance.now() + (this.film || this.settleLight ? 60 : BUILD_MS) };
-    const built = [
-      this.houses?.update(eye, street, tier.walkBuildings, tier.details, budget),
-      this.streetside?.update(eye, tier.details * 1.7, budget),
-      this.clutter?.update(eye, tier.details * 0.5, budget),
-    ].includes(true);
+    // What was made ready where the opening flight ends stays there until it arrives.
+    const from = this.opening && this.flight ? HOME.position : eye;
+    const built = this.furnish(from, street, this.film || this.settleLight ? 60 : BUILD_MS);
     // New things cast their shadows twice a second, not with every block that comes in.
     this.unshaded = built || this.unshaded > 0 ? this.unshaded + dt : 0;
     if (this.unshaded > 0.5 || (this.unshaded > 0 && !built)) {
