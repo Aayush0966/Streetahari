@@ -1,3 +1,5 @@
+import { asset } from '../kit/asset';
+
 /**
  * The country between Itahari and the hills: numbers written by pipeline/08_region.py.
  * Heights and forest cover on grids, the Koshi Highway up to Bhedetar, the Budhi Khola and
@@ -129,8 +131,8 @@ export function along(line: readonly number[], gap: number, from = 0) {
 export async function loadRegion(signal?: AbortSignal): Promise<RegionData | null> {
   try {
     const [res, bin] = await Promise.all([
-      fetch('/tiles/region.json', { signal }),
-      fetch('/tiles/region.bin', { signal }),
+      fetch(asset('/tiles/region.json'), { signal }),
+      fetch(asset('/tiles/region.bin'), { signal }),
     ]);
     if (!res.ok || !bin.ok || !bin.body) return null;
     if (!res.headers.get('content-type')?.includes('json')) return null;

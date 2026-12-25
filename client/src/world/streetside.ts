@@ -194,6 +194,10 @@ export class Streetside {
     }
   }
 
+  set finish(f: (block: THREE.Object3D) => void) {
+    this.stream.finish = f;
+  }
+
   update(eye: THREE.Vector3, range: number, budget?: Budget) {
     // From high up a wire is thinner than a pixel, and would only be drawn too thick.
     this.wire.opacity = THREE.MathUtils.clamp(1.25 - eye.y / 110, 0, 1);

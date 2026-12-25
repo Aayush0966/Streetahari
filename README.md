@@ -102,6 +102,11 @@ Medium, made for an ordinary laptop, and climb while the city runs smoothly. Med
 step down when it doesn't. High and Low stay as chosen; High draws finer than the screen and
 shows small details from further away. Phones skip the effects.
 
+A release keeps its files on the visitor's disk (`client/sw.template.js`), so the second visit
+downloads nothing and also opens without a connection. Every file carries a hash of its contents,
+so after an update only what changed is fetched. Shaders are made while the city is being built,
+not when the visitor meets the first thing that needs them.
+
 On Medium and up, daylight and shop light bounce between the houses. The graphics card traces the
 rays itself, a little each frame while the sun moves (`world/bounce.ts`). Plaster, concrete, asphalt
 and soil are worked out when the city loads (`world/surfaces.ts`); no photographs are used.

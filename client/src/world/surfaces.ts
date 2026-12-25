@@ -324,6 +324,7 @@ function glossy(from: THREE.Material): THREE.Material {
       metalness: 0,
     });
     m.name = from.name;
+    m.userData.wasMatt = true;
     m.defines = { ...m.defines, ...from.defines };
     m.onBeforeCompile = from.onBeforeCompile;
     m.customProgramCacheKey = () => `${from.customProgramCacheKey()}-glossy`;
@@ -332,9 +333,9 @@ function glossy(from: THREE.Material): THREE.Material {
   return to;
 }
 
-/** Lay the library over everything built or paved under `root`. */
-export function dressSurfaces(root: THREE.Object3D) {
-  root.traverse((o) => {
+/** Lay the library over everything built or paved under `root`, or only over one `part` of it. */
+export function dressSurfaces(root: THREE.Object3D, part = root) {
+  part.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || Array.isArray(o.material)) return;
     const names: string[] = [];
     for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent)

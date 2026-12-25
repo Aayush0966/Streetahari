@@ -99,6 +99,34 @@ export class MovingShadows {
     });
   }
 
+  private shapeOf(mesh: Bent) {
+    let mat = this.bent.get(mesh);
+    if (!mat) {
+      mat = this.paint(
+        BEND,
+        'vec4 bx, by, bz; bend(bx, by, bz); p.xyz = vec3(dot(bx, p), dot(by, p), dot(bz, p));',
+        { ...mesh.userData.moves },
+      );
+      this.bent.set(mesh, mat);
+    }
+    return mat;
+  }
+
+  /** Have the shaders made while the city loads, not when the first car drives by. */
+  prepare(renderer: THREE.WebGLRenderer, people: readonly Bent[], things: readonly THREE.Mesh[]) {
+    const all = [...people, ...things];
+    const own = all.map((mesh) => mesh.material);
+    people.forEach((mesh) => (mesh.material = this.shapeOf(mesh)));
+    things.forEach((mesh) => (mesh.material = this.solid));
+    this.scene.children = all;
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    renderer.compile(this.scene, this.camera);
+    renderer.setRenderTarget(before);
+    this.scene.children = [];
+    all.forEach((mesh, i) => (mesh.material = own[i]!));
+  }
+
   /**
    * Draw them for this frame. `half`: metres from the middle to the edge; `power` 0–1: how
    * much sun there is. Meshes keep their own materials.
@@ -146,18 +174,7 @@ export class MovingShadows {
       mesh.material = mat;
       list.push(mesh);
     };
-    for (const mesh of people) {
-      let mat = this.bent.get(mesh);
-      if (!mat) {
-        mat = this.paint(
-          BEND,
-          'vec4 bx, by, bz; bend(bx, by, bz); p.xyz = vec3(dot(bx, p), dot(by, p), dot(bz, p));',
-          { ...mesh.userData.moves },
-        );
-        this.bent.set(mesh, mat);
-      }
-      take(mesh, mat);
-    }
+    for (const mesh of people) take(mesh, this.shapeOf(mesh));
     for (const mesh of things) take(mesh, this.solid);
     this.scene.children = list; // borrowed, not moved: their parents stay as they are
     const before = renderer.getRenderTarget();
