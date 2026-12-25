@@ -118,7 +118,8 @@ curves and painted in the browser (`kit/coachwork.ts`, `kit/vehicles.ts`).
 
 ## Getting around
 
-Seven ways to see the city, on the bar at the bottom or keys `1` to `7`:
+Only five buttons stay on the screen: the red plate, the menu, and Fly, Walk and Bike. The menu
+holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
 
 | Mode      | Mouse and keyboard                                                                                                                                                               | Touch                                                                               |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -138,20 +139,22 @@ kerbs and is stopped by walls and other vehicles. Its engine sound is worked out
 pulse by pulse (`world/bikeSound.ts`); no recordings are used.
 
 - **Find a place:** press the red plate, or `/`, and type its name in English or Nepali.
-- **Map:** press the small map, or `M`, and choose any spot to go there.
-- **Sky:** press the clock and drag the sun to any hour, or play the whole day. The same
-  panel has monsoon, winter fog, Tihar, Holi and Chhath, which takes you to the river.
+- **Map:** press the red plate and then the map beside the search box, or `M`. Choose any spot to
+  go there.
+- **Sky:** open the menu and drag the sun to any hour. Below it are monsoon, winter fog, Tihar,
+  Holi and Chhath, which takes you to the river.
+- **Back to the chowk:** press Fly again while flying.
 - **Stories and photos:** press a marigold pin to read a short story with its source. Pick
   any spot to pin a photo of your own there; it stays on your device.
 - **Put a building right:** pick a building you know and choose its real colour, walls,
   floors and roof. Download your corrections and send them in
   (see [CONTRIBUTING.md](CONTRIBUTING.md)).
-- **Sound:** quiet, made in the browser, off with the speaker button or `N`.
+- **Sound:** quiet, made in the browser, off in the menu or with `N`.
 - **Hide the controls:** `H`. **All shortcuts:** `?`.
 
 URL options: `?time=HH:MM` holds the sky at an Itahari time, `?weather=rain` or `fog`,
 `?festival=tihar`, `holi` or `chhath`, `?place=<landmark id>` opens at a landmark, `?cam=`
-reopens a shared view (the Share button writes them). `?light=old` shows the plain light and flat
+reopens a shared view (Share in the menu writes them). `?light=old` shows the plain light and flat
 surfaces for comparison, `?light=new` turns the new ones on where they are left out.
 
 ## How it's built

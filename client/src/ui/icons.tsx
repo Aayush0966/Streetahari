@@ -48,13 +48,6 @@ const PATHS = {
     </>
   ),
   close: <path d="m6 6 12 12M18 6 6 18" />,
-  sun: (
-    <>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" />
-    </>
-  ),
-  moon: <path d="M19.5 14A8 8 0 0 1 10 4.5a8 8 0 1 0 9.5 9.5Z" />,
   photo: (
     <>
       <path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z" />
@@ -67,22 +60,13 @@ const PATHS = {
       <path d="M5 12v8h14v-8" />
     </>
   ),
-  more: (
-    <>
-      <path d="M4 7h9m4 0h3M4 12h3m4 0h9M4 17h9m4 0h3" />
-      <circle cx="15" cy="7" r="1.8" />
-      <circle cx="9" cy="12" r="1.8" />
-      <circle cx="15" cy="17" r="1.8" />
-    </>
+  menu: <path d="M4 7.5h16M4 12h16M4 16.5h16" />,
+  map: <path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5Zm0 0v13m6-11v13" />,
+  language: (
+    <path d="M3.5 6.5h9m-4.5 0V4M5 6.5c.8 3.5 3 6 6.5 7.5M11 6.5c-.8 4-3 6.5-7 8M12.5 20l4-10 4 10m-1.3-3.2h-5.400" />
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
-  home: (
-    <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2.5v5m0 9v5M2.5 12h5m9 0h5" />
-    </>
-  ),
   land: (
     <>
       <path d="M12 3v11m0 0-4-4m4 4 4-4" />
@@ -94,12 +78,6 @@ const PATHS = {
   play: <path d="M8 5.5v13l10-6.5Z" />,
   pause: <path d="M8.5 5.5v13m7-13v13" />,
   jump: <path d="m6 13 6-6 6 6M6 18.5l6-6 6 6" />,
-  eye: (
-    <>
-      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-      <circle cx="12" cy="12" r="2.8" />
-    </>
-  ),
   film: (
     <>
       <path d="M3.5 6h17v12h-17Z" />
@@ -124,13 +102,6 @@ const PATHS = {
       <path d="m16 9.5 5 5m0-5-5 5" />
     </>
   ),
-  rain: (
-    <>
-      <path d="M7 14a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17.2 7.2 3.5 3.5 0 0 1 17 14Z" />
-      <path d="m8.5 17-1 3m5-3-1 3m5-3-1 3" />
-    </>
-  ),
-  fog: <path d="M5 8h10m3 0h1M4 12h3m3 0h10M6 16h9m3 0h1" />,
   story: (
     <>
       <path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5Z" />

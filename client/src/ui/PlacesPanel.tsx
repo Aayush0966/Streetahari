@@ -4,6 +4,7 @@ import { landmarkName, shortName } from '../world/names';
 import type { LandmarkRecord } from '../world/phase0';
 import type { ViewState } from '../world/World';
 import { Icon } from './icons';
+import { useDismiss } from './useDismiss';
 import type { Pin } from '../world/pins';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
   /** Stories and pinned photos. */
   pins: Pin[];
   onPin: (id: string) => void;
+  onMap: () => void;
 }
 
 const GROUPS: { label: Key; kinds: string[] }[] = [
@@ -29,7 +31,7 @@ const GROUPS: { label: Key; kinds: string[] }[] = [
  * Where you are, on a plate like the ones on Nepal's vehicles, and the way to anywhere
  * else: press it to search the landmarks.
  */
-export function PlacesPanel({ landmarks, view, open, onOpen, onPick, pins, onPin }: Props) {
+export function PlacesPanel({ landmarks, view, open, onOpen, onPick, pins, onPin, onMap }: Props) {
   const { t, n, lang } = useI18n();
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -45,6 +47,9 @@ export function PlacesPanel({ landmarks, view, open, onOpen, onPick, pins, onPin
     setQuery('');
     plate.current?.focus({ preventScroll: true });
   };
+
+  const box = useRef<HTMLDivElement>(null);
+  useDismiss(box, open, close);
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,7 +78,7 @@ export function PlacesPanel({ landmarks, view, open, onOpen, onPick, pins, onPin
   };
 
   return (
-    <div className="places" data-keep-out>
+    <div ref={box} className="places" data-keep-out>
       <button
         ref={plate}
         type="button"
@@ -88,27 +93,36 @@ export function PlacesPanel({ landmarks, view, open, onOpen, onPick, pins, onPin
         <Icon name="search" />
       </button>
       {open && (
-        <div
-          className="panel places-panel"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') close();
-          }}
-        >
-          <input
-            ref={input}
-            type="search"
-            className="places-search"
-            placeholder={t('places.search')}
-            aria-label={t('places.search')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              const first = groups[0]?.places[0];
-              if (e.key !== 'Enter' || !query || !first) return;
-              e.preventDefault(); // or the same key press reopens the panel from its button
-              go(first.id);
-            }}
-          />
+        <div className="panel places-panel">
+          <div className="places-top">
+            <input
+              ref={input}
+              type="search"
+              className="places-search"
+              placeholder={t('places.search')}
+              aria-label={t('places.search')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                const first = groups[0]?.places[0];
+                if (e.key !== 'Enter' || !query || !first) return;
+                e.preventDefault(); // or the same key press reopens the panel from its button
+                go(first.id);
+              }}
+            />
+            <button
+              type="button"
+              className="tool"
+              aria-label={t('map.open')}
+              title={t('map.open')}
+              onClick={() => {
+                setQuery('');
+                onMap();
+              }}
+            >
+              <Icon name="map" />
+            </button>
+          </div>
           <div className="places-scroll">
             {groups.map((g) => (
               <section key={g.label}>

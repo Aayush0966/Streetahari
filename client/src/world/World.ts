@@ -189,7 +189,6 @@ const SUN_DIR = new THREE.Vector3(-0.94, 0.25, 0.34).normalize();
 const SHADOW_TURN = 0.004;
 const ENV_TURN = 0.035;
 // Time-lapse: Itahari minutes per real second.
-const TIMELAPSE_RATE = 12;
 const SUN_DISTANCE = 900;
 const SHADOW_MAP = 2048;
 const SHADOW_FOCUS_STEP = 4;
@@ -367,7 +366,6 @@ export class World {
   private daylight: Daylight | null = null;
   /** Fixed Itahari time of day (minutes past midnight), or null to follow the real clock. */
   private timeOverride: number | null = null;
-  private timelapse = false;
   private clockSeconds = Infinity;
   private clockKey = '';
   private weekday = 0;
@@ -463,7 +461,6 @@ export class World {
    * `glide` runs the sun there over a couple of seconds instead of cutting to it.
    */
   setTimeOfDay(minutes: number | null, glide = false) {
-    this.timelapse = false;
     this.timeGlide = null;
     this.clockSeconds = Infinity; // apply on the next frame
     const now = itahariMinutes(new Date());
@@ -739,14 +736,6 @@ export class World {
   snapshot(): Promise<Blob | null> {
     this.draw();
     return new Promise((resolve) => this.renderer.domElement.toBlob(resolve, 'image/png'));
-  }
-
-  /** Run the day forward quickly from the current hour, or stop. */
-  setTimelapse(on: boolean) {
-    this.timeGlide = null;
-    this.timelapse = on;
-    if (on && this.timeOverride === null) this.timeOverride = itahariMinutes(new Date());
-    this.clockSeconds = Infinity;
   }
 
   // ------------------------------------------------------------------------ getting around
@@ -1026,13 +1015,6 @@ export class World {
     }
   }
 
-  /** On-screen buttons: turn the view (radians) and move closer (< 1) or further. */
-  nudge(turn: number, scale: number) {
-    if (this.mode !== 'orbit') return;
-    this.takeOver();
-    this.keys.ease(turn, scale);
-  }
-
   private festivalTime(festival: Festival) {
     return festival === 'chhath' ? this.sunTimes().sunset : FESTIVAL_TIME[festival];
   }
@@ -1046,12 +1028,6 @@ export class World {
       return m;
     };
     return { sunrise: low(720, -3), noon: 720, sunset: low(720, 3), night: 20 * 60 };
-  }
-
-  /** Turn until north is up the screen. */
-  faceNorth() {
-    const h = THREE.MathUtils.degToRad(this.view().heading);
-    this.nudge(h > Math.PI ? h - Math.PI * 2 : h, 1);
   }
 
   /** The on-screen stick and buttons of the street view. */
@@ -2393,11 +2369,9 @@ export class World {
         if (g.live) this.timeOverride = null;
       }
     }
-    if (this.timelapse && this.timeOverride !== null)
-      this.timeOverride = (this.timeOverride + seconds * TIMELAPSE_RATE) % 1440;
     this.clockSeconds += seconds;
     // Live, the sun moves a quarter of a degree a minute: once a second is plenty.
-    if (this.clockSeconds < (this.timelapse ? 0 : 1)) return;
+    if (this.clockSeconds < 1) return;
     this.clockSeconds = 0;
     const now = this.film ? FILM_DAY : new Date();
     const when = this.timeOverride === null ? now : atItahariMinutes(now, this.timeOverride);
@@ -2406,7 +2380,7 @@ export class World {
     this.applyDaylight(this.weather.tint(daylightAt(when)));
     const label = itahariClock(when);
     const key = `${label}${this.timeOverride === null}`;
-    if (key !== this.clockKey || this.timelapse) {
+    if (key !== this.clockKey) {
       this.clockKey = key;
       this.callbacks.onClock?.({
         label,

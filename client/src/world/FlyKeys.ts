@@ -45,7 +45,6 @@ export class FlyKeys {
   private readonly held = new Set<string>();
   private readonly v = { f: 0, s: 0, turn: 0, zoom: 0 };
   /** Turn (rad) and zoom (log scale) still to be made for the on-screen buttons. */
-  private readonly rest = { turn: 0, zoom: 0 };
   private readonly forward = new THREE.Vector3();
   private readonly side = new THREE.Vector3();
   private readonly arm = new THREE.Vector3();
@@ -71,12 +70,6 @@ export class FlyKeys {
   };
   private up_ = (e: KeyboardEvent) => this.held.delete(e.code);
   private clear = () => this.held.clear();
-
-  /** Turn and scale the view smoothly, for the on-screen buttons. */
-  ease(turn: number, scale: number) {
-    this.rest.turn += turn;
-    this.rest.zoom += Math.log(scale);
-  }
 
   /** Turn (radians, positive swings the view left) and scale (< 1 closer) at once. */
   nudge(turn: number, scale: number) {
@@ -112,13 +105,6 @@ export class FlyKeys {
       this.orbit.target.add(this.arm);
       this.camera.position.add(this.arm);
       this.nudge(-v.turn * 1.1 * dt, Math.exp(v.zoom * 1.3 * dt));
-      this.rest.turn = this.rest.zoom = 0;
-    }
-    const { rest } = this;
-    if (Math.abs(rest.turn) + Math.abs(rest.zoom) > 0.001) {
-      this.nudge(rest.turn * k, Math.exp(rest.zoom * k));
-      rest.turn *= 1 - k;
-      rest.zoom *= 1 - k;
     }
     this.keepNear();
   }
