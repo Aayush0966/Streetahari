@@ -115,15 +115,17 @@ export function App() {
     }
     if (!world || !ready) return;
     world.parkForOrbit(true);
-    let reveal: number | undefined;
-    const detach = waitForOrbit(arrival, () => {
-      world.parkForOrbit(false);
-      world.goHome();
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      reveal = window.setTimeout(() => setArriving(false), reduced ? 0 : 2100);
-    });
+    const detach = waitForOrbit(
+      arrival,
+      () => {
+        world.arriveFromSpace(() => setArriving(false));
+      },
+      () => {
+        setArriving(true);
+        world.parkForOrbit(true);
+      },
+    );
     return () => {
-      window.clearTimeout(reveal);
       detach();
       world.parkForOrbit(false);
     };
