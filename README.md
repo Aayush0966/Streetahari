@@ -108,8 +108,14 @@ so after an update only what changed is fetched. Shaders are made while the city
 not when the visitor meets the first thing that needs them.
 
 On Medium and up, daylight and shop light bounce between the houses. The graphics card traces the
-rays itself, a little each frame while the sun moves (`world/bounce.ts`). Plaster, concrete, asphalt
-and soil are worked out when the city loads (`world/surfaces.ts`); no photographs are used.
+rays itself, a little each frame while the sun moves (`world/bounce.ts`). Asphalt, soil, brick,
+plaster and concrete are modelled in Blender, stone by stone and crack by crack, and baked into two
+small pictures (`pipeline/blender/tiles.py`, `world/surfaces.ts`); no photographs are used. A map of
+the road edges (`world/roadMap.ts`) tells the ground where tyres run and where the tarmac crumbles.
+
+The chairs, gas cylinders, sacks, crates, bricks, weeds and litter along the streets, and the leaves
+of the trees, are Blender models too (`props.py`, `foliage.py`). They stand where there is room
+between traffic and walls (`world/clutter.ts`), but not at the exact spots they have in real life.
 
 People come in three versions, from about 5,000 triangles close by to about 500 across the street,
 and the graphics card bends them. Their steps are worked out from the length of their legs, so feet
@@ -182,6 +188,11 @@ uv run --group facades python 08_region.py  # → client/public/tiles/region.*, 
 uv run --group people python 09_people.py   # → client/public/people/
 uv run --group facades python 10_places.py  # → client/public/tiles/places.json
 python 11_animals.py   # → client/public/tiles/animals.json; needs `pip install bpy` (Blender)
+# in blender/, with the same bpy:
+python tiles.py asphalt soil brick plaster concrete --out DIR
+python tiles.py --pack ../../client/public/textures --out DIR   # → skins.webp, relief.webp
+python foliage.py --out ../../client/public/textures            # → leaves.webp, palms.webp
+python props.py --out ../../client/public/models/props.bin
 ```
 
 What the yearly view shows is an estimate: Google's Open Buildings 2.5D reads heights from

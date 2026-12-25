@@ -14,6 +14,9 @@ describe('surfaces', () => {
     expect(surfaceOf('chowk-rows/Gol Chowk carriageways and service aprons')).toBe('asphalt');
     expect(surfaceOf('chowk-rows/chowk footways')).toBe('concrete');
     expect(surfaceOf('town-ground')).toBe('soil');
+    expect(surfaceOf('town-ground/town floor')).toBe('soil');
+    expect(surfaceOf('lanes/earth lanes')).toBe('soil');
+    expect(surfaceOf('lanes/asphalt lanes')).toBe('asphalt');
     expect(surfaceOf('chowk-rows/chowk rows masonry')).toBe('plaster');
   });
 

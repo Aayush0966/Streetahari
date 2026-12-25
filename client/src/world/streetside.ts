@@ -59,7 +59,7 @@ export class Streetside {
   private readonly pole = K.poleGeometry();
   private readonly plain = new THREE.MeshLambertMaterial({ vertexColors: true });
   private readonly wire = new THREE.LineBasicMaterial({ color: '#23211F', transparent: true });
-  private readonly bush = shared(crownGeometry(9, 1.2));
+  private readonly bush = shared(crownGeometry(11, 1.25, true));
   private readonly crown = shared(crownGeometry(26, 1.05));
   private readonly leaves = leafMaterial();
 
@@ -252,6 +252,7 @@ export class Streetside {
     }
     if (here.medians.length || here.stalls.length) {
       const s = new Solid();
+      const lines = new Solid();
       const bushes: THREE.Matrix4[] = [];
       const crowns: THREE.Matrix4[] = [];
       for (const d of here.medians) {
@@ -264,7 +265,7 @@ export class Streetside {
             [d.road - 0.55, d.n % 7 !== 3],
             [(d.road + w) / 2, d.n % 3 === 0],
           ] as const)
-            if (on) s.box(d.x - d.dz * side * off, 0.05, d.z + d.dx * side * off, 2.7, 0.006, 0.13, yaw, rand() < 0.4 ? '#A8A79F' : '#C4C2B8'); // prettier-ignore
+            if (on) lines.box(d.x - d.dz * side * off, 0.05, d.z + d.dx * side * off, 2.7, 0.006, 0.13, yaw, rand() < 0.4 ? '#A8A79F' : '#C4C2B8'); // prettier-ignore
         s.box(
           d.x,
           0,
@@ -290,6 +291,7 @@ export class Streetside {
       }
       here.stalls.forEach((t, i) => stall(s, t, i));
       if (!s.empty) group.add(s.mesh('median and stalls'));
+      if (!lines.empty) group.add(lines.mesh('lane lines'));
       for (const [geo, list, name] of [
         [this.bush, bushes, 'median shrubs'],
         [this.crown, crowns, 'median trees'],

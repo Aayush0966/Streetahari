@@ -71,6 +71,11 @@ vec4 windowShape(int style) {
 }
 
 vec3 brickwork(vec3 base, float u, float h, float seed, float px) {
+#ifdef SURFACE
+  // Real bricks from the surface library; here only the kiln's and the house's own colour.
+  gSurface = 4;
+  return base * (0.9 + 0.2 * fNoise(vec2(u, h) * 0.8 + seed * 13.0));
+#endif
   gSurfaceOn = 0.35;
   vec2 b = vec2(u / 0.24, h / 0.082);
   b.x += 0.5 * mod(floor(b.y), 2.0);
@@ -226,6 +231,10 @@ vec3 shopRoom(vec2 at, float wide, float high, vec3 v, vec2 id) {
 
 vec3 houseColour(vec3 wall, float px) {
   float u = vFacadePos.x, h = vFacadePos.y;
+#ifdef SURFACE
+  gPlaned = vFacadePos.z < 0.5;
+  gPlane = vec2(u + vFacade.w * 9.0, h);
+#endif
   float H = vFacade.x, storey = vFacade.y, kind = vFacade.z, seed = vFacade.w;
   if (vFacadePos.z > 0.5) {
     // Roof: screeded concrete with ponding stains, or corrugated metal.
@@ -559,6 +568,6 @@ export function createFacadeMaterial(atlas?: FacadeAtlas | null): THREE.MeshLamb
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gGlow;',
       );
   };
-  material.customProgramCacheKey = () => (atlas ? 'itahari-facade-v8-atlas' : 'itahari-facade-v8');
+  material.customProgramCacheKey = () => (atlas ? 'itahari-facade-v9-atlas' : 'itahari-facade-v9');
   return material;
 }

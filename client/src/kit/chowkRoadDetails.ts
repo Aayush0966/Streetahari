@@ -1134,7 +1134,7 @@ export function buildChowkRoadDetails(
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.42, '#354454'), solarPanelItems, 'solar cells'));
   addInst(instanced(new THREE.BoxGeometry(1, 1, 1), stdMat(0.65), solarArmItems, 'solar lamp arms'));
   addInst(
-    instanced(crownGeometry(16, 1.15).scale(0.5, 0.5, 0.5), leafMaterial(), shrubItems, 'median shrubs'),
+    instanced(crownGeometry(16, 1.15, true).scale(0.5, 0.5, 0.5), leafMaterial(), shrubItems, 'median shrubs'),
   );
   // Leaves for the trees of the corner garden at the chowk.
   addInst(

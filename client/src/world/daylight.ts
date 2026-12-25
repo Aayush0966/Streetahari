@@ -36,8 +36,9 @@ export interface Daylight {
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
 const C = (hex: string) => new THREE.Color(hex);
 
-const DAY = { top: C('#2F78C8'), mid: C('#8FBBE0'), horizon: C('#CFDCE4') };
-const GOLD = { top: C('#4583C6'), mid: C('#A9C0D4'), horizon: C('#EBCDA2') };
+// Dust and smoke of the plain: the Terai sky is pale, and nearly white above the roofs.
+const DAY = { top: C('#4A84BE'), mid: C('#A3C0D8'), horizon: C('#D9DDDB') };
+const GOLD = { top: C('#5686BC'), mid: C('#B3C1CC'), horizon: C('#EBCDA2') };
 const DUSK = { top: C('#2B3F73'), mid: C('#B07A86'), horizon: C('#F09A5E') };
 const NIGHT_SKY = { top: C('#03060F'), mid: C('#0A1328'), horizon: C('#18233A') };
 
@@ -92,7 +93,8 @@ export function daylightAt(date: Date): Daylight {
     skyMid: blend(alt, 'mid', new THREE.Color()),
     horizon: blend(alt, 'horizon', new THREE.Color()),
     envIntensity: 0.25 + 0.65 * day,
-    exposure: 1.05 + 0.55 * night,
+    // The eye opens up as the sun goes down.
+    exposure: 1.05 + 0.55 * night + 0.22 * (1 - night) * (1 - smooth(5, 22, alt)),
     night,
     lamps,
   };
