@@ -8,23 +8,7 @@ import type { Weather } from './weather';
  * curves in scene metres, with its own hour, weather, lens and focus. One shot melts into
  * the next.
  */
-export const SHOTS = [
-  'himal',
-  'market',
-  'chowk',
-  'jhadi',
-  'dharan',
-  'bhedetar',
-  'lane',
-  'highway',
-  'tower',
-  'pond',
-  'rain',
-  'chhath',
-  'lamps',
-  'tihar',
-  'home',
-] as const;
+export const SHOTS = ['himal', 'chowk', 'pond', 'hills', 'lamps', 'home'] as const;
 export type ShotId = (typeof SHOTS)[number];
 /** Set on a clear day after the monsoon, whatever the date is outside. */
 export const FILM_DAY = new Date('2026-10-20T06:00:00Z');
@@ -51,18 +35,13 @@ export interface Shot {
 
 /** Shots that depend on where things ended up in the city, and on what could be loaded. */
 export interface Stage {
-  market: { x: number; z: number; dx: number; dz: number } | null;
   /** The middle of the river at the bathing steps, and which way it runs. */
   river: { x: number; z: number; dx: number; dz: number } | null;
-  /** Ground height in the hills. */
-  ground: ((x: number, z: number) => number) | null;
+  /** Whether the hills are there. */
+  hills: boolean;
 }
 
-export function shots({ market, river, ground }: Stage): Shot[] {
-  const m = market;
-  // Along the row of sellers, at the height of someone crouching to choose.
-  const row = (along: number, out: number, y: number): P =>
-    m ? [m.x + m.dx * out + m.dz * along, y, m.z + m.dz * out - m.dx * along] : [0, y, 0];
+export function shots({ river, hills }: Stage): Shot[] {
   // Downstream and to the right of the middle of the river.
   const khola = (along: number, right: number, y: number): P =>
     river
@@ -72,10 +51,8 @@ export function shots({ market, river, ground }: Stage): Shot[] {
           river.z + river.dz * along + river.dx * right,
         ]
       : [0, y, 0];
-  // So far above the ground of the hills.
-  const over = (x: number, y: number, z: number): P => [x, (ground?.(x, z) ?? 0) + y, z];
-  const all: (Shot | null)[] = [
-    ground && {
+  const all: (Shot | false | null)[] = [
+    hills && {
       id: 'himal',
       seconds: 13,
       path: [[-64, 64, 520], [-18, 104, 372], [34, 150, 226]],
@@ -83,16 +60,6 @@ export function shots({ market, river, ground }: Stage): Shot[] {
       hours: [6.12, 6.5],
       fov: [34, 40],
       warmth: 0.25,
-    },
-    m && {
-      id: 'market',
-      seconds: 8,
-      path: [row(5.4, 1.7, 1.05), row(2, 1.75, 1.15), row(-2, 1.9, 1.3)],
-      look: [row(0.5, 0.2, 0.55), row(-3, 0.1, 0.6), row(-8, 0.1, 0.8)],
-      hours: [7.1, 7.2],
-      fov: 36,
-      aperture: 1,
-      warmth: 0.5,
     },
     {
       id: 'chowk',
@@ -104,91 +71,22 @@ export function shots({ market, river, ground }: Stage): Shot[] {
       aperture: 0.12,
       warmth: 0.35,
     },
-    ground && {
-      id: 'jhadi',
-      seconds: 12,
-      path: [over(1296, 62, -11150), over(1392, 46, -12000), over(1500, 78, -12850)],
-      look: [over(1390, 26, -11900), over(1480, 30, -12900), over(1600, 170, -15200)],
-      hours: [8.7, 8.9],
-      fov: [48, 42],
-      warmth: 0.1,
-    },
-    ground && {
-      id: 'dharan',
-      seconds: 12,
-      path: [over(420, 330, -13900), over(900, 300, -14700), over(1420, 330, -15500)],
-      look: [over(1150, 90, -16700), over(1500, 170, -17600), over(1900, 330, -18600)],
-      hours: [9.1, 9.4],
-      fov: [44, 40],
-    },
-    ground && {
-      id: 'bhedetar',
-      seconds: 12,
-      path: [[4010, 1880, -21420], [4330, 1800, -21560], [4650, 1742, -21770]],
-      look: [[4440, 1660, -22000], [4462, 1676, -21995], [4440, 1686, -22040]],
-      hours: [9.7, 10],
-      fov: [40, 46],
-      warmth: -0.1,
-    },
-    {
-      id: 'lane',
-      seconds: 9,
-      path: [[-131.6, 1.75, 166.6], [-127, 1.8, 152], [-122.6, 1.9, 138]],
-      look: [[-125, 2.6, 146], [-120, 2.8, 130], [-114, 3.2, 112]],
-      hours: [10.4, 10.5],
-      fov: 46,
-      aperture: 0.4,
-    },
-    {
-      id: 'highway',
-      seconds: 9,
-      path: [[13.5, 1.1, 118], [13, 1.2, 104], [12.4, 1.5, 88]],
-      look: [[2, 2.4, 60], [2, 2.8, 46], [1, 3.2, 20]],
-      hours: [15.4, 15.6],
-      fov: [38, 42],
-      aperture: 0.45,
-      warmth: 0.5,
-    },
-    {
-      id: 'tower',
-      seconds: 9,
-      path: [[116, 15, 42], [126, 32, 48], [130, 56, 56]],
-      look: [[70, 13, -14], [68, 20, -16], [40, 16, -30]],
-      hours: [16.2, 16.4],
-      fov: 46,
-      warmth: 0.5,
-    },
     {
       id: 'pond',
       seconds: 11,
-      path: [[308, 0.95, -25.5], [304, 1.1, -26.5], [297, 1.9, -26]],
-      look: [[282, 1.1, -15], [276, 2.4, -12], [274, 3, -11]],
-      hours: [16.45, 16.65],
-      fov: [40, 44],
-      aperture: 0.4,
-      warmth: 0.4,
+      path: [[418, 128, 168], [370, 120, 186], [318, 114, 192]],
+      look: [[280, 0, -22], [278, 0, -24], [276, 0, -26]],
+      hours: [9.2, 9.4],
+      fov: [40, 36],
+      warmth: 0.3,
     },
-    {
-      id: 'rain',
-      seconds: 9,
-      path: [[7, 1.15, 92], [6.4, 1.2, 80], [5.6, 1.4, 66]],
-      look: [[1, 3.2, 20], [0, 3.4, 8], [-2, 3.8, -8]],
-      hours: [17.05, 17.2],
-      weather: 'rain',
-      fov: 42,
-      aperture: 0.25,
-      warmth: -0.6,
-    },
-    river && {
-      id: 'chhath',
-      seconds: 13,
-      path: [khola(-46, -9, 1.25), khola(-22, -9, 1.6), khola(4, -10, 2.5)],
-      look: [khola(-6, 20, 2.3), khola(12, 21, 2.5), khola(38, 20, 2.9)],
-      hours: [16.95, 17.12],
-      festival: 'chhath',
-      fov: [30, 34],
-      aperture: 0.3,
-      warmth: 0.9,
+    hills && {
+      id: 'hills',
+      seconds: 14,
+      path: [[-600, 1300, -14200], [30, 1270, -14600], [660, 1245, -15000]],
+      look: [[3000, 800, -20000], [3300, 980, -20500], [3600, 1130, -21000]],
+      hours: [9.8, 10.1],
+      fov: [44, 40],
     },
     river && {
       id: 'lamps',
@@ -200,17 +98,6 @@ export function shots({ market, river, ground }: Stage): Shot[] {
       fov: [38, 46],
       aperture: 0.2,
       warmth: 0.3,
-    },
-    {
-      id: 'tihar',
-      seconds: 10,
-      path: [[-122.4, 1.7, 139], [-126.6, 2.4, 152], [-131, 4.6, 165]],
-      look: [[-128, 2.6, 156], [-134, 3, 172], [-139, 3.6, 190]],
-      hours: [18.5, 18.6],
-      festival: 'tihar',
-      fov: 48,
-      aperture: 0.35,
-      warmth: 0.4,
     },
     {
       id: 'home',

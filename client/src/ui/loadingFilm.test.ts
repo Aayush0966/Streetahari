@@ -17,7 +17,7 @@ describe('the film shown while the city loads', () => {
 
   it('is light enough not to hold up the city itself', () => {
     expect(statSync(file('poster.jpg')).size).toBeLessThan(120_000);
-    expect(statSync(file('film.mp4')).size).toBeLessThan(2_600_000);
+    expect(statSync(file('film.mp4')).size).toBeLessThan(1_600_000);
   });
 
   it('starts before it has arrived whole', () => {

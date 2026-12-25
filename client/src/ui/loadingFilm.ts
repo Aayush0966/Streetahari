@@ -8,11 +8,8 @@ import type { Key } from '../i18n';
 export const SCENES: readonly (readonly [number, Key])[] = [
   [0, 'film.himal'],
   [2.3, 'film.chowk'],
-  [4.9, 'film.jhadi'],
-  [7.5, 'film.bhedetar'],
-  [10.1, 'film.tower'],
-  [12.7, 'film.chhath'],
-  [15.3, 'film.lamps'],
-  [18, 'film.home'],
+  [4.9, 'film.pond'],
+  [7.5, 'film.hills'],
+  [10.1, 'film.home'],
 ];
-export const FILM_SECONDS = 20.9;
+export const FILM_SECONDS = 13;
