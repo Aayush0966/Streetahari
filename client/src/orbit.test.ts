@@ -46,3 +46,33 @@ it('holds the first frame until the embedding Orbit requests it, exactly once', 
     vi.unstubAllGlobals();
   }
 });
+
+it('parks and restarts the same city only on a trusted return', () => {
+  const parent = { postMessage: vi.fn() };
+  const events = new EventTarget();
+  vi.stubGlobal('window', Object.assign(events, { parent }));
+  const append = vi.fn();
+  vi.stubGlobal('document', { createElement: () => ({ dataset: {} }), head: { append } });
+  const enter = vi.fn(),
+    park = vi.fn();
+  const send = (data: string, site = origin) =>
+    events.dispatchEvent(
+      Object.assign(new Event('message'), { data, origin: site, source: parent }),
+    );
+  try {
+    const detach = waitForOrbit(origin, enter, park);
+    expect(parent.postMessage).toHaveBeenCalledWith('itahari:reusable', origin);
+    send('orbit:enter');
+    send('orbit:park', 'https://other.example');
+    expect(park).not.toHaveBeenCalled();
+    send('orbit:park');
+    send('orbit:park');
+    send('orbit:enter');
+    expect(enter).toHaveBeenCalledTimes(2);
+    expect(park).toHaveBeenCalledTimes(1);
+    expect(append).toHaveBeenCalledTimes(1);
+    detach();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
