@@ -61,8 +61,6 @@ export interface Streams {
   group: THREE.Group;
   /** Trees along the banks. */
   trees: TreeSpot[];
-  /** Middle points of the open water, for the sound of it. */
-  heard: { x: number; z: number; w: number }[];
 }
 
 export function buildStreams(
@@ -84,7 +82,6 @@ export function buildStreams(
   const grass: number[] = [];
   const blades: number[] = [];
   const trees: TreeSpot[] = [];
-  const heard: Streams['heard'] = [];
   const c = new THREE.Color();
   const soil = new THREE.Color('#7A6A4C');
   const damp = new THREE.Color('#4E4633');
@@ -136,7 +133,6 @@ export function buildStreams(
             tuft(grass, blades, r.x + nx * o + r.dx * a, r.z + nz * o + r.dz * a, big ? 0.7 + rand() * 0.9 : 0.35 + rand() * 0.4, rand, big && rand() < 0.3); // prettier-ignore
           }
         }
-        if (big && i % 12 === 0) heard.push({ x: r.x, z: r.z, w: s.w });
       }
       // Culvert: a parapet on either side of the road the stream goes under.
       if (last && open !== before && town.onRoad(open ? last.x : r.x, open ? last.z : r.z, 0.4)) {
@@ -185,7 +181,7 @@ export function buildStreams(
     group.add(stone);
   }
   if (grass.length) group.add(splitMesh(ribbonMesh(grass, blades, 'bank grass'), 110, 130));
-  return { group, trees, heard };
+  return { group, trees };
 }
 
 /** Three or four blades leaning out of one spot; kans grass carries a white plume. */
