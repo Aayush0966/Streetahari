@@ -3,7 +3,7 @@ import { cityDistance } from './cityBounds';
 import type { CityExtras } from './extras';
 import { Woods } from './north';
 
-const REACH = 1150;
+const REACH = 1650;
 const CELL = 24;
 
 /**
@@ -43,16 +43,16 @@ export function buildFringe(
           if (Math.hypot(a - x, b - z) < r) return false;
     return !river.some(([a, b, l, r]) => Math.hypot(a! - x, b! - z) < Math.max(l!, r!) + 22);
   };
-  const gap = fine ? 13 : 24;
+  const gap = fine ? 17 : 32;
   for (let u = -REACH; u < REACH; u += gap)
     for (let v = -REACH; v < REACH; v += gap) {
       const x = u + (rand() - 0.5) * gap * 1.6;
       const z = v + (rand() - 0.5) * gap * 1.6;
       const far = Math.hypot(x, z);
-      if (far > REACH || cityDistance(x, z) < 1.04) continue;
+      if (far > REACH || cityDistance(x, z) < 1.05) continue;
       // Clumps and clearings, not an even sprinkle.
       const clump = 0.5 + 0.5 * Math.sin(x * 0.031 + 2 * Math.sin(z * 0.017)) * Math.cos(z * 0.027);
-      if (rand() > (0.2 + 0.7 * clump * clump) * (1.15 - far / REACH) + 0.05) continue;
+      if (rand() > (0.2 + 0.7 * clump * clump) * (1.25 - far / REACH) + 0.05) continue;
       if (!open(x, z)) continue;
       const cell = `${Math.floor(x / 290)},${Math.floor(z / 290)}`;
       const small = rand() < 0.48;

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import { NIGHT } from './daylight';
-import { cityDistance } from './cityBounds';
 import type { CityExtras } from './extras';
 
 /**
@@ -205,9 +204,7 @@ export function buildOutskirts(extras: CityExtras): THREE.Group {
   const group = new THREE.Group();
   group.name = 'outskirts';
   // The town's own streets run a little past its edge; these take over from there.
-  const roads = extras.roads
-    .map((r) => r.map((v) => v / 10))
-    .filter((r) => cityDistance(r[1]!, r[2]!) > 1.05 || r[0]! > 8);
+  const roads = extras.roads.map((r) => r.map((v) => v / 10));
   if (!roads.length) return group;
   const asphalt = new THREE.Color('#77736C');
   const dirt = new THREE.Color('#A79B80');

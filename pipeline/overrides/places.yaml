@@ -1,0 +1,52 @@
+# Which of the open-data places (Overture, 10_places.py) may hang a signboard in the city.
+#
+# Rules: public shops, offices and institutions only. Never a private home, a person's own
+# name, a political party or a military post. A pin that is clearly in the wrong spot, or
+# that names an area and not a place, is left out too.
+
+skip:
+  - Baagale Thapa Kunja
+  - Bp Chowk Itahari
+  - Itahari sunsari
+  - Itahari, Sunsari
+  - Itahari Chowk
+  - Itahari Hatiya Line
+  - Sangit Chowk Itahari
+  - Aitabare Itahari
+  - Paruhang Chowk
+  - Dharan road,itahari
+  - Janatabasti
+  - Khetikhola Itahari Sunsari
+  - CPN Itahari
+  - Dan Bahadur Khulal
+  - Dual Jobs by Rishika
+  - Nepal Army Eastern Region Headquarters
+  - Mata Dantkali Temple Vijaypur, Dharan # stands in Dharan
+  - Peace Garden Hotel, Pakali # stands in Pakali
+  - The Art of Living Itahari
+  - Itahari Stadium # drawn from its mapped ground
+  - Itahari Bus Park
+  - Insurance Jaruri Cha
+  - Technicians supplier
+  - Vishwa Adarsha College Gangz
+  - Bliue Black Red
+  - Rct Market Itahari
+  - Kumari gust house
+  - Three Brothers HR Itahari Branch
+  - Youth Club, Aapgachi
+
+# Tidier wording for a board, or a spelling put right.
+rename:
+  "Itahari Fild Hospital": Itahari Field Hospital
+  "Tirupati Resturant": Tirupati Restaurant
+  "Bibek Pustak Pasal - Itahari": Bibek Pustak Pasal
+  "Rudraksha Furniture Furnishing - Itahari": Rudraksha Furniture
+  "Triangle Trust Educational Consultancy Itahari Branch Pvt. Ltd.": Triangle Trust Consultancy
+  "KTM - Ready To Race Itahari": KTM Itahari
+  "Royal Enfield Showroom - Royal Motors": Royal Enfield
+  "Kangaroo Education Foundation Itahari - Education Consultancy": Kangaroo Education Foundation
+  "Hotel OK KHAJA GHAR & GUEST HOUSE": Hotel OK Khaja Ghar
+  "NeelDavid’s International Unisex Salon & Academy - Itahari": NeelDavid’s Unisex Salon
+  "Worldlink Communications Pvt.ltd Itahari Branch": WorldLink Communications
+  "SOS Hermann Gmeiner Secondary School Itahari": SOS Hermann Gmeiner School
+  "Kent International Institute Of Hospitality Management": Kent International Institute

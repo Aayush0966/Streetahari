@@ -13,6 +13,7 @@ import {
   type VehicleKind,
 } from '../sim/traffic';
 import { BikeRules } from '../sim/bikeRules';
+import { LaneSim, type LaneLine, type LaneVehicle } from '../sim/lanes';
 
 /**
  * Draws the moving traffic (sim/traffic.ts): the models of kit/vehicles.ts, in full close by
@@ -20,7 +21,13 @@ import { BikeRules } from '../sim/bikeRules';
  * and head and tail lamps with a pool of light on the road after dark.
  */
 
-const COUNT = 64;
+const COUNT = 132;
+/** In the lanes round the visitor. */
+const IN_LANES = 38;
+/** Nothing on the road is drawn beyond this (m). */
+const SIGHT = 900;
+/** And from here on only plain, without lamps' pools or a shadow of its own. */
+const SHADED = 260;
 /** Drawn in full up to here (m), further on a sharper setting. */
 const NEAR = 42;
 
@@ -72,10 +79,15 @@ export class Traffic {
   private readonly tail = new THREE.Color();
   private riding: Vehicle | null = null;
 
+  /** Those of the highways, then those of the lanes. */
+  private readonly all: readonly (Vehicle | LaneVehicle)[];
+
   private constructor(
     private readonly sim: TrafficSim,
     private readonly routes: readonly Route[],
+    private readonly lanes: LaneSim,
   ) {
+    this.all = [...sim.vehicles, ...lanes.vehicles];
     this.group.name = 'moving traffic';
     const add = (mesh: THREE.InstancedMesh, name: string) => {
       mesh.name = name;
@@ -86,7 +98,7 @@ export class Traffic {
     };
     const rand = mulberry32(7731);
     const nth: Partial<Record<VehicleKind, number>> = {};
-    for (const v of sim.vehicles) {
+    for (const v of this.all) {
       const k = (nth[v.kind] = (nth[v.kind] ?? -1) + 1);
       const model = MODELS[v.kind][k % MODELS[v.kind].length]!;
       const colour = new THREE.Color(COLOURS[model][k % COLOURS[model].length]);
@@ -112,7 +124,7 @@ export class Traffic {
     }
 
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    const n = sim.vehicles.length;
+    const n = this.all.length;
     this.shadows = add(
       new THREE.InstancedMesh(
         flat,
@@ -180,12 +192,12 @@ export class Traffic {
   }
 
   /** Null when the mapped roads don't fit the junction plan: the streets then stay still. */
-  static create(roads: readonly RoadLine[]): Traffic | null {
+  static create(roads: readonly RoadLine[], lanes: readonly LaneLine[] = []): Traffic | null {
     const routes = buildRoutes(roads);
     if (!routes) return null;
     const sim = new TrafficSim(routes, COUNT, mulberry32(20260));
     for (let t = -20; t < 0; t += 0.1) sim.step(0.1, t + cycleLength()); // queues already formed
-    return new Traffic(sim, routes);
+    return new Traffic(sim, routes, new LaneSim(lanes, IN_LANES, COUNT, mulberry32(515)));
   }
 
   /** Whether (x, z) lies in the path of moving vehicles. */
@@ -213,30 +225,43 @@ export class Traffic {
     rider: readonly Obstacle[] = [],
     eye: THREE.Vector3 | null = null,
     sharp = 1,
+    /** What the visitor looks at: the lanes there are busy. */
+    about: { x: number; z: number } = eye ?? { x: 0, z: 0 },
   ) {
-    this.sim.busy = busy;
-    this.sim.rider = rider;
-    this.sim.walker = walker ? { ...walker, r: 0.35 } : null;
-    for (let left = dt; left > 1e-4; left -= 0.05) this.sim.step(Math.min(0.05, left), time);
+    this.sim.busy = this.lanes.busy = busy;
+    this.sim.rider = this.lanes.rider = rider;
+    this.sim.walker = this.lanes.walker = walker ? { ...walker, r: 0.35 } : null;
+    for (let left = dt; left > 1e-4; left -= 0.05) {
+      const h = Math.min(0.05, left);
+      this.sim.step(h, time);
+      this.lanes.step(h, about.x, about.z);
+    }
     const on = THREE.MathUtils.smoothstep(night, 0.15, 0.6);
     vehicleLamps.uLampsOn.value = on;
     for (const pair of this.fleets.values()) pair.near.mesh.count = pair.far.mesh.count = 0;
     const lampPos = this.lamps.geometry.getAttribute('position') as THREE.BufferAttribute;
     const lampCol = this.lamps.geometry.getAttribute('color') as THREE.BufferAttribute;
-    for (const v of this.sim.vehicles) {
+    for (const v of this.all) {
       const { length, half } = VEHICLES[v.kind];
       const i = v.id;
       const { model, colour } = this.looks[i]!;
       // Grow in and out at the road ends, out in the fields.
-      const edge = Math.min(v.s, v.route.path.length - v.s) - length / 2;
-      const out = v === this.riding || !this.sim.resting(v);
-      const shown = (this.shown[i] = THREE.MathUtils.clamp(
-        (this.shown[i] ?? +out) + (out ? dt : -dt) / 0.8,
-        0,
-        1,
-      ));
-      if (shown === 0) v.parked = true;
-      const size = v.parked ? 0 : THREE.MathUtils.clamp(edge / 8, 0, 1) * shown;
+      const far = eye ? Math.hypot(v.x - eye.x, eye.y, v.z - eye.z) : 0;
+      let size: number;
+      if ('fade' in v) size = this.shown[i] = v.parked ? 0 : v.fade;
+      else {
+        const edge = Math.min(v.s, v.route.path.length - v.s) - length / 2;
+        const out = v === this.riding || !this.sim.resting(v);
+        const shown = (this.shown[i] = THREE.MathUtils.clamp(
+          (this.shown[i] ?? +out) + (out ? dt : -dt) / 0.8,
+          0,
+          1,
+        ));
+        if (shown === 0) v.parked = true;
+        size = v.parked ? 0 : THREE.MathUtils.clamp(edge / 8, 0, 1) * shown;
+      }
+      if (far > SIGHT) size = 0;
+      const round = far < SHADED ? size : 0;
       // Columns: local x along the heading, y up, z to its right.
       const frame = (sx: number, sy: number, sz: number, y: number, fwd: number) =>
         this.m.set(
@@ -264,7 +289,6 @@ export class Traffic {
           const to = THREE.MathUtils.clamp(Math.atan(bend * length * 0.6), -0.45, 0.45);
           this.steer[i] = THREE.MathUtils.lerp(this.steer[i] ?? 0, to, Math.min(1, moved * 0.4));
         }
-        const far = eye ? Math.hypot(v.x - eye.x, eye.y, v.z - eye.z) : Infinity;
         const { mesh, drive } = this.fleets.get(model)![far < NEAR * sharp ? 'near' : 'far'];
         const k = mesh.count++;
         put(mesh, k, size, size, size, 0.07, 0);
@@ -272,7 +296,7 @@ export class Traffic {
         drive.setXYZ(k, v.s, this.steer[i] ?? 0, v.braking ? 1 : 0);
       }
       was.copy(frame(size, size, size, 0.07, 0));
-      put(this.shadows, i, (length + 1.1) * size, 1, (half * 2 + 1.1) * size, 0.09, 0);
+      put(this.shadows, i, (length + 1.1) * round, 1, (half * 2 + 1.1) * round, 0.09, 0);
       put(this.beams, i, 11 * size, 1, (half * 2 + 3) * size, 0.1, length / 2 + 4.6);
       const y = v.kind === 'bus' ? 0.95 : 0.85;
       const spread = v.kind === 'bike' || v.kind === 'tempo' ? 0 : half * 0.72;
@@ -313,7 +337,7 @@ export class Traffic {
 
   /** Seat the people on whatever is in sight. */
   seat(crowd: Crowd, eye: THREE.Vector3, range: number) {
-    for (const v of this.sim.vehicles) {
+    for (const v of this.all) {
       if (v.parked || this.shown[v.id]! < 0.5) continue;
       if (Math.hypot(v.x - eye.x, eye.y, v.z - eye.z) > range) continue;
       const { model, aboard } = this.looks[v.id]!;
@@ -380,8 +404,8 @@ export class Traffic {
   }
 
   /** Positions for the map: x, z pairs of everything on the road. */
-  *positions(): Generator<Vehicle> {
-    for (const v of this.sim.vehicles) if (!v.parked) yield v;
+  *positions(): Generator<Vehicle | LaneVehicle> {
+    for (const v of this.all) if (!v.parked) yield v;
   }
 
   dispose() {

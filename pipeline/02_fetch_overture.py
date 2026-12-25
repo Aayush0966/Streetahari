@@ -72,7 +72,17 @@ ROADS = Theme(
     name="roads",
     theme="transportation",
     type="segment",
-    columns=("id", "geometry", "bbox", "sources", "names", "subtype", "class", "subclass"),
+    columns=(
+        "id",
+        "geometry",
+        "bbox",
+        "sources",
+        "names",
+        "subtype",
+        "class",
+        "subclass",
+        "road_surface",
+    ),
 )
 # Ponds, rivers and canals (from OSM via Overture's base theme).
 WATER = Theme(
@@ -98,6 +108,13 @@ PLACES = Theme(
         "operating_status",
     ),
 )
+
+# What the ground is used for (school grounds, markets, farmland…), and single things on it:
+# power lines, bus stops, walls, fuel pumps, trees. All from OSM via Overture's base theme.
+BASE = ("id", "geometry", "bbox", "sources", "names", "subtype", "class")
+LAND_USE = Theme(name="land_use", theme="base", type="land_use", columns=BASE)
+INFRA = Theme(name="infrastructure", theme="base", type="infrastructure", columns=BASE)
+LAND = Theme(name="land", theme="base", type="land", columns=BASE)
 
 
 def s3() -> pafs.S3FileSystem:
@@ -204,6 +221,9 @@ def to_frame(table: pa.Table, t: Theme) -> gpd.GeoDataFrame:
         names = row.pop("names") or {}
         row["name"] = names.get("primary")
         row["osm_id"] = osm_id(sources)
+        if t is ROADS:
+            # The surface of most of the segment; None where nobody has mapped it.
+            row["surface"] = (row.pop("road_surface") or [{}])[0].get("value")
         if t is BUILDINGS:
             row["footprint_source"] = footprint_source(sources)
         if t is PLACES:
@@ -256,7 +276,7 @@ def main() -> None:
     fs = s3()
 
     frames = {}
-    for t in (BUILDINGS, ROADS, PLACES, WATER):
+    for t in (BUILDINGS, ROADS, PLACES, WATER, LAND_USE, INFRA, LAND):
         index = load_index(cfg, fs, release, t, args.refresh_index)
         n_rg = sum(len(v) for v in index.values())
         print(f"{t.name}: reading {n_rg} row groups from {len(index)} files")
@@ -269,6 +289,9 @@ def main() -> None:
     places.to_file(cfg.data_dir / "overture_places.geojson", driver="GeoJSON")
     water = frames["water"]
     water.to_file(cfg.data_dir / "overture_water.geojson", driver="GeoJSON")
+
+    for t in (LAND_USE, INFRA, LAND):
+        frames[t.name].to_file(cfg.data_dir / f"overture_{t.name}.geojson", driver="GeoJSON")
 
     summary = {
         "release": release,

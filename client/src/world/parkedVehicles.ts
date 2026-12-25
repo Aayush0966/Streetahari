@@ -11,9 +11,11 @@ export interface Parked {
   colour: string;
 }
 
-const NEAR = 45; // metres
-const MOST_NEAR: Partial<Record<Model, number>> = { bike: 44 };
+const NEAR = 34; // metres
+const MOST_NEAR: Partial<Record<Model, number>> = { bike: 26 };
 const MOVED = 6;
+/** Nobody sees a parked motorbike from further than this, or a bus from six times as far. */
+const SIGHT = 200;
 
 /**
  * Every vehicle standing still in the town, one plain mesh for each model. Those close by are
@@ -25,6 +27,8 @@ export class ParkedVehicles {
   private readonly rows: {
     at: THREE.Matrix4[];
     colours: THREE.Color[];
+    /** Metres it can be made out from. */
+    sight: number;
     far: THREE.InstancedMesh;
     near: THREE.InstancedMesh;
     most: number;
@@ -53,6 +57,7 @@ export class ParkedVehicles {
         far,
         near,
         most,
+        sight: model === 'bike' ? SIGHT : model === 'bus' ? SIGHT * 6 : SIGHT * 3,
       });
     }
     this.sort();
@@ -66,9 +71,10 @@ export class ParkedVehicles {
 
   private sort() {
     const { x, y, z } = this.eye;
-    for (const { at, colours, far, near, most } of this.rows) {
-      const close = at
-        .map((m, i) => [Math.hypot(m.elements[12] - x, y, m.elements[14] - z), i] as const)
+    for (const { at, colours, far, near, most, sight } of this.rows) {
+      const away = at.map((m) => Math.hypot(m.elements[12] - x, y, m.elements[14] - z));
+      const close = away
+        .map((d, i) => [d, i] as const)
         .filter(([d]) => d < NEAR)
         .sort((a, b) => a[0] - b[0])
         .slice(0, most)
@@ -76,6 +82,7 @@ export class ParkedVehicles {
       const full = new Set(close);
       far.count = near.count = 0;
       at.forEach((m, i) => {
+        if (away[i]! > sight) return;
         const mesh = full.has(i) ? near : far;
         mesh.setMatrixAt(mesh.count, m);
         mesh.setColorAt(mesh.count++, colours[i]!);

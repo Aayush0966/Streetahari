@@ -127,17 +127,20 @@ export class Townsfolk {
     this.crowd.begin(camera, time, sharp);
     aboard?.(this.crowd);
     this.people.forEach((p, i) => {
+      const far = Math.hypot(p.x - camera.x, camera.y, p.z - camera.z);
+      if (far > range + p.reach) {
+        this.here[i] = -1; // decided anew when they come in sight
+        return;
+      }
       // Rain keeps some people in.
       const about = p.role === 'always' ? 1 : level[p.role] * (1 - rain * 0.35);
       const want = about > p.shy ? 1 : 0;
       const here = (this.here[i] = THREE.MathUtils.clamp(
-        this.snap > 0 ? want : this.here[i]! + (want ? dt : -dt) / 0.6,
+        this.snap > 0 || this.here[i]! < 0 ? want : this.here[i]! + (want ? dt : -dt) / 0.6,
         0,
         1,
       ));
       if (here <= 0) return;
-      const far = Math.hypot(p.x - camera.x, camera.y, p.z - camera.z);
-      if (far > range) return;
       if (p.reach < 1) {
         const [ox, oz] = this.dodge(p.x, p.z);
         this.crowd.put(p.look, p.x + ox, p.y ?? 0, p.z + oz, p.dx, p.dz, {

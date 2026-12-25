@@ -25,7 +25,7 @@ const MAX_R = 380; // clutter radius around the chowk
 const JUNCTION_R = 31; // keep the open junction clear
 const ZEBRA_R = 36; // zebra crossings this far out on each approach
 
-interface Sample {
+export interface Sample {
   x: number;
   z: number;
   dx: number; // unit direction along the road
@@ -37,7 +37,12 @@ interface Sample {
 }
 
 /** Highway axis samples; parallel carriageways mapped as two ways are merged to one axis. */
-function highwaySamples(roads: RoadRecord[], cx: number, cz: number): Sample[] {
+export function highwaySamples(
+  roads: RoadRecord[],
+  cx: number,
+  cz: number,
+  most = MAX_R,
+): Sample[] {
   const raw: Sample[] = [];
   roads.forEach((road, way) => {
     if (!HIGHWAYS.has(road.cls)) return;
@@ -53,7 +58,7 @@ function highwaySamples(roads: RoadRecord[], cx: number, cz: number): Sample[] {
         const x = ax + dx * t;
         const z = az + dz * t;
         const r = Math.hypot(x - cx, z - cz);
-        if (r > MAX_R) continue;
+        if (r > most) continue;
         raw.push({ x, z, dx, dz, half: road.w / 2, median: 1.0, way, r });
       }
     }

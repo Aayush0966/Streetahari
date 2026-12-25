@@ -1,19 +1,20 @@
 import * as THREE from 'three';
+import { splitMesh } from './split';
 import type { CollisionWorld } from '../world/collision';
 import type { TownIndex } from '../world/townIndex';
 import { DOOR, frontWall, WINDOWS, type HousePlan, type Wall } from './housePlan';
 import { CLOTH_CELLS, nameCell, panelMaterial, RAIL_CELLS, SIGN_CELLS } from './panelAtlas';
 import { mulberry32 } from './random';
 import { crownGeometry, leafMaterial } from './trees';
+import { shared } from '../world/blockStream';
 
 /**
  * Everything that sticks out of an ordinary house: balconies and their railings, concrete
  * sunshades, cornices, outside stairs, shop signboards and awnings, washing, pot plants,
- * the open frame of a storey still being built. Three instanced meshes per block of town,
- * shown only near the visitor.
+ * the open frame of a storey still being built. A few instanced meshes per block of town,
+ * built when the visitor comes near (world/blockStream.ts).
  */
 
-const BLOCK = 80;
 const CONCRETE = '#A7A298';
 const IRON = ['#2B2B2E', '#8A2F2A', '#E4E0D6', '#3A5D7A', '#6B4A2E'];
 const CLOTHES = [
@@ -31,8 +32,6 @@ const LEAVES = ['#4E8A3C', '#6BA345', '#3E7438', '#8DB255'];
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Block {
-  x: number;
-  z: number;
   boxes: { m: THREE.Matrix4; c: string }[];
   panels: { m: THREE.Matrix4; c: string; cell: number; repeat: number }[];
   plants: { m: THREE.Matrix4; c: string }[];
@@ -41,30 +40,14 @@ interface Block {
 
 /** Collects pieces placed relative to a wall: `along` it, `up`, and `out` from it. */
 export class Pieces {
-  readonly blocks = new Map<string, Block>();
+  readonly block: Block = { boxes: [], panels: [], plants: [], bushes: [] };
   private readonly q = new THREE.Quaternion();
   private readonly tilt = new THREE.Quaternion();
   private readonly p = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
 
-  private block(x: number, z: number) {
-    const bx = Math.floor(x / BLOCK);
-    const bz = Math.floor(z / BLOCK);
-    const key = `${bx},${bz}`;
-    let b = this.blocks.get(key);
-    if (!b) {
-      b = {
-        x: (bx + 0.5) * BLOCK,
-        z: (bz + 0.5) * BLOCK,
-        boxes: [],
-        panels: [],
-        plants: [],
-        bushes: [],
-      };
-      this.blocks.set(key, b);
-    }
-    return b;
-  }
+  /** With `keep` false nothing is collected: for the walls one can bump into alone. */
+  constructor(private readonly keep = true) {}
 
   /** Local x runs along the wall, y up, z out of it. */
   private matrix(w: Pick<Wall, 'ax' | 'az' | 'tx' | 'tz' | 'nx' | 'nz'>, at: Placed) {
@@ -77,8 +60,9 @@ export class Pieces {
   }
 
   box(w: Pick<Wall, 'ax' | 'az' | 'tx' | 'tz' | 'nx' | 'nz'>, colour: string, at: Placed) {
+    if (!this.keep) return;
     const m = this.matrix(w, at);
-    this.block(this.p.x, this.p.z).boxes.push({ m, c: colour });
+    this.block.boxes.push({ m, c: colour });
   }
 
   panel(
@@ -88,17 +72,19 @@ export class Pieces {
     at: Placed,
     repeat = 1,
   ) {
+    if (!this.keep) return;
     const m = this.matrix(w, at);
-    this.block(this.p.x, this.p.z).panels.push({ m, c: colour, cell, repeat });
+    this.block.panels.push({ m, c: colour, cell, repeat });
   }
 
   plant(x: number, y: number, z: number, scale: number, colour: string, turn: number) {
+    if (!this.keep) return;
     const m = new THREE.Matrix4().compose(
       this.p.set(x, y, z),
       this.q.setFromAxisAngle(UP, turn),
       this.s.setScalar(scale),
     );
-    this.block(x, z).plants.push({ m, c: colour });
+    this.block.plants.push({ m, c: colour });
   }
 
   /** A garden bush about 0.8 m high at scale 1. */
@@ -108,7 +94,7 @@ export class Pieces {
       this.q.setFromAxisAngle(UP, turn),
       this.s.set(scale, scale * (0.8 + ((turn * 7) % 1) * 0.5), scale),
     );
-    this.block(x, z).bushes.push({ m, c: colour });
+    this.block.bushes.push({ m, c: colour });
   }
 }
 
@@ -528,69 +514,57 @@ function plantGeometry() {
   return geo;
 }
 
-/** The town's dressed houses as blocks that come and go with distance. */
-export class NearDetails {
-  readonly group = new THREE.Group();
-  private readonly blocks: { x: number; z: number; group: THREE.Group }[] = [];
+/** The shapes and materials every block of dressed houses shares. */
+export class DetailKit {
+  private readonly box = shared(new THREE.BoxGeometry(1, 1, 1));
+  private readonly plane = new THREE.PlaneGeometry(1, 1);
+  private readonly plant = shared(plantGeometry());
+  private readonly bush = shared(
+    crownGeometry(12, 1.1).scale(0.5, 0.42, 0.5).translate(0, 0.36, 0),
+  );
+  private readonly solid = new THREE.MeshLambertMaterial();
+  private readonly cut = panelMaterial();
+  private readonly leafy = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private readonly leaves = leafMaterial();
+  private readonly c = new THREE.Color();
 
-  constructor(pieces: Pieces) {
-    this.group.name = 'house details';
-    const box = new THREE.BoxGeometry(1, 1, 1);
-    const plane = new THREE.PlaneGeometry(1, 1);
-    const plant = plantGeometry();
-    const solid = new THREE.MeshLambertMaterial();
-    const cut = panelMaterial();
-    const leafy = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const bush = crownGeometry(12, 1.1).scale(0.5, 0.42, 0.5).translate(0, 0.36, 0);
-    const leaves = leafMaterial();
-    const c = new THREE.Color();
-    for (const b of pieces.blocks.values()) {
-      const group = new THREE.Group();
-      const add = (
-        geo: THREE.BufferGeometry,
-        mat: THREE.Material,
-        list: { m: THREE.Matrix4; c: string }[],
-        shadows: boolean,
-        name: string,
-      ) => {
-        if (!list.length) return;
-        const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-        list.forEach((p, i) => {
-          mesh.setMatrixAt(i, p.m);
-          mesh.setColorAt(i, c.set(p.c));
-        });
-        mesh.name = name;
-        mesh.castShadow = shadows;
-        mesh.receiveShadow = true;
-        mesh.computeBoundingSphere();
-        group.add(mesh);
-      };
-      add(box, solid, b.boxes, true, 'house-boxes');
-      if (b.panels.length) {
-        const g = plane.clone();
-        g.setAttribute(
-          'aCell',
-          new THREE.InstancedBufferAttribute(
-            new Float32Array(b.panels.flatMap((p) => [p.cell, p.repeat])),
-            2,
-          ),
-        );
-        add(g, cut, b.panels, false, 'house-panels');
-      }
-      add(plant, leafy, b.plants, false, 'pot-plants');
-      add(bush, leaves, b.bushes, true, 'garden-bushes');
-      this.blocks.push({ x: b.x, z: b.z, group });
-      this.group.add(group);
+  /** One block's pieces as meshes, or null when nothing sticks out there. */
+  meshes({ block: b }: Pieces): THREE.Group | null {
+    const group = new THREE.Group();
+    const add = (
+      geo: THREE.BufferGeometry,
+      mat: THREE.Material,
+      list: { m: THREE.Matrix4; c: string }[],
+      shadows: boolean,
+      name: string,
+    ) => {
+      if (!list.length) return;
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((p, i) => {
+        mesh.setMatrixAt(i, p.m);
+        mesh.setColorAt(i, this.c.set(p.c));
+      });
+      mesh.name = name;
+      mesh.castShadow = shadows;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    };
+    add(this.box, this.solid, b.boxes, true, 'house-boxes');
+    if (b.panels.length) {
+      const g = this.plane.clone();
+      g.setAttribute(
+        'aCell',
+        new THREE.InstancedBufferAttribute(
+          new Float32Array(b.panels.flatMap((p) => [p.cell, p.repeat])),
+          2,
+        ),
+      );
+      add(g, this.cut, b.panels, false, 'house-panels');
     }
-  }
-
-  /** Show the blocks within `range` metres of the camera. */
-  update(camera: THREE.Vector3, range: number) {
-    for (const b of this.blocks) {
-      const dx = Math.max(0, Math.abs(camera.x - b.x) - BLOCK / 2);
-      const dz = Math.max(0, Math.abs(camera.z - b.z) - BLOCK / 2);
-      b.group.visible = Math.hypot(dx, camera.y, dz) < range;
-    }
+    add(this.plant, this.leafy, b.plants, false, 'pot-plants');
+    add(this.bush, this.leaves, b.bushes, true, 'garden-bushes');
+    return group.children.length ? group : null;
   }
 }
 
@@ -660,13 +634,26 @@ export function buildGables(plans: Iterable<HousePlan>): THREE.Group | null {
       );
   };
   mat.customProgramCacheKey = () => 'tin-gables-v1';
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.05, 1), mat, halves.length);
-  halves.forEach((p, i) => {
-    mesh.setMatrixAt(i, p.m);
-    mesh.setColorAt(i, c.set(p.c));
-  });
-  mesh.name = 'tin-gables';
-  mesh.castShadow = mesh.receiveShadow = true;
+  const group = new THREE.Group();
+  group.name = 'tin roofs';
+  // In squares of the city, so those behind the visitor cost nothing.
+  const squares = new Map<string, typeof halves>();
+  for (const p of halves) {
+    const k = [p.m.elements[12], p.m.elements[14]].map((v) => Math.floor(v / 300)).join();
+    (squares.get(k) ?? squares.set(k, []).get(k)!).push(p);
+  }
+  const sheet = new THREE.BoxGeometry(1, 0.05, 1);
+  for (const list of squares.values()) {
+    const mesh = new THREE.InstancedMesh(sheet, mat, list.length);
+    list.forEach((p, i) => {
+      mesh.setMatrixAt(i, p.m);
+      mesh.setColorAt(i, c.set(p.c));
+    });
+    mesh.name = 'tin-gables';
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+  }
   const walls = new THREE.BufferGeometry();
   walls.setAttribute('position', new THREE.Float32BufferAttribute(ends, 3));
   walls.setAttribute('color', new THREE.Float32BufferAttribute(endColours, 3));
@@ -677,8 +664,6 @@ export function buildGables(plans: Iterable<HousePlan>): THREE.Group | null {
   );
   gables.name = 'gable-ends';
   gables.receiveShadow = true;
-  const group = new THREE.Group();
-  group.name = 'tin roofs';
-  group.add(mesh, gables);
+  group.add(splitMesh(gables, 300));
   return group;
 }

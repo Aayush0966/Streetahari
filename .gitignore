@@ -23,6 +23,8 @@ survey/data/
 client/public/tiles/*
 !client/public/tiles/phase0.json
 !client/public/tiles/extras.json
+!client/public/tiles/places.json
+!client/public/tiles/animals.json
 !client/public/tiles/colours.json
 !client/public/tiles/region.json
 !client/public/tiles/region.bin

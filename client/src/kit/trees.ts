@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from '../world/atmosphere';
+import { bananaGeometry, palmGeometry, palmMaterial } from './palms';
 import { mulberry32 } from './random';
 
 /**
@@ -15,6 +16,8 @@ export interface TreeSpot {
   h: number;
   /** Crown radius. */
   r: number;
+  /** A broadleaf unless said otherwise. */
+  kind?: 'palm' | 'banana';
 }
 
 /** Unpack the flat decimetre list of extras.json. */
@@ -221,54 +224,160 @@ export const ashokaCrown = () =>
 
 const bark = () => new THREE.MeshLambertMaterial({ color: '#75634C' });
 
-/** Instanced trees in square cells, so the ones behind the camera are skipped. */
-export function buildTrees(spots: readonly TreeSpot[], detail: 'near' | 'far'): THREE.Group {
+const BLOCK = 140;
+const WIDE = BLOCK * 3;
+
+/**
+ * The trees of the city: every leaf of those nearby, a simpler crown for those further off,
+ * and from half a kilometre a handful of cards, drawn in larger groups.
+ */
+export class TownTrees {
+  readonly group = new THREE.Group();
+  private readonly wide: {
+    far: THREE.InstancedMesh;
+    cells: { near: THREE.InstancedMesh; wood: THREE.InstancedMesh; mid: THREE.InstancedMesh }[];
+  }[] = [];
+  /** Palms and bananas, shown between `from` and `to` times the nearness of the trees. */
+  private readonly low: { mesh: THREE.InstancedMesh; from: number; to: number }[] = [];
+
+  constructor(spots: readonly TreeSpot[]) {
+    this.group.name = 'town trees';
+    const broad = spots.filter((t) => !t.kind);
+    const by = (size: number, list: readonly TreeSpot[]) => {
+      const out = new Map<string, TreeSpot[]>();
+      for (const t of list) {
+        const k = `${Math.floor(t.x / size)},${Math.floor(t.z / size)}`;
+        (out.get(k) ?? out.set(k, []).get(k)!).push(t);
+      }
+      return out.values();
+    };
+    const leaf = leafMaterial();
+    const wood = bark();
+    const crowns = [crownGeometry(64, 0.78), crownGeometry(20, 1.25), crownGeometry(9, 1.75)];
+    const trunk = trunkGeometry();
+    for (const group of by(WIDE, broad)) {
+      const [far] = stand(group, crowns[2]!, null, leaf, wood);
+      const cells = [...by(BLOCK, group)].map((list) => {
+        const [near, trunks] = stand(list, crowns[0]!, trunk, leaf, wood);
+        const [mid] = stand(list, crowns[1]!, null, leaf, wood);
+        near!.castShadow = true;
+        near!.receiveShadow = trunks!.receiveShadow = true;
+        this.group.add(near!, trunks!, mid!);
+        return { near: near!, wood: trunks!, mid: mid! };
+      });
+      this.group.add(far!);
+      this.wide.push({ far: far!, cells });
+    }
+    const palms = palmMaterial();
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const c = new THREE.Color();
+    for (const [kind, geo, from, to] of [
+      ['palm', palmGeometry(), 0, 1],
+      ['palm', palmGeometry(true), 1, 5],
+      ['banana', bananaGeometry(), 0, 1.4],
+    ] as const) {
+      for (const list of by(
+        BLOCK * 2,
+        spots.filter((t) => t.kind === kind),
+      )) {
+        const mesh = new THREE.InstancedMesh(geo, palms, list.length);
+        list.forEach((t, i) => {
+          const turn = (t.x * 7.3 + t.z * 3.1) % 6.3;
+          const k = t.h / (kind === 'palm' ? 10 : 3);
+          q.setFromAxisAngle(up, turn);
+          m.compose(new THREE.Vector3(t.x, 0, t.z), q, new THREE.Vector3(1, k, 1));
+          mesh.setMatrixAt(i, m);
+          mesh.setColorAt(
+            i,
+            c.setHSL(0.2 + (turn % 1) * 0.04, 0.12, 0.62 + ((turn * 5) % 1) * 0.3),
+          );
+        });
+        mesh.name = `${kind}s`;
+        mesh.castShadow = mesh.receiveShadow = from === 0;
+        mesh.computeBoundingSphere();
+        this.group.add(mesh);
+        this.low.push({ mesh, from, to });
+      }
+    }
+  }
+
+  /** `close`: metres within which every leaf is drawn. */
+  update(eye: THREE.Vector3, close: number) {
+    const away = (o: THREE.InstancedMesh) =>
+      o.boundingSphere!.center.distanceTo(eye) - o.boundingSphere!.radius;
+    for (const { far, cells } of this.wide) {
+      const whole = away(far) > close * 2.2;
+      far.visible = whole;
+      for (const c of cells) {
+        const d = whole ? Infinity : away(c.mid);
+        c.near.visible = d < close;
+        c.wood.visible = d < close * 1.6;
+        c.mid.visible = !whole && d >= close;
+      }
+    }
+    for (const { mesh, from, to } of this.low) {
+      const d = away(mesh);
+      mesh.visible = (from === 0 || d >= close * from) && d < close * to;
+    }
+  }
+}
+
+/** Countryside trees in large cells, so the ones behind the camera are skipped; or, with
+ *  `fine`, a few garden trees with every leaf. */
+export function buildTrees(spots: readonly TreeSpot[], fine = false): THREE.Group {
   const group = new THREE.Group();
-  group.name = detail === 'near' ? 'town trees' : 'countryside trees';
-  const near = detail === 'near';
-  const cell = near ? 220 : 1300;
-  const crown = near ? crownGeometry(64, 0.78) : crownGeometry(20, 1.25);
-  const trunk = near
+  group.name = 'countryside trees';
+  const crown = fine ? crownGeometry(64, 0.78) : crownGeometry(20, 1.25);
+  const trunk = fine
     ? trunkGeometry()
     : new THREE.CylinderGeometry(0.7, 1, 1, 4, 1, true).translate(0, 0.5, 0);
   const leaf = leafMaterial();
   const wood = bark();
   const cells = new Map<string, TreeSpot[]>();
   for (const s of spots) {
-    const k = `${Math.floor(s.x / cell)},${Math.floor(s.z / cell)}`;
+    const k = `${Math.floor(s.x / 1300)},${Math.floor(s.z / 1300)}`;
     (cells.get(k) ?? cells.set(k, []).get(k)!).push(s);
   }
+  for (const list of cells.values()) group.add(...stand(list, crown, trunk, leaf, wood));
+  for (const o of group.children) o.castShadow = o.receiveShadow = fine;
+  return group;
+}
+
+/** Crowns, and with `trunk` the wood under them, for a group of trees. */
+function stand(
+  list: readonly TreeSpot[],
+  crown: THREE.BufferGeometry,
+  trunk: THREE.BufferGeometry | null,
+  leaf: THREE.Material,
+  wood: THREE.Material,
+): THREE.InstancedMesh[] {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const p = new THREE.Vector3();
   const s3 = new THREE.Vector3();
   const c = new THREE.Color();
-  for (const list of cells.values()) {
-    const crowns = new THREE.InstancedMesh(crown, leaf, list.length);
-    const trunks = new THREE.InstancedMesh(trunk, wood, list.length);
-    list.forEach((t, i) => {
-      const rand = mulberry32(
-        (Math.round(t.x * 10) * 73856093) ^ (Math.round(t.z * 10) * 19349663),
-      );
-      const r = t.r * 1.08;
-      const deep = Math.min(t.h * 0.42, Math.max(t.h * 0.3, r * 0.95)); // half the crown's height
-      q.setFromAxisAngle(up, rand() * Math.PI * 2);
-      m.compose(p.set(t.x, t.h - deep * 0.95, t.z), q, s3.set(r, deep, r));
-      crowns.setMatrixAt(i, m);
-      crowns.setColorAt(i, c.set(GREENS[Math.floor(rand() * GREENS.length)]!));
-      const thick = 0.12 + t.h * 0.032;
-      m.compose(p.set(t.x, 0, t.z), q, s3.set(thick, t.h - deep * 0.9, thick));
-      trunks.setMatrixAt(i, m);
-    });
-    crowns.name = 'tree-leaves';
-    trunks.name = 'tree-wood';
-    for (const mesh of [crowns, trunks]) {
-      mesh.castShadow = near;
-      mesh.receiveShadow = near;
-      mesh.computeBoundingSphere();
-      group.add(mesh);
-    }
-  }
-  return group;
+  const crowns = new THREE.InstancedMesh(crown, leaf, list.length);
+  const trunks = trunk && new THREE.InstancedMesh(trunk, wood, list.length);
+  list.forEach((t, i) => {
+    const rand = mulberry32((Math.round(t.x * 10) * 73856093) ^ (Math.round(t.z * 10) * 19349663));
+    const r = t.r * 1.08;
+    const deep = Math.min(t.h * 0.42, Math.max(t.h * 0.3, r * 0.95)); // half the crown's height
+    q.setFromAxisAngle(up, rand() * Math.PI * 2);
+    m.compose(p.set(t.x, t.h - deep * 0.95, t.z), q, s3.set(r, deep, r));
+    crowns.setMatrixAt(i, m);
+    crowns.setColorAt(i, c.set(GREENS[Math.floor(rand() * GREENS.length)]!));
+    if (!trunks) return;
+    const thick = 0.12 + t.h * 0.032;
+    m.compose(p.set(t.x, 0, t.z), q, s3.set(thick, t.h - deep * 0.9, thick));
+    trunks.setMatrixAt(i, m);
+  });
+  crowns.name = 'tree-leaves';
+  crowns.computeBoundingSphere();
+  if (!trunks) return [crowns];
+  trunks.name = 'tree-wood';
+  trunks.computeBoundingSphere();
+  return [crowns, trunks];
 }

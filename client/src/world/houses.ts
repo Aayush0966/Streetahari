@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { bake } from '../kit/bake';
 import type { FacadeAtlas } from '../kit/facadeAtlas';
-import { buildGables, dressHouse, NearDetails, Pieces } from '../kit/houseDetails';
+import { buildGables, DetailKit, dressHouse, Pieces } from '../kit/houseDetails';
 import { planHouse, type HousePlan } from '../kit/housePlan';
-import { buildRoofProps } from '../kit/roofProps';
-import { buildYards } from '../kit/yards';
+import { buildRoofProps, pickUnfinished } from '../kit/roofProps';
+import { buildLawns, planYards, type Yard } from '../kit/yards';
+import { BlockStream, type Budget } from './blockStream';
 import { buildBuildingBlocks } from './buildings';
 import type { CollisionWorld } from './collision';
 import type { CityExtras } from './extras';
@@ -21,12 +23,27 @@ interface Site {
   groundAO: THREE.Texture | null;
 }
 
-/** Every ordinary house: planned, built, dressed, and rebuilt when someone corrects one. */
+/** Balconies, signs and yards come in small blocks, what stands on the roofs in larger ones. */
+const DETAIL_BLOCK = 80;
+const ROOF_BLOCK = 160;
+/** Tanks and parapets are seen from the air, from this many times as far as the details. */
+const ROOF_REACH = 2.4;
+
+/**
+ * Every ordinary house: planned once, its walls always there, and dressed when the visitor
+ * comes near. Built again when someone corrects one.
+ */
 export class Houses {
   readonly group = new THREE.Group();
   plans: ReadonlyMap<string, HousePlan> = new Map();
+  yards: ReadonlyMap<string, Yard> = new Map();
   private blocks: THREE.Mesh[] = [];
-  private details: NearDetails | null = null;
+  private readonly kit = new DetailKit();
+  private readonly near: BlockStream;
+  private readonly roofs: BlockStream;
+  private readonly atNear = new Map<string, HousePlan[]>();
+  private readonly atRoof = new Map<string, BuildingRecord[]>();
+  private readonly unfinished: BuildingRecord | null;
   private readonly byRing = new Map<unknown, BuildingRecord>();
   private readonly outline = new THREE.Mesh(
     new THREE.BufferGeometry(),
@@ -51,13 +68,35 @@ export class Houses {
     this.outline.visible = false;
     for (const b of site.records)
       if (!site.atlas?.index.has(b.id)) for (const [outer] of b.polys) this.byRing.set(outer, b);
+    this.unfinished = pickUnfinished(site.records) ?? null;
+    this.near = new BlockStream('house details', DETAIL_BLOCK, (i, j) => {
+      const plans = this.atNear.get(BlockStream.key(i, j));
+      if (!plans) return null;
+      const pieces = new Pieces();
+      for (const plan of plans) {
+        dressHouse(plan, pieces, site.town);
+        this.yards.get(plan.id)?.build(pieces);
+      }
+      return this.kit.meshes(pieces);
+    });
+    this.roofs = new BlockStream('roof props', ROOF_BLOCK, (i, j) => {
+      const records = this.atRoof.get(BlockStream.key(i, j));
+      if (!records) return null;
+      const props = buildRoofProps(records, this.plans, this.unfinished);
+      const all = props.children.filter((o) => o instanceof THREE.InstancedMesh);
+      const slab = props.children.find((o) => !(o instanceof THREE.InstancedMesh));
+      const mesh = bake(all, 'roof props');
+      for (const o of all) o.dispose();
+      if (slab && mesh) mesh.add(slab);
+      return mesh ?? null;
+    });
     this.build(fixes, true);
   }
 
   build(fixes: Fixes, first = false) {
     const { records, atlas, town, roofs, collider, groundAO } = this.site;
     for (const o of [...this.group.children]) {
-      if (o === this.outline) continue;
+      if (o === this.outline || o === this.near.group || o === this.roofs.group) continue;
       o.removeFromParent();
       o.traverse((c) => {
         if (c instanceof THREE.Mesh) c.geometry.dispose();
@@ -68,32 +107,64 @@ export class Houses {
         .filter((b) => !atlas?.index.has(b.id))
         .map((b) => [b.id, planHouse(b, { town, tin: roofs[b.id], fix: fixes[b.id] })]),
     );
-    const pieces = new Pieces();
-    const solid = first ? collider : undefined;
-    for (const plan of plans.values()) dressHouse(plan, pieces, town, solid);
-    const { lawns } = buildYards(plans.values(), town, pieces, collider, first);
+    this.plans = plans;
+    // What one can bump into has to be there from the start, wherever the visitor lands.
+    if (first) {
+      const dry = new Pieces(false);
+      for (const plan of plans.values()) dressHouse(plan, dry, town, collider);
+    }
+    this.yards = planYards(plans.values(), town, collider, first);
+    const lawns = buildLawns(this.yards.values());
     if (lawns) {
       applyGroundDetail(lawns.material as THREE.MeshLambertMaterial, 'grass', groundAO);
       this.group.add(lawns);
     }
-    this.details = new NearDetails(pieces);
-    this.blocks = buildBuildingBlocks(records, atlas, plans);
+    this.near.clear();
+    this.roofs.clear();
+    this.atNear.clear();
+    this.atRoof.clear();
+    const file = <T>(into: Map<string, T[]>, stream: BlockStream, b: BuildingRecord, item: T) => {
+      const ring = b.polys[0]?.[0];
+      if (!ring) return;
+      const key = stream.touch(ring[0]!, ring[1]!);
+      (into.get(key) ?? into.set(key, []).get(key)!).push(item);
+    };
+    const sheds: BuildingRecord[] = [];
+    for (const b of records) {
+      const plan = plans.get(b.id);
+      if (plan) file(this.atNear, this.near, b, plan);
+      if ((plan?.kind ?? b.a) === 'shed') sheds.push(b);
+      else file(this.atRoof, this.roofs, b, b);
+    }
+    this.blocks = [...buildBuildingBlocks(records, atlas, plans).values()];
     const gables = buildGables(plans.values());
     if (gables) this.group.add(gables);
-    this.group.add(
-      ...this.blocks,
-      this.details.group,
-      buildRoofProps(records, plans),
-      this.outline,
-    );
-    this.plans = plans;
+    // Tin roofs give the town its colours from the air, so those of the sheds always show.
+    const tin = buildRoofProps(sheds, plans, null);
+    tin.name = 'shed roofs';
+    this.group.add(...this.blocks, tin, this.near.group, this.roofs.group, this.outline);
   }
 
-  /** Skip what the fog hides on foot, and small things far away. */
-  update(camera: THREE.Vector3, street: boolean, buildings: number, details: number) {
+  /**
+   * Skip what the fog hides on foot, and small things far away. True when something new
+   * stands there, so its shadow has to be drawn.
+   */
+  update(
+    camera: THREE.Vector3,
+    street: boolean,
+    buildings: number,
+    details: number,
+    budget?: Budget,
+  ): boolean {
     for (const block of this.blocks)
       block.visible = !street || block.geometry.boundingBox!.distanceToPoint(camera) < buildings;
-    this.details?.update(camera, details);
+    const near = this.near.update(camera, details, budget);
+    return this.roofs.update(camera, details * ROOF_REACH, budget) || near;
+  }
+
+  /** Blocks near the visitor that are still to be dressed. */
+  get pending() {
+    return this.near.pending + this.roofs.pending;
   }
 
   /** The ordinary building standing at (x, z). */

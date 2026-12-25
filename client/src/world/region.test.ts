@@ -5,7 +5,7 @@ import { cityDistance } from './cityBounds';
 import { Festivals } from './festivals';
 import { Khola } from './khola';
 import type { Phase0Data } from './phase0';
-import { Pokhari, shore } from './pokhari';
+import { mainPond, Pokhari, shore } from './pokhari';
 import { along, RegionData, type RegionDoc } from './region';
 
 const file = (name: string) => readFileSync(new URL(`../../public/tiles/${name}`, import.meta.url));
@@ -49,7 +49,7 @@ describe('the country north of the town', () => {
 describe('Chhath', () => {
   const khola = new Khola(doc.khola, doc.bridge, { value: 0 }, false);
   const city = JSON.parse(file('phase0.json').toString()) as Phase0Data;
-  const pond = city.areas.find((a) => a.kind === 'water')!.polys[0]![0]!;
+  const pond = mainPond(city)!;
   const people = new Festivals([], khola.banks, []).people.filter((p) => p.role === 'chhath');
 
   it('is kept on the Budhi Khola, not at the pond', () => {

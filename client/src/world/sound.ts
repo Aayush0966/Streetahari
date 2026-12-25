@@ -4,7 +4,9 @@ import type { Pulse } from './rhythm';
 /**
  * The city's sound, made on the spot with Web Audio (no recordings to download): horns
  * and a tempo's putter from nearby vehicles, doves in the morning, insects at night,
- * a temple bell now and then, and rain. Silent until the visitor first touches the page.
+ * a temple bell now and then, a cuckoo where it is green, and rain. Notes ring out in a soft
+ * open space, so none sounds close to the ear; between them the street is quiet. Silent until
+ * the visitor first touches the page.
  *
  * No pure tone goes above TREBLE: a bare high note sounds like an alarm, not like a town.
  */
@@ -20,6 +22,8 @@ export interface Ears {
   /** Nearest temple. */
   temple: { d: number; pan: number } | null;
   festival: string | null;
+  /** How green the place is, 0 bazaar … 1 fields and trees. */
+  green?: number;
 }
 
 const LOUDNESS = 0.5;
@@ -32,7 +36,9 @@ export class CitySound {
   private hiss!: GainNode;
   private putter!: { gain: GainNode; pan: StereoPannerNode; osc: OscillatorNode };
   private noise!: AudioBuffer;
-  private next = { horn: 4, bird: 2, bell: 9, pop: 3, insects: 5 };
+  /** Send to the soft echo of the open air. */
+  private space!: GainNode;
+  private next = { horn: 6, bird: 2, bell: 9, pop: 3, insects: 5, cuckoo: 7 };
   private quiet: boolean;
   private bike: BikeSound | null = null;
   private riding = false;
@@ -64,12 +70,34 @@ export class CitySound {
     this.out.gain.value = 0;
     this.out.gain.setTargetAtTime(LOUDNESS, ctx.currentTime, 1.4);
     const limit = ctx.createDynamicsCompressor();
-    this.out.connect(limit).connect(ctx.destination);
+    // The top of everything is rounded off a little: easier on the ears for an hour.
+    const warm = ctx.createBiquadFilter();
+    warm.type = 'highshelf';
+    warm.frequency.value = 3200;
+    warm.gain.value = -7;
+    this.out.connect(warm).connect(limit).connect(ctx.destination);
 
     const seconds = 4;
     this.noise = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+    // An echo without walls: it only sounds after a note, and dies away over two seconds.
+    const tail = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 2.2), ctx.sampleRate);
+    for (const side of [0, 1]) {
+      const d = tail.getChannelData(side);
+      let soft = 0;
+      for (let i = 0; i < d.length; i++) {
+        const t = i / d.length;
+        soft += (Math.random() * 2 - 1 - soft) * (0.35 - 0.28 * t);
+        d[i] = soft * (1 - t) ** 3;
+      }
+    }
+    const echo = ctx.createConvolver();
+    echo.buffer = tail;
+    this.space = ctx.createGain();
+    this.space.gain.value = 0.55;
+    this.space.connect(echo).connect(this.out);
 
     // Only rain needs continuous noise. Looping distant traffic and voices sounded like wind.
     const rain = this.filteredNoise('highpass', 1700, 0.3);
@@ -122,6 +150,7 @@ export class CitySound {
       to = freq,
       wait = 0,
       dull = 0,
+      far = false,
     },
   ) {
     const ctx = this.ctx!;
@@ -143,6 +172,7 @@ export class CitySound {
       o.connect(f).connect(g);
     } else o.connect(g);
     g.connect(p).connect(this.out);
+    if (far) p.connect(this.space);
     o.start(t);
     o.stop(t + length + 0.05);
     o.onended = () => p.disconnect();
@@ -150,15 +180,16 @@ export class CitySound {
 
   private horn(near: number, pan: number, big: boolean) {
     const base = big ? 235 : 390 + Math.random() * 90;
-    const gain = 0.035 * near;
+    const gain = 0.022 * near;
     const taps = Math.random() < 0.55 ? 2 : 1;
     for (let k = 0; k < taps; k++)
       for (const m of [1, 1.26])
         this.note(base * m, {
           type: 'square',
           gain,
-          attack: 0.025,
-          dull: 1100,
+          attack: 0.04,
+          dull: 900,
+          far: true,
           length: 0.16 + 0.12 * Math.random(),
           pan,
           wait: k * 0.24,
@@ -174,7 +205,7 @@ export class CitySound {
       [2.76, 0.42, 1.7],
     ] as const)
       // prettier-ignore
-      this.note(f * m, { gain: 0.05 * near * g, length: l, attack: 0.004, pan });
+      this.note(f * m, { gain: 0.05 * near * g, length: l * 1.3, attack: 0.006, pan, far: true });
   }
 
   /** A spotted dove, common on Itahari's wires: low, round, three or four coos. */
@@ -184,13 +215,33 @@ export class CitySound {
     const n = 3 + Math.floor(Math.random() * 2);
     for (let k = 0; k < n; k++)
       this.note(f * (k === 1 ? 1.12 : 1), {
-        gain: 0.012 * level,
+        gain: 0.022 * level,
         attack: 0.09,
         length: k === 1 ? 0.42 : 0.26,
         to: f * 0.94,
+        far: true,
         pan,
         wait: k * 0.38,
       });
+  }
+
+  /** A cuckoo somewhere over the fields: two falling notes, mostly echo. */
+  private cuckoo(level: number) {
+    const pan = Math.random() * 1.8 - 0.9;
+    const f = 640 + Math.random() * 40;
+    for (let k = 0; k < 2 + Math.floor(Math.random() * 2); k++)
+      for (const [m, at] of [
+        [1, 0],
+        [0.8, 0.36],
+      ] as const)
+        this.note(f * m, {
+          gain: 0.016 * level,
+          attack: 0.05,
+          length: 0.3,
+          pan,
+          far: true,
+          wait: k * 1.5 + at,
+        });
   }
 
   update(dt: number, e: Ears) {
@@ -201,7 +252,7 @@ export class CitySound {
     this.glide(this.hiss, 0.085 * e.rain * (0.45 + 0.55 * near), 1);
     const v = e.vehicle;
     const close = v ? Math.exp(-v.d / 9) : 0;
-    this.glide(this.putter.gain, v?.tempo ? 0.11 * close : 0, 0.15);
+    this.glide(this.putter.gain, v?.tempo ? 0.08 * close : 0, 0.15);
     if (v) {
       this.putter.pan.pan.setTargetAtTime(v.pan * 0.8, ctx.currentTime, 0.1);
       this.putter.osc.frequency.setTargetAtTime(27 + 7 * close, ctx.currentTime, 0.3);
@@ -226,7 +277,7 @@ export class CitySound {
         src.onended = () => gain.disconnect();
       });
     if (v && v.d < 60)
-      soon('horn', 9 / Math.max(0.25, e.pulse.traffic), () =>
+      soon('horn', 18 / Math.max(0.25, e.pulse.traffic), () =>
         this.horn(
           (0.25 + 0.75 * Math.exp(-v.d / 22)) * near,
           v.pan,
@@ -234,7 +285,11 @@ export class CitySound {
         ),
       );
     const dawn = e.hour > 5 && e.hour < 9 ? 1 : e.hour > 16 && e.hour < 18.3 ? 0.6 : 0.3;
-    if (e.night < 0.5 && e.rain < 0.3) soon('bird', 6 / dawn, () => this.dove(dawn * near));
+    if (e.night < 0.5 && e.rain < 0.3) {
+      soon('bird', 6 / dawn, () => this.dove(dawn * near));
+      const green = e.green ?? 0;
+      if (green > 0.35) soon('cuckoo', 15, () => this.cuckoo(green * (0.4 + 0.6 * near)));
+    }
     // Bells at the hours of worship, now and then in between.
     const aarti = (e.hour > 5.5 && e.hour < 8) || (e.hour > 17.5 && e.hour < 19.5);
     if (e.temple && e.temple.d < 170 && e.night < 0.95)

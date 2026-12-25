@@ -53,6 +53,7 @@ class Studio {
       if (!this.loop) bursts.push(duration);
     },
   });
+  createConvolver = () => node();
   createOscillator = () => node({ frequency: param(pitches) });
   createBuffer = (_: number, n: number) => ({
     duration: n / this.sampleRate,
@@ -84,7 +85,7 @@ describe('the sound of the city', () => {
   it('leaves dry streets quiet between events, even at rush hour', () => {
     const sound = new CitySound(false);
     sound.start();
-    const street = ears({ height: 1.7, vehicle: null, temple: null });
+    const street = ears({ height: 1.7, vehicle: null, temple: null, green: 1 });
     gainTargets.length = 0;
     sound.update(0.2, street);
     expect(Math.max(...gainTargets)).toBe(0);
@@ -119,6 +120,7 @@ describe('the sound of the city', () => {
   it.each([
     ['at first light', {}],
     ['at midday', { hour: 12 }],
+    ['in the fields', { hour: 8, green: 1 }],
     ['at night', { hour: 22, night: 1 }],
     ['at Tihar', { hour: 19, night: 0.9, festival: 'tihar' }],
     ['from high above', { height: 600 }],

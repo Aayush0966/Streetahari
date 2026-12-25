@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../kit/random';
 import { buildTrees, crownGeometry, leafMaterial, type TreeSpot } from '../kit/trees';
 import { NIGHT } from './daylight';
-import type { Ring } from './phase0';
+import type { Phase0Data, Ring } from './phase0';
 
 /**
  * Mechi Kali Pokhari, dressed up: a paved walk with steps down into the water all the way
@@ -20,6 +20,16 @@ interface Edge {
   /** Unit normal into the pond. */
   nx: number;
   nz: number;
+}
+
+/** Mechi Kali Pokhari among the ponds of the city: the one by its mapped name. */
+export function mainPond({ areas, landmarks }: Pick<Phase0Data, 'areas' | 'landmarks'>) {
+  const at = landmarks.find((lm) => lm.id === 'mechikali_pokhari') ?? { x: 275, z: -12 };
+  const far = (ring: Ring) => Math.hypot(ring[0]! - at.x, ring[1]! - at.z);
+  return areas
+    .filter((a) => a.kind === 'water')
+    .flatMap((a) => a.polys.map((p) => p[0]!))
+    .sort((a, b) => far(a) - far(b))[0];
 }
 
 /** Points every `every` metres round the ring, facing the water. */
@@ -291,7 +301,7 @@ export class Pokhari {
       }
     });
     this.group.add(
-      buildTrees(spots, 'near'),
+      buildTrees(spots, true),
       this.instances(crownGeometry(30, 0.85), shrubs, 'pond shrubs', leafMaterial()),
     );
   }
