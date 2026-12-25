@@ -361,7 +361,7 @@ export class World {
       last = range;
       if (
         !outward ||
-        range < 3000 ||
+        range < 10500 ||
         !this.ready ||
         this.awaitingOrbit ||
         this.orbitExitSent ||
@@ -391,7 +391,7 @@ export class World {
     this.orbit.update();
     this.orbitExitSent = false;
     this.watch.reset();
-    this.startFlight(HOME.position, HOME.target, 3.2);
+    this.startFlight(HOME.position, HOME.target, 5.2);
     this.arrivalComplete = done;
   }
 
@@ -2627,7 +2627,7 @@ export class World {
     f.t = Math.min(1, f.t + dt / f.seconds);
     if (this.arrivalComplete) {
       // Carry speed through the cloud break and brake as the chowk fills the frame.
-      const k = 1 - (1 - f.t) ** 2.6;
+      const k = 1 - (1 - f.t) ** 1.85;
       this.orbit.target.lerpVectors(f.fromTarget, f.toTarget, k);
       this.camera.position.lerpVectors(f.fromPos, f.toPos, k);
       if (f.t >= 1) this.flight = null;
