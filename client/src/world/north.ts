@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mulberry32 } from '../kit/random';
 import { crownGeometry, leafMaterial } from '../kit/trees';
 import { AIR_GLSL, airUniforms } from './atmosphere';
-import { NIGHT } from './daylight';
+import { MOONLIT_GLSL, NIGHT } from './daylight';
 import type { LandmarkRecord } from './phase0';
 import { RoadTraffic, STEP } from './roadTraffic';
 import { along, FLAT, type RegionData } from './region';
@@ -60,6 +60,7 @@ function groundMaterial({ picture, slopes, wood, region }: GroundLook, canopy: b
   const mat = new THREE.MeshLambertMaterial({ map: picture });
   mat.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
+    shader.uniforms.uNight = NIGHT;
     shader.uniforms.uSlopes = { value: slopes };
     shader.uniforms.uWood = { value: wood };
     shader.vertexShader = shader.vertexShader
@@ -78,6 +79,7 @@ function groundMaterial({ picture, slopes, wood, region }: GroundLook, canopy: b
         /* glsl */ `#include <common>
         ${AIR_GLSL}
         ${CROWNS_GLSL}
+        ${MOONLIT_GLSL}
         varying vec3 vAt;
         uniform sampler2D uSlopes;
         uniform sampler2D uWood;`,
@@ -114,7 +116,7 @@ function groundMaterial({ picture, slopes, wood, region }: GroundLook, canopy: b
         // Terraces, hedges and paddies too small for the picture.
         float patchy = cHash(floor(vAt.xz / vec2(34.0, 21.0) + cNoise(vAt.xz / 90.0) * 2.0));
         open *= 1.0 + close * ((patchy - 0.5) * 0.34 + (cNoise(vAt.xz / 5.0) - 0.5) * 0.3);
-        diffuseColor.rgb = mix(open, leaf, deep) * (1.0 - 0.22 * uWet);`,
+        diffuseColor.rgb = moonlit(mix(open, leaf, deep)) * (1.0 - 0.22 * uWet);`,
       )
       .replace(
         '#include <normal_fragment_begin>',
@@ -136,7 +138,7 @@ function groundMaterial({ picture, slopes, wood, region }: GroundLook, canopy: b
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, edge);`,
       );
   };
-  mat.customProgramCacheKey = () => `region-ground-v1-${canopy}`;
+  mat.customProgramCacheKey = () => `region-ground-v2-${canopy}`;
   return mat;
 }
 

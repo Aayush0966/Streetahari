@@ -1,7 +1,7 @@
 import { asset } from '../kit/asset';
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from './atmosphere';
-import { NIGHT } from './daylight';
+import { MOONLIT_GLSL, NIGHT } from './daylight';
 import type { CityExtras } from './extras';
 
 /**
@@ -33,7 +33,7 @@ export function buildLand(): THREE.Mesh {
         /* glsl */ `#include <common>
         ${AIR_GLSL}
         varying vec2 vLand;
-        uniform float uNight;
+        ${MOONLIT_GLSL}
         float lHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float lNoise(vec2 p) {
           vec2 i = floor(p), f = fract(p);
@@ -145,12 +145,10 @@ export function buildLand(): THREE.Mesh {
         float near = 1.0 - smoothstep(1.5, 9.0, px);
         float fine = 1.0 - smoothstep(0.05, 1.2, px);
         land *= 1.0 + (lNoise(vLand * 0.35) - 0.5) * 0.34 * near + (lNoise(vLand * 3.0) - 0.5) * 0.34 * fine;
-        // By moonlight the eye hardly sees green.
-        land = mix(land, vec3(dot(land, vec3(0.3, 0.55, 0.15))) * 0.6, 0.72 * uNight);
-        diffuseColor.rgb = land * (1.0 - 0.28 * uWet);`,
+        diffuseColor.rgb = moonlit(land) * (1.0 - 0.28 * uWet);`,
       );
   };
-  mat.customProgramCacheKey = () => 'land-v12';
+  mat.customProgramCacheKey = () => 'land-v13';
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(HALF * 2, HALF * 2, 96, 96).rotateX(-Math.PI / 2),
     mat,
