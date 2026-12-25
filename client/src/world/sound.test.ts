@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLIPS } from './soundClips';
 import { CitySound, TREBLE, type Ears } from './sound';
 
 /** Every pitch an oscillator was asked for. */
 let pitches: number[] = [];
 let gainTargets: number[] = [];
-let bursts: (number | undefined)[] = [];
+let bursts: { at: number; from: number; length: number | undefined }[] = [];
+let clock = 0;
 
 const param = (heard?: number[]) => {
   let value = 0;
@@ -39,7 +41,11 @@ const node = (more: object = {}) => ({
 
 class Studio {
   state = 'running';
-  currentTime = 0;
+  get currentTime() {
+    return clock;
+  }
+  resume = () => Promise.resolve();
+  decodeAudioData = () => Promise.resolve({});
   sampleRate = 8000;
   destination = node();
   createGain = () => node({ gain: param(gainTargets) });
@@ -47,10 +53,10 @@ class Studio {
   createBiquadFilter = () => node();
   createDynamicsCompressor = () => node();
   createBufferSource = () => ({
-    ...node(),
+    ...node({ playbackRate: param() }),
     loop: false,
-    start(_time: number, _offset: number, duration?: number) {
-      if (!this.loop) bursts.push(duration);
+    start(at: number, from: number, length?: number) {
+      if (!this.loop) bursts.push({ at, from, length });
     },
   });
   createConvolver = () => node();
@@ -58,6 +64,7 @@ class Studio {
   createBuffer = (_: number, n: number) => ({
     duration: n / this.sampleRate,
     getChannelData: () => new Float32Array(n),
+    copyToChannel: () => {},
   });
 }
 
@@ -67,7 +74,7 @@ const ears = (more: Partial<Ears>): Ears => ({
   night: 0,
   pulse: { traffic: 0.8, crowd: 0.6 } as Ears['pulse'],
   rain: 0,
-  vehicle: { d: 8, pan: 0, tempo: true },
+  vehicles: [{ id: 1, kind: 'tempo', d: 8, pan: 0, speed: 7, away: -7 }],
   temple: { d: 30, pan: 0 },
   festival: null,
   ...more,
@@ -78,14 +85,18 @@ describe('the sound of the city', () => {
     pitches = [];
     gainTargets = [];
     bursts = [];
+    clock = 0;
     vi.stubGlobal('AudioContext', Studio);
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }),
+    );
   });
   afterEach(() => vi.unstubAllGlobals());
 
   it('leaves dry streets quiet between events, even at rush hour', () => {
     const sound = new CitySound(false);
     sound.start();
-    const street = ears({ height: 1.7, vehicle: null, temple: null, green: 1 });
+    const street = ears({ height: 1.7, vehicles: [], temple: null, green: 1 });
     gainTargets.length = 0;
     sound.update(0.2, street);
     expect(Math.max(...gainTargets)).toBe(0);
@@ -97,24 +108,42 @@ describe('the sound of the city', () => {
     expect(Math.max(...gainTargets)).toBe(0);
   });
 
-  it('plays night insects in short bursts with gaps', () => {
+  /** Listens for a while, with the recordings there. */
+  const listen = async (seconds: number, e: Ears) => {
     const sound = new CitySound(false);
     sound.start();
-    const night = ears({ hour: 23, night: 1, vehicle: null, temple: null });
-    let last = -Infinity;
-    for (let i = 0; i < 150; i++) {
-      const before = bursts.length;
-      sound.update(0.2, night);
-      if (bursts.length > before) {
-        expect((i - last) * 0.2).toBeGreaterThan(2);
-        last = i;
-      }
-    }
-    expect(bursts.length).toBeGreaterThan(1);
-    for (const duration of bursts) {
-      expect(duration).toBeGreaterThan(0);
-      expect(duration).toBeLessThan(2);
-    }
+    sound.update(0, e);
+    for (let i = 0; i < 9; i++) await Promise.resolve();
+    for (; clock < seconds; clock += 0.2) sound.update(0.2, e);
+    return sound;
+  };
+  const within = (from: number, [at, long]: readonly [number, number]) =>
+    from >= at - 1e-6 && from < at + long;
+
+  it.each([
+    ['the insects of the night', 'night', { hour: 23, night: 1, pulse: { traffic: 0, crowd: 0 } }],
+    ['the voices of the bazaar', 'voices', { hour: 13, bazaar: 1 }],
+  ] as const)('lets %s come and go, never on and on', async (_, clip, more) => {
+    await listen(600, ears({ vehicles: [], temple: null, ...more } as Partial<Ears>));
+    const heard = bursts.filter((b) => within(b.from, CLIPS[clip]));
+    expect(heard.length).toBeGreaterThan(20);
+    let silent = 0;
+    heard.forEach((b, i) => {
+      expect(b.length).toBeLessThanOrEqual(10);
+      const next = heard[i + 1];
+      if (next) silent += Math.max(0, next.at - b.at - b.length! / 0.72);
+    });
+    expect(silent).toBeGreaterThan(30);
+  });
+
+  it.each([
+    ['at night in the street', { hour: 23, night: 1, pulse: { traffic: 0.05, crowd: 0.02 } }],
+    ['at noon from the air', { hour: 12, height: 400 }],
+  ])('always has something to hear %s', async (_, more) => {
+    await listen(300, ears({ vehicles: [], temple: null, ...more } as Partial<Ears>));
+    const times = bursts.map((b) => b.at).sort((a, b) => a - b);
+    const waits = times.map((t, i) => t - (times[i - 1] ?? 0));
+    expect(Math.max(...waits)).toBeLessThan(25);
   });
 
   it.each([

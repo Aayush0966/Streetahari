@@ -32,10 +32,10 @@ import { NightLights } from './nightLights';
 import { buildAreas, WATER_LEVEL } from './areas';
 import { Khola } from './khola';
 import { mainPond, Pokhari } from './pokhari';
-import { clipPolyline, coreDistance, compounds, trimToCity } from './cityBounds';
+import { cityDistance, clipPolyline, coreDistance, compounds, holdInTown, inTown, trimToCity } from './cityBounds'; // prettier-ignore
 import { AIR } from './atmosphere';
 import { castTown } from './cast';
-import { CollisionWorld } from './collision';
+import { CollisionWorld, pointInPolygon } from './collision';
 import { loadExtras } from './extras';
 import { Festivals, FESTIVAL_TIME, FESTIVALS, type Festival } from './festivals';
 import { Film, FILM_DAY, shots, type ShotId, type Stage } from './film';
@@ -82,6 +82,7 @@ import { Traffic } from './trafficView';
 import { Viewpoints } from './viewpoints';
 import { WalkControls } from './WalkControls';
 import { CitySound } from './sound';
+import { HEARD, type Passing } from './engines';
 import { Townsfolk } from './townsfolk';
 import { WEATHERS, WeatherShow, type Weather } from './weather';
 
@@ -123,6 +124,8 @@ export interface PickedSpot {
   x: number;
   z: number;
   near: string | null;
+  /** In town, where you can stand; the country round it is only a view. */
+  town: boolean;
   /** An ordinary building stands here that people can describe (see fixes.ts). */
   building: string | null;
 }
@@ -180,6 +183,10 @@ const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 // From the air the haze only takes the far fields; the higher you rise, the further you see.
 const airFog = (height: number) => [900 + height, 25000 + height * 11] as const;
 const NEAR_PLANE = 0.3;
+/** What lets a page make sound, on computers and on phones. */
+const WAKES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+/** From the air over Dharan or the hills, Walk and Bike start at the chowk again. */
+const FAR_AWAY = 1.4;
 const HOLD = 4; // metres the point in view sits below the hillside
 /** Milliseconds a frame may spend on dressing the blocks one comes near. */
 const BUILD_MS = 2.5;
@@ -434,8 +441,8 @@ export class World {
     this.curtain.className = 'curtain';
     this.still.className = 'still';
     container.append(this.still, this.curtain);
-    window.addEventListener('pointerdown', this.wakeSound);
-    window.addEventListener('keydown', this.wakeSound);
+    // A finger only counts for the browser once it is lifted.
+    for (const e of WAKES) window.addEventListener(e, this.wakeSound, true);
     this.orbit.addEventListener('start', () => this.takeOver());
     this.scene.add(this.pin.group);
     const dom = this.renderer.domElement;
@@ -524,9 +531,7 @@ export class World {
     this.sound.mute(on);
   }
 
-  private wakeSound = () => {
-    if (this.ready) this.sound.start();
-  };
+  private wakeSound = () => this.sound.start();
 
   // ------------------------------------------------------------------------ the film
 
@@ -834,6 +839,7 @@ export class World {
   landAt(x: number, z: number) {
     this.endTour();
     this.clearPick();
+    [x, z] = holdInTown(x, z);
     const forward = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     // Look down the street, whichever way is closer to how the visitor was looking.
     const way = this.viewpoints?.along(x, z, forward) ?? forward;
@@ -889,6 +895,7 @@ export class World {
     facing: { x: number; z: number } = this.camera.getWorldDirection(new THREE.Vector3()),
   ) {
     if (!this.bike) return;
+    [x, z] = holdInTown(x, z, 0.99);
     const from = this.camera.position.clone();
     this.leaveView();
     if (this.mode === 'bike') this.clearPick();
@@ -972,17 +979,18 @@ export class World {
             : this.orbit.target;
       const near = this.nearest(x, z, 22);
       const plaza = this.plazaView;
+      const away = cityDistance(x, z) > FAR_AWAY;
       if (this.mode === 'orbit' && plaza && this.orbit.target.distanceTo(this.rowTarget) < 1)
         this.enterWalk(plaza.street.x, plaza.street.z, this.rowTarget, this.rowTarget.y);
-      else if (this.mode === 'orbit' && (near === 'chowk' || !this.ready))
+      else if (this.mode === 'orbit' && (near === 'chowk' || away || !this.ready))
         this.enterWalk(WALK_START.x, WALK_START.z, { x: 0, z: 0 });
       else if (this.mode === 'orbit' && near) this.visit(this.landmarks.get(near)!);
       else this.landAt(x, z);
     } else if (mode === 'bike') {
       // The bike waits on the road nearest to wherever the view is.
       const { x, z } = this.mode === 'orbit' ? this.orbit.target : this.camera.position;
-      const far = this.mode === 'orbit' && Math.hypot(x, z) < 60;
-      if (far) this.mount(BIKE_START.x, BIKE_START.z, { x: 0, z: -1 });
+      const chowk = Math.hypot(x, z) < 60 || cityDistance(x, z) > FAR_AWAY;
+      if (this.mode === 'orbit' && chowk) this.mount(BIKE_START.x, BIKE_START.z, { x: 0, z: -1 });
       else this.mount(x, z);
     } else if (mode === 'ride') {
       if (!this.traffic?.board(this.timer.getElapsed())) return;
@@ -1152,7 +1160,7 @@ export class World {
     if (this.mode === 'orbit') {
       const hit = this.pickGround(down.x, down.y);
       if (!hit) this.clearPick();
-      else if (double) this.landAt(hit.x, hit.z);
+      else if (double && inTown(hit.x, hit.z)) this.landAt(hit.x, hit.z);
       else this.pick(hit.x, hit.z, hit.y);
     } else if (this.mode === 'walk') {
       if (double) this.hopTo(down.x, down.y);
@@ -1167,7 +1175,7 @@ export class World {
     this.pin.show(x, z, y);
     const building = this.houses?.at(x, z)?.id ?? null;
     this.houses?.highlight(building);
-    this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45), building });
+    this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45), town: inTown(x, z), building }); // prettier-ignore
   }
 
   clearPick() {
@@ -1522,6 +1530,7 @@ export class World {
       this.aitabareTexture = aitabareTexture;
       this.bazaarTexture = bazaarTexture;
       const collider = this.collider;
+      collider.hold = (x, z) => holdInTown(x, z);
       let ordinaryBuildings = data.buildings;
       // QFX Central Plaza and its street row carry their own painted signage.
       const surveyed = new Set<string>();
@@ -1690,8 +1699,11 @@ export class World {
         layerFixes(this.sharedFixes, this.fixes),
       );
       // Trees where the canopy map sees them, off the paved chowk and out of the shops.
+      const ponds = data.areas.filter((a) => a.kind === 'water').flatMap((a) => a.polys.map((p) => p[0]!)); // prettier-ignore
+      const dry = (t: TreeSpot) => !ponds.some((ring) => pointInPolygon(ring, t.x, t.z));
       const trees = treeSpots(extras.trees).filter(
         (t) =>
+          dry(t) &&
           !index.building(t.x, t.z) &&
           !index.onRoad(t.x, t.z, Math.hypot(t.x, t.z) < SURVEY_RADIUS ? 5 : 0.3) &&
           !collider.insideSolid(t.x, t.z),
@@ -1722,7 +1734,7 @@ export class World {
       const free = (t: TreeSpot) => !index.building(t.x, t.z) && !index.onRoad(t.x, t.z, 0.6) && !collider.insideSolid(t.x, t.z); // prettier-ignore
       trees.push(...streams.trees.filter(free));
       trees.push(...plantGardens({ green, town: index, collider, real, known: trees }));
-      this.trees = new TownTrees(trees);
+      this.trees = new TownTrees(trees.filter(dry));
       const country = [
         roads,
         lanes,
@@ -2222,7 +2234,8 @@ export class World {
       target.y += by;
       eye.y += by;
     }
-    if (eye.z < -FLAT) eye.y = Math.max(eye.y, this.north.height(eye.x, eye.z) + 14);
+    // Over the country the view stays clear of the hillsides and the tree tops.
+    if (cityDistance(eye.x, eye.z) > 1.2) eye.y = Math.max(eye.y, this.north.above(eye.x, eye.z));
   }
 
   /** From high up nothing is close: a further near plane keeps far hills from flickering. */
@@ -2245,13 +2258,15 @@ export class World {
       const d = Math.hypot(x - eye.x, z - eye.z) || 1;
       return ((x - eye.x) * right.x + (z - eye.z) * right.z) / d;
     };
-    let vehicle: { d: number; pan: number; tempo: boolean } | null = null;
+    const vehicles: Passing[] = [];
     if (eye.y < 60 && this.traffic)
       for (const v of this.traffic.positions()) {
         const d = Math.hypot(v.x - eye.x, v.z - eye.z, eye.y);
-        if (!vehicle || d < vehicle.d)
-          vehicle = { d, pan: pan(v.x, v.z), tempo: v.kind === 'tempo' };
+        if (d > 60) continue;
+        const away = (v.speed * (v.dx * (v.x - eye.x) + v.dz * (v.z - eye.z))) / Math.max(1, d);
+        vehicles.push({ id: v.id, kind: v.kind, d, pan: pan(v.x, v.z), speed: v.speed, away });
       }
+    vehicles.sort((a, b) => a.d - b.d).splice(HEARD);
     let temple: { d: number; pan: number } | null = null;
     for (const t of this.temples) {
       const d = Math.hypot(t.x - eye.x, t.z - eye.z, eye.y);
@@ -2263,10 +2278,11 @@ export class World {
       night: NIGHT.value,
       pulse: now,
       rain: this.weather.now.rain,
-      vehicle,
+      vehicles,
       temple,
       festival: this.festivals?.now ?? null,
       green: this.green?.near(eye.x, eye.z) ?? 0,
+      bazaar: Math.max(0, 1 - cityDistance(eye.x, eye.z)),
     });
     this.listen = 0;
   }
@@ -2538,8 +2554,7 @@ export class World {
     dom.removeEventListener('pointermove', this.onPointerMove);
     dom.removeEventListener('pointerup', this.onPointerUp);
     dom.removeEventListener('pointercancel', this.onPointerUp);
-    window.removeEventListener('pointerdown', this.wakeSound);
-    window.removeEventListener('keydown', this.wakeSound);
+    for (const e of WAKES) window.removeEventListener(e, this.wakeSound, true);
     this.sound.dispose();
     this.pins.dispose();
     this.curtain.remove();
