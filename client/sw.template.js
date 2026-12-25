@@ -71,6 +71,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Films are asked for in pieces, which only the browser itself puts together again.
+  if (request.destination === 'video' || request.headers.has('range')) return;
   if (request.mode === 'navigate') {
     if (url.pathname === PAGE) event.respondWith(page(request));
   } else if (url.pathname.startsWith('/assets/') || url.searchParams.has('v')) {
