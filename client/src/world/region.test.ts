@@ -50,7 +50,7 @@ describe('Chhath', () => {
   const khola = new Khola(doc.khola, doc.bridge, { value: 0 }, false);
   const city = JSON.parse(file('phase0.json').toString()) as Phase0Data;
   const pond = mainPond(city)!;
-  const people = new Festivals([], khola.banks, []).people.filter((p) => p.role === 'chhath');
+  const people = new Festivals(() => [], khola.banks, []).people.filter((p) => p.role === 'chhath');
 
   it('is kept on the Budhi Khola, not at the pond', () => {
     expect(people.length).toBeGreaterThan(200);

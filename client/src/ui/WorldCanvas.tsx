@@ -4,6 +4,7 @@ import type { LabelLang } from '../world/names';
 import type { Pin } from '../world/pins';
 import type { Quality } from '../world/quality';
 import type { World, WorldCallbacks } from '../world/World';
+import { keepForNextTime } from './keep';
 
 interface Props extends WorldCallbacks {
   lang: LabelLang;
@@ -42,7 +43,10 @@ export function WorldCanvas({
       .then(({ World }) => {
         if (gone) return;
         world = new World(ref.current!, {
-          onStatus: (s) => on().onStatus?.(s),
+          onStatus: (s) => {
+            on().onStatus?.(s);
+            if (s.state === 'ready') keepForNextTime();
+          },
           onPointerLock: (l) => on().onPointerLock?.(l),
           onZone: (z) => on().onZone?.(z),
           onFps: (fps) => on().onFps?.(fps),

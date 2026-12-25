@@ -1,3 +1,5 @@
+import { asset } from '../kit/asset';
+
 /** Phase 0 city data: one JSON file written by pipeline/export_phase0.py. */
 
 export type Ring = number[]; // flat [x0, z0, x1, z1, ...], no closing point
@@ -74,7 +76,7 @@ const PHASE0_URL = '/tiles/phase0.json';
 export class MissingCityDataError extends Error {}
 
 export async function loadPhase0(url = PHASE0_URL, signal?: AbortSignal): Promise<Phase0Data> {
-  const res = await fetch(url, { signal });
+  const res = await fetch(asset(url), { signal });
   // Vite's dev server answers unknown paths with index.html, so check the type too.
   const isJson = res.headers.get('content-type')?.includes('json');
   if (res.status === 404 || (res.ok && !isJson)) {

@@ -95,15 +95,29 @@ function plannedGeometry(b: BuildingRecord, rings: Ring[], plan: HousePlan) {
   const kind = ARCHETYPE_CODE[plan.kind];
   const facade = [plan.h, plan.storey, kind, (b.seed % 1000) / 1000];
   const trim = new THREE.Color(plan.trim).toArray();
-  const pos: number[] = [];
-  const nrm: number[] = [];
-  const col: number[] = [];
-  const u: number[] = [];
-  const wall: number[] = [];
-  const look: number[] = [];
   const own = new Set(rings.flatMap((r) => r.map((_, i) => (i % 2 ? '' : `${r[i]},${r[i + 1]}`))));
-  for (const w of plan.walls) {
-    if (!own.has(`${w.ax},${w.az}`)) continue;
+  const walls = plan.walls.filter((w) => own.has(`${w.ax},${w.az}`));
+  const lid = new THREE.ShapeGeometry(footprintShape(rings));
+  const flat = lid.getAttribute('position');
+  const roof = lid.index!;
+  // Straight into arrays of the right size: there are nearly ten thousand buildings.
+  const n = walls.length * 6 + roof.count;
+  const geo = new THREE.BufferGeometry();
+  const field = (name: string, size: number) => {
+    const data = new Float32Array(n * size);
+    geo.setAttribute(name, new THREE.BufferAttribute(data, size));
+    return data;
+  };
+  const pos = field('position', 3);
+  const nrm = field('normal', 3);
+  const col = field('color', 3);
+  const aFacade = field('aFacade', 4);
+  const u = field('aWallU', 1);
+  const wall = field('aWall', 4);
+  const look = field('aLook', 4);
+  const aTrim = field('aTrim', 3);
+  let v = 0;
+  for (const w of walls) {
     const bx = w.ax + w.tx * w.len;
     const bz = w.az + w.tz * w.len;
     colour.set(w.colour);
@@ -114,49 +128,35 @@ function plannedGeometry(b: BuildingRecord, rings: Ring[], plan: HousePlan) {
       w.role === 'street' ? 1 : 0,
       0,
     ];
-    for (const [end, y] of [
-      [0, 0],
-      [1, 0],
-      [1, plan.h],
-      [0, 0],
-      [1, plan.h],
-      [0, plan.h],
-    ] as const) {
-      pos.push(end ? bx : w.ax, y, end ? bz : w.az);
-      nrm.push(w.nx, 0, w.nz);
-      col.push(colour.r, colour.g, colour.b);
-      u.push(end * w.len);
-      wall.push(...aWall);
-      look.push(...aLook);
+    for (let k = 0; k < 6; k++, v++) {
+      const end = k === 1 || k === 2 || k === 4;
+      pos[v * 3] = end ? bx : w.ax;
+      pos[v * 3 + 1] = k === 2 || k > 3 ? plan.h : 0;
+      pos[v * 3 + 2] = end ? bz : w.az;
+      nrm[v * 3] = w.nx;
+      nrm[v * 3 + 2] = w.nz;
+      colour.toArray(col, v * 3);
+      u[v] = end ? w.len : 0;
+      wall.set(aWall, v * 4);
+      look.set(aLook, v * 4);
     }
   }
-  const lid = new THREE.ShapeGeometry(footprintShape(rings)).toNonIndexed();
-  const flat = lid.getAttribute('position');
   colour.set(b.roof === 'pyramid' ? plan.wall : plan.roof);
   if (b.roof === 'pyramid') colour.multiplyScalar(0.92);
-  for (let i = 0; i < flat.count; i++) {
-    pos.push(flat.getX(i), plan.h, -flat.getY(i));
-    nrm.push(0, 1, 0);
-    col.push(colour.r, colour.g, colour.b);
-    u.push(0);
-    wall.push(0, 0, 0, 0);
-    look.push(0, 0, plan.tin ? 2 : 0, 0);
+  for (let i = 0; i < roof.count; i++, v++) {
+    const p = roof.getX(i);
+    pos[v * 3] = flat.getX(p);
+    pos[v * 3 + 1] = plan.h;
+    pos[v * 3 + 2] = -flat.getY(p);
+    nrm[v * 3 + 1] = 1;
+    colour.toArray(col, v * 3);
+    look[v * 4 + 2] = plan.tin ? 2 : 0;
+  }
+  for (v = 0; v < n; v++) {
+    aFacade.set(facade, v * 4);
+    aTrim.set(trim, v * 3);
   }
   lid.dispose();
-  const n = u.length;
-  const geo = new THREE.BufferGeometry();
-  const set = (name: string, data: number[] | Float32Array, size: number) =>
-    geo.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
-  const each = (value: number[]) =>
-    Float32Array.from({ length: n * value.length }, (_, i) => value[i % value.length]!);
-  set('position', pos, 3);
-  set('normal', nrm, 3);
-  set('color', col, 3);
-  set('aFacade', each(facade), 4);
-  set('aWallU', u, 1);
-  set('aWall', wall, 4);
-  set('aLook', look, 4);
-  set('aTrim', each(trim), 3);
   return geo;
 }
 

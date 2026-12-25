@@ -1,3 +1,4 @@
+import { asset } from '../kit/asset';
 import type { Ring } from './phase0';
 
 /**
@@ -43,7 +44,7 @@ const NONE: CityPlaces = { places: [], grounds: [], fields: [], streams: [] };
 /** The city also stands without them. */
 export async function loadPlaces(signal?: AbortSignal): Promise<CityPlaces> {
   try {
-    const res = await fetch('/tiles/places.json', { signal });
+    const res = await fetch(asset('/tiles/places.json'), { signal });
     return res.ok ? { ...NONE, ...((await res.json()) as CityPlaces) } : NONE;
   } catch (err) {
     if (!signal?.aborted) console.warn('the real places are not loaded; the city has none', err);

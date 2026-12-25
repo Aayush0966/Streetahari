@@ -259,11 +259,7 @@ export class BounceLight {
   private readonly roofs = new THREE.Scene();
   private readonly plan = new THREE.Camera();
 
-  constructor(
-    private readonly renderer: THREE.WebGLRenderer,
-    buildings: readonly BuildingRecord[],
-    wallOf: (id: string) => string | undefined,
-  ) {
+  constructor(private readonly renderer: THREE.WebGLRenderer) {
     patchLighting();
     const flat = {
       type: THREE.HalfFloatType,
@@ -309,15 +305,10 @@ export class BounceLight {
       uBounceTop: uniforms.uBounceTop,
       uTownAt: { value: this.townAt },
     });
-    this.modelTown(buildings, wallOf);
-    this.drawTown();
   }
 
   /** The town from above: each footprint in the colour of its walls, as high as it stands. */
-  private modelTown(
-    buildings: readonly BuildingRecord[],
-    wallOf: (id: string) => string | undefined,
-  ) {
+  setTown(buildings: readonly BuildingRecord[], wallOf: (id: string) => string | undefined) {
     const pos: number[] = [];
     const col: number[] = [];
     const c = new THREE.Color();
@@ -354,6 +345,7 @@ export class BounceLight {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
     this.roofs.add(mesh);
+    this.drawTown();
   }
 
   private drawTown() {

@@ -1,3 +1,5 @@
+import { asset } from '../kit/asset';
+import { standStill } from '../kit/still';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
@@ -211,6 +213,9 @@ const STREET_VIEW = 4; // shared views from below this height are on foot
 /** "You are here" reaches this far from a landmark. */
 const NEAR = { ground: 55, air: 90 };
 const compass = (dx: number, dz: number) => ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+/** How far the loading bar is when everything stands and only shaders are waited for. */
+const LOADED = 0.7;
+
 const breathe = () =>
   new Promise<void>((resolve) => {
     // Let the page paint between the heavy steps; hidden tabs have no animation frames.
@@ -386,6 +391,8 @@ export class World {
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // Asking a shader for its errors makes the browser wait for it.
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -688,13 +695,14 @@ export class World {
     if (!this.houses) return;
     this.houses.build(layerFixes(this.sharedFixes, fixes));
     this.dress();
+    standStill(this.houses.group);
     this.renderer.shadowMap.needsUpdate = true;
   }
   /** Give whatever is new in the city its surfaces and its share of the bounced light. */
-  private dress() {
+  private dress(part: THREE.Object3D = this.scene) {
     if (!this.bounce) return;
-    dressSurfaces(this.scene);
-    this.bounce.adopt(this.scene);
+    dressSurfaces(this.scene, part);
+    this.bounce.adopt(part);
   }
   private fixes: Fixes = {};
   private sharedFixes: Fixes = {};
@@ -1278,6 +1286,25 @@ export class World {
     return new FrameWatch(start, this.desktop && this.quality === 'auto' ? 0 : start);
   }
 
+  /**
+   * The watch wants another tier. Drawing without effects takes other shaders for everything in
+   * the city. A machine that is too slow already must not stop for them, so they are made on
+   * the side and the picture changes over when they are ready.
+   */
+  private async changeTier(before: number) {
+    if (TIERS[before]!.samples && !TIERS[this.watch.tier]!.samples) {
+      this.changing = true;
+      this.renderer.setRenderTarget(null);
+      this.renderer.compile(this.scene, this.camera);
+      await this.compiled(12);
+      this.changing = false;
+      if (this.abort.signal.aborted) return;
+      this.watch.reset();
+    }
+    this.applyTier();
+  }
+  private changing = false;
+
   private applyTier() {
     const tier = TIERS[this.watch.tier]!;
     const { clientWidth: w, clientHeight: h } = this.container;
@@ -1287,7 +1314,9 @@ export class World {
     if (this.film && this.fineFilm && tier.samples)
       ratio = Math.max(ratio, Math.min(3840 / Math.max(1, w), 2.5));
     this.renderer.setPixelRatio(ratio);
-    this.fx?.dispose();
+    // The old effects go after the new ones have drawn, so that both can share their shaders.
+    this.spentFx?.dispose();
+    this.spentFx = this.fx;
     this.fx = tier.samples
       ? new PostFx(
           this.renderer,
@@ -1322,7 +1351,10 @@ export class World {
   private draw() {
     if (this.fx) this.fx.render();
     else this.renderer.render(this.scene, this.camera);
+    this.spentFx?.dispose();
+    this.spentFx = null;
   }
+  private spentFx: PostFx | null = null;
 
   private buildEnvironment() {
     this.scene.background = HORIZON.clone();
@@ -1333,7 +1365,7 @@ export class World {
     this.scene.add(sky, this.mountains.group, this.swifts.mesh, this.weather.rain);
     // Image-based light from the same sky: glass and painted walls pick up its
     // reflections and the soft blue-to-dust gradient, as in the reference captures.
-    // Rebuilt as the sky changes through the day (refreshEnvironment).
+    // Made in lightUp(), and again as the sky changes through the day (refreshEnvironment).
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envGround = new THREE.MeshBasicMaterial({ color: '#8f8574' }); // dusty ground bounce
     this.skyScene.add(
@@ -1343,7 +1375,6 @@ export class World {
         this.envGround,
       ),
     );
-    this.refreshEnvironment();
     this.scene.environmentIntensity = 0.9; // shaded walls stay bright in the captures
 
     // Warm bounce from the dusty ground, cool fill from the sky.
@@ -1387,7 +1418,7 @@ export class World {
 
   private async loadCity() {
     const progress = async (p: number) => {
-      this.callbacks.onStatus?.({ state: 'loading', progress: p });
+      this.callbacks.onStatus?.({ state: 'loading', progress: p < 1 ? p * LOADED : 1 });
       await breathe();
       return this.abort.signal.aborted;
     };
@@ -1404,7 +1435,7 @@ export class World {
         return null;
       });
       const picture = (file: string) =>
-        new THREE.TextureLoader().loadAsync(`/textures/${file}.webp`);
+        new THREE.TextureLoader().loadAsync(asset(`/textures/${file}.webp`));
       const northRequest = Promise.all([
         loadRegion(this.abort.signal),
         picture('region'),
@@ -1478,6 +1509,7 @@ export class World {
         return;
       }
       if (await progress(0.4)) return;
+      this.lightUp();
       // Only the town inside the owner's limits is modelled; see cityBounds.ts.
       const { data, townRoads, coreRoads } = trimToCity(result.data);
       const [real, green] = await Promise.all([placesRequest, greenRequest]);
@@ -1655,6 +1687,8 @@ export class World {
       this.landscape.add(town);
       this.scene.add(town);
       this.groundAO = groundAO;
+      this.prepare();
+      if (await progress(0.86)) return;
       const extras = await extrasRequest;
       this.sharedFixes = await fixesRequest;
       const index = new TownIndex([...data.buildings, ...lotFootprints], data.roads);
@@ -1726,6 +1760,14 @@ export class World {
       const slabs = compounds(result.data.buildings);
       const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
       this.makeGrowth = () => new Growth(mapped, extras);
+      // A few dressed blocks, so that the shaders of balconies, tanks and wires are made now
+      // and not when the visitor comes to the first of them.
+      this.houses.finish = this.streetside.finish = (block) => this.dress(block);
+      const middle = new THREE.Vector3(0, 2, 0);
+      const soon = () => ({ until: performance.now() + 60 });
+      this.houses.update(middle, false, Infinity, 90, soon());
+      this.streetside.update(middle, 420, soon());
+      this.prepare();
       if (await progress(0.92)) return;
       this.disposeObject(this.placeholder);
       // Street clutter and life round the chowk (instanced; see streetLife.ts).
@@ -1780,7 +1822,7 @@ export class World {
       this.market = buildMarket(cast.stalls);
       this.stage = { market: cast.stalls[0] ?? null };
       this.festivals = new Festivals(
-        this.houses.plans.values(),
+        () => this.houses?.plans.values() ?? [],
         this.khola?.banks ?? [],
         cast.people
           .filter((p) => p.role === 'crowd' && !p.reach)
@@ -1788,6 +1830,7 @@ export class World {
           .slice(0, 26)
           .map((p) => [p.x, p.z]),
       );
+      this.festivals.finish = (part) => this.dress(part);
       this.folk = new Townsfolk([...cast.people, ...this.festivals.people], await peopleRequest);
       this.temples = data.landmarks.filter((lm) => lm.kind === 'temple');
       this.scene.add(this.folk.crowd.group, this.market, this.festivals.group);
@@ -1819,20 +1862,9 @@ export class World {
       const places = [...data.landmarks, ...(this.north?.places ?? [])];
       this.landmarks = new Map(places.map((lm) => [lm.id, lm]));
       this.prepareNight();
-      // Light that bounces between the houses, and real plaster, concrete and asphalt. Phones
-      // and Low keep the plain look; `?light=old` or `?light=new` decides it by hand.
-      const light = new URLSearchParams(location.search).get('light');
-      if (light === 'new' || (light !== 'old' && TIERS[this.watch.tier]!.samples > 0)) {
-        this.movers = new MovingShadows();
-        this.bounce = new BounceLight(
-          this.renderer,
-          data.buildings,
-          (id) => this.houses?.plans.get(id)?.wall,
-        );
-        this.surfaces = bakeSurfaces(this.renderer);
-        this.dress();
-        this.refreshEnvironment(); // now with the sky in it
-      }
+      this.bounce?.setTown(data.buildings, (id) => this.houses?.plans.get(id)?.wall);
+      this.dress();
+      this.settle();
       this.renderer.shadowMap.needsUpdate = true;
       this.labels.set(places, this.lang);
       this.walk.setCollider(collider);
@@ -1891,7 +1923,10 @@ export class World {
       }
       // Draw once behind the loading screen, so shaders are compiled before it lifts.
       if (await progress(0.96)) return;
-      await this.warmUp();
+      await this.warmUp((part) => {
+        const p = LOADED + (0.99 - LOADED) * part;
+        this.callbacks.onStatus?.({ state: 'loading', progress: p });
+      });
       if (this.abort.signal.aborted) return;
       this.ready = true;
       this.frame(performance.now());
@@ -1918,11 +1953,79 @@ export class World {
   }
 
   /** Let the graphics driver compile the city's shaders side by side where it can. */
-  private async warmUp() {
+  private async warmUp(progress: (part: number) => void) {
     this.renderer.setRenderTarget(this.fx?.target ?? null); // shaders differ by target
-    const compiled = this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.compile(this.scene, this.camera);
     this.renderer.setRenderTarget(null);
-    await Promise.race([compiled, new Promise((done) => setTimeout(done, 8000))]);
+    if (this.folk && this.traffic)
+      this.movers?.prepare(this.renderer, this.folk.crowd.bodies, this.traffic.bodies);
+    await this.compiled(12, progress);
+  }
+
+  /** Wait until the graphics card has made every shader it was given, `most` seconds at most. */
+  private async compiled(most: number, progress?: (part: number) => void) {
+    const until = performance.now() + most * 1000;
+    this.renderer.getContext().flush();
+    for (;;) {
+      const all = (this.renderer.info.programs ?? []) as unknown as { isReady(): boolean }[];
+      const ready = all.filter((p) => p.isReady()).length;
+      if (ready === all.length || performance.now() > until || this.abort.signal.aborted) return;
+      progress?.(ready / all.length);
+      await new Promise((done) => setTimeout(done, 40));
+    }
+  }
+
+  /**
+   * Hand the graphics card the shaders of what has been built since the last call. It makes
+   * them while the processor goes on building the rest.
+   */
+  private prepare() {
+    this.dress();
+    this.renderer.setRenderTarget(this.fx?.target ?? null);
+    for (const o of this.scene.children) {
+      if (this.prepared.has(o) || o instanceof THREE.Light) continue;
+      this.prepared.add(o);
+      this.renderer.compile(o, this.camera, this.scene);
+    }
+    this.renderer.setRenderTarget(null);
+    this.renderer.getContext().flush();
+  }
+  private readonly prepared = new WeakSet<THREE.Object3D>();
+
+  /**
+   * Light that bounces between the houses, and real plaster, concrete and asphalt. Phones and
+   * Low keep the plain look; `?light=old` or `?light=new` decides it by hand.
+   */
+  private lightUp() {
+    const light = new URLSearchParams(location.search).get('light');
+    if (light === 'new' || (light !== 'old' && TIERS[this.watch.tier]!.samples > 0)) {
+      this.movers = new MovingShadows();
+      this.bounce = new BounceLight(this.renderer);
+      this.surfaces = bakeSurfaces(this.renderer);
+    }
+    this.refreshEnvironment();
+  }
+
+  /** Tell three.js which parts of the city never move, which is nearly all of it. */
+  private settle() {
+    const moving = new Set<THREE.Object3D | undefined>([
+      this.sky,
+      this.mountains.group,
+      this.swifts.mesh,
+      this.weather.rain,
+      this.pin.group,
+      this.pokhari?.group,
+      this.khola?.group,
+      this.bike?.group,
+      this.traffic?.group,
+      this.folk?.crowd.group,
+      this.animals?.group,
+      this.festivals?.group,
+      this.market ?? undefined,
+      this.sun.target,
+    ]);
+    for (const o of this.scene.children)
+      if (!moving.has(o) && !(o instanceof THREE.Light)) standStill(o);
   }
 
   /** Where the visitor is: from the air, the place in the middle of the view. */
@@ -1935,7 +2038,7 @@ export class World {
   private frame(time: number) {
     this.timer.update(time);
     const frameSeconds = this.timer.getDelta();
-    const dt = Math.min(frameSeconds, 0.1);
+    const dt = THREE.MathUtils.clamp(frameSeconds, 0, 0.1); // the first can come out below 0
     const elapsed = this.timer.getElapsed();
     if (frameSeconds > 0) {
       this.fpsFrames++;
@@ -2081,7 +2184,7 @@ export class World {
       this.pins.render(this.camera, this.mode !== 'orbit', this.collider);
     }
     this.hear(frameSeconds, now);
-    if (this.adapts && document.visibilityState === 'visible') {
+    if (this.adapts && !this.changing && document.visibilityState === 'visible') {
       const { tier: before } = this.watch;
       const change = this.watch.frame(frameSeconds);
       // In the film the extra pixels go first.
@@ -2089,7 +2192,7 @@ export class World {
         this.fineFilm = false;
         this.watch = new FrameWatch(before, this.desktop ? 0 : before);
         this.applyTier();
-      } else if (change !== null) this.applyTier();
+      } else if (change !== null) void this.changeTier(before);
     }
   }
 
@@ -2261,6 +2364,7 @@ export class World {
       if (!(o instanceof THREE.Mesh)) return;
       for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
         if (seen.has(mat) || !(mat instanceof THREE.MeshStandardMaterial)) continue;
+        if (mat.userData.wasMatt) continue; // given its shine by dressSurfaces, not a lamp
         seen.add(mat);
         if (mat.emissiveIntensity > 0 && mat.emissive.getHex() !== 0)
           this.glowing.push({ mat, base: mat.emissiveIntensity });
@@ -2451,6 +2555,7 @@ export class World {
     this.nightLights?.dispose();
     this.sun.shadow.dispose();
     this.fx?.dispose();
+    this.spentFx?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

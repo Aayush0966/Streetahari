@@ -174,7 +174,7 @@ export class TrafficSim {
     const probe = (x: number, z: number, r: number, vs: number) => {
       for (let d = 0; d < gap; d += 1.2) {
         const [px, pz] = v.route.path.at(front + d, this.p);
-        if (Math.hypot(px - x, pz - z) < r) {
+        if ((px - x) ** 2 + (pz - z) ** 2 < r * r) {
           gap = d;
           speed = vs;
           return;
@@ -193,7 +193,7 @@ export class TrafficSim {
       const rx = o.x - v.x;
       const rz = o.z - v.z;
       const it = VEHICLES[o.kind];
-      if (Math.hypot(rx, rz) > look + (me.length + it.length) / 2 + 1) continue;
+      if (rx * rx + rz * rz > (look + (me.length + it.length) / 2 + 1) ** 2) continue;
       const along = rx * v.dx + rz * v.dz;
       if (along < -it.length / 2) continue; // behind us
       const same = v.dx * o.dx + v.dz * o.dz;

@@ -636,8 +636,11 @@ export class Festivals {
   private current: Festival | null = null;
   private readonly parts: Record<Festival, THREE.Object3D>;
 
+  /** Last touches to what is only put up when its day comes. */
+  finish?: (part: THREE.Object3D) => void;
+
   constructor(
-    plans: Iterable<HousePlan>,
+    private readonly plans: () => Iterable<HousePlan>,
     /** The banks of the Budhi Khola; without them there is no Chhath. */
     banks: readonly Bank[],
     /** Open places where people gather to throw colour. */
@@ -668,7 +671,7 @@ export class Festivals {
     const river = chhath(banks, this.flames);
     this.people.push(...river.people);
     this.parts = {
-      tihar: tihar(plans, this.glow),
+      tihar: new THREE.Group(), // hung on the first evening of it: lights on every house
       holi: holi(throwers, this.level.holi),
       chhath: river.group,
     };
@@ -693,6 +696,11 @@ export class Festivals {
       const to = f === this.current ? 1 : 0;
       l.value += THREE.MathUtils.clamp(to - l.value, -dt / 1.6, dt / 1.6);
       this.parts[f].visible = l.value > 0.005;
+    }
+    const { tihar: lights } = this.parts;
+    if (lights.visible && !lights.children.length) {
+      lights.add(tihar(this.plans(), this.glow));
+      this.finish?.(lights);
     }
     this.glow.value = this.level.tihar.value * (0.12 + 0.88 * night);
     this.flames.value = this.level.chhath.value * (0.45 + 0.55 * night);

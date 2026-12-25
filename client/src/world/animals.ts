@@ -1,3 +1,4 @@
+import { asset } from '../kit/asset';
 import * as THREE from 'three';
 import { mulberry32 } from '../kit/random';
 import { cityDistance } from './cityBounds';
@@ -38,7 +39,7 @@ export type AnimalModels = Record<Kind, Model>;
 
 export async function loadAnimals(signal?: AbortSignal): Promise<AnimalModels | null> {
   try {
-    const res = await fetch('/tiles/animals.json', { signal });
+    const res = await fetch(asset('/tiles/animals.json'), { signal });
     return res.ok ? ((await res.json()) as AnimalModels) : null;
   } catch {
     return null; // a city without cows is still a city

@@ -170,7 +170,7 @@ export class LaneSim {
     const probe = (x: number, z: number, r: number) => {
       for (let d = 0; d < gap; d += 0.9) {
         const [px, pz] = v.path!.at(front + d, this.p);
-        if (Math.hypot(px - x, pz - z) < r) gap = d;
+        if ((px - x) ** 2 + (pz - z) ** 2 < r * r) gap = d;
       }
     };
     if (this.walker && Math.hypot(this.walker.x - v.x, this.walker.z - v.z) < look + 3)
