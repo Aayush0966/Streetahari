@@ -267,8 +267,6 @@ export class World {
   private unshaded = 0;
   private animals: Animals | null = null;
   private green: Green | null = null;
-  /** Where running water can be heard. */
-  private brooks: { x: number; z: number; w: number }[] = [];
   private festivals: Festivals | null = null;
   private readonly weather = new WeatherShow();
   private readonly sound = new CitySound(false);
@@ -1676,7 +1674,6 @@ export class World {
       for (const t of trees) if (t.h > 3) collider.addCircle(t.x, t.z, 0.3, 0, 3, 6);
       for (const { tree } of this.houses.yards.values()) if (tree) trees.push(tree);
       const streams = buildStreams(real.streams, index, this.windTime);
-      this.brooks = streams.heard;
       this.streams = streams.group;
       this.landscape.add(streams.group);
       this.scene.add(streams.group);
@@ -2142,11 +2139,6 @@ export class World {
       const d = Math.hypot(t.x - eye.x, t.z - eye.z, eye.y);
       if (!temple || d < temple.d) temple = { d, pan: pan(t.x, t.z) };
     }
-    let water: { d: number; pan: number } | null = null;
-    for (const b of this.brooks) {
-      const d = Math.hypot(b.x - eye.x, b.z - eye.z, eye.y);
-      if (d < 90 && (!water || d < water.d)) water = { d, pan: pan(b.x, b.z) };
-    }
     this.sound.update(this.listen, {
       height: eye.y,
       hour: AIR.hour.value,
@@ -2156,7 +2148,6 @@ export class World {
       vehicle,
       temple,
       festival: this.festivals?.now ?? null,
-      water,
       green: this.green?.near(eye.x, eye.z) ?? 0,
     });
     this.listen = 0;

@@ -59,7 +59,7 @@ Everything around the chowk is data, not decoration:
 - **Named landmarks** — the places people know, hand-curated with English and
   Nepali names, each backed by an evidence note. Public places only; private
   homes are never labelled.
-- **Real places** — over 370 shops, schools, clinics, banks, hotels and temples carry their
+- **Real places** — about 200 shops, schools, clinics, banks, hotels and temples carry their
   own names, where Overture Maps has them. Which wall a board hangs on is our choice, and
   some shops will have moved. Tell us and it can be corrected.
 - **Street life** — motorbikes and electric rickshaws ride the lanes by the visitor, cows rest
