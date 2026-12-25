@@ -20,21 +20,32 @@ export function trackVisit() {
 }
 
 // World reports ready only after warmUp and the first rendered city frame.
-export function waitForOrbit(origin: string, descend: () => void) {
+export function waitForOrbit(origin: string, descend: () => void, park?: () => void) {
   let started = false;
+  let visited = false;
   const reply = (type: string) => window.parent.postMessage(type, origin);
   function receive(event: MessageEvent) {
     if (event.source !== window.parent || event.origin !== origin) return;
-    if (event.data === 'orbit:check') reply('itahari:ready');
+    if (event.data === 'orbit:check') {
+      if (park) reply('itahari:reusable');
+      reply('itahari:ready');
+    }
+    if (event.data === 'orbit:park' && park && started) {
+      started = false;
+      park();
+      reply('itahari:ready');
+    }
     if (event.data !== 'orbit:enter') return;
     if (!started) {
       started = true;
       descend();
-      trackVisit();
+      if (!visited) trackVisit();
+      visited = true;
     }
     reply('itahari:entered');
   }
   window.addEventListener('message', receive);
+  if (park) reply('itahari:reusable');
   reply('itahari:ready');
   return () => window.removeEventListener('message', receive);
 }

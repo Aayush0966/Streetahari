@@ -1,3 +1,4 @@
+import { orbitParent } from '../orbit';
 import { asset } from '../kit/asset';
 import { standStill } from '../kit/still';
 import * as THREE from 'three';
@@ -301,11 +302,103 @@ export class World {
   private readonly desktop: boolean;
   private watch: FrameWatch;
   private ready = false;
+  private readonly orbitHost = orbitParent(
+    window.parent !== window,
+    location.search,
+    document.referrer,
+  );
   private awaitingOrbit = false;
+  private arrivalComplete: (() => void) | null = null;
+  private orbitExitSent = false;
+
+  /** Only an embedded, operator-controlled zoom may fly out of the city. */
+  private watchRange() {
+    const host = this.orbitHost;
+    if (!host) return;
+    // Labels and photo pins are accessible buttons in a layer above the canvas.
+    // Keep their clicks, but let the same camera handle wheel/trackpad zoom.
+    const canvas = this.renderer.domElement;
+    this.container.addEventListener(
+      'wheel',
+      (event) => {
+        if (event.target === canvas || !this.orbit.enabled || this.awaitingOrbit) return;
+        event.preventDefault();
+        canvas.dispatchEvent(new WheelEvent('wheel', event));
+      },
+      { passive: false, signal: this.abort.signal },
+    );
+    // A single touch still taps the label. If a second finger arrives,
+    // transfer any label contacts to OrbitControls for the pinch.
+    this.container.style.touchAction = 'none';
+    let first: PointerEvent | null = null;
+    this.container.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (
+          !event.isTrusted ||
+          event.pointerType !== 'touch' ||
+          !this.orbit.enabled ||
+          this.awaitingOrbit
+        )
+          return;
+        if (event.isPrimary) {
+          first = event.target === canvas ? null : event;
+          return;
+        }
+        for (const point of [first, event]) {
+          if (!point || point.target === canvas) continue;
+          canvas.setPointerCapture(point.pointerId);
+          canvas.dispatchEvent(new PointerEvent('pointerdown', point));
+        }
+        first = null;
+      },
+      { capture: true, signal: this.abort.signal },
+    );
+    let last = this.orbit.getDistance();
+    this.orbit.addEventListener('change', () => {
+      const range = this.orbit.getDistance();
+      const outward = range > last + 0.01;
+      last = range;
+      if (
+        !outward ||
+        range < 10500 ||
+        !this.ready ||
+        this.awaitingOrbit ||
+        this.orbitExitSent ||
+        this.mode !== 'orbit' ||
+        this.flight ||
+        this.film ||
+        this.years ||
+        this.tour?.playing ||
+        this.blend.active
+      )
+        return;
+      this.orbitExitSent = true;
+      window.parent.postMessage('itahari:leave', host);
+    });
+  }
+
+  arriveFromSpace(done: () => void) {
+    this.parkForOrbit(false);
+    this.endFilm();
+    this.endYears();
+    this.endTour();
+    this.clearPick();
+    if (this.mode !== 'orbit') this.setMode('orbit');
+    this.blend.stop();
+    this.camera.position.set(0, 2200, 450);
+    this.orbit.target.set(0, 0, 0);
+    this.orbit.update();
+    this.orbitExitSent = false;
+    this.watch.reset();
+    this.startFlight(HOME.position, HOME.target, 5.2);
+    this.arrivalComplete = done;
+  }
 
   /** Keep the first frame while Orbit is still approaching Earth. */
   parkForOrbit(parked: boolean) {
     this.awaitingOrbit = parked;
+    if (parked) this.arrivalComplete = null;
   }
   /** Slow opening spin until the visitor takes over. */
   private idle = false;
@@ -437,6 +530,7 @@ export class World {
     window.addEventListener('pointerdown', this.wakeSound);
     window.addEventListener('keydown', this.wakeSound);
     this.orbit.addEventListener('start', () => this.takeOver());
+    this.watchRange();
     this.scene.add(this.pin.group);
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', this.onPointerDown);
@@ -1269,6 +1363,9 @@ export class World {
   }
 
   private newWatch() {
+    // Two WebGL contexts share the GPU on approach. Start without postprocessing,
+    // then let the existing frame monitor increase detail as headroom returns.
+    if (this.orbitHost && this.quality === 'auto') return new FrameWatch(5, 4);
     const start = startTier(this.quality, this.desktop);
     return new FrameWatch(start, this.desktop && this.quality === 'auto' ? 0 : start);
   }
@@ -1617,6 +1714,8 @@ export class World {
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
       if (await progress(0.8)) return;
+      // On sibling domains the city and orbit often share a main thread.
+      // Let the flight paint between the expensive construction passes.
       this.junction = buildJunction(collider);
       this.scene.add(this.junction.group);
       const leftLanes = buildLeftLanes();
@@ -1631,6 +1730,7 @@ export class World {
         real.grounds.filter((g) => yardKinds.has(g.k)).map((g) => g.ring),
         green,
       );
+      if (this.orbitHost && (await progress(0.82))) return;
       const paved = data.roads.filter((r) => !unpaved(r));
       this.roadMap = buildRoadMap(roadLines(paved, [{ x: 0, z: 0, r: 58 }]));
       // The surveyed middle and the highways in detail, the lanes round them in tiles.
@@ -1642,6 +1742,7 @@ export class World {
       const outer = data.roads
         .filter((r) => !wide.has(r.cls))
         .flatMap((r) => clipPolyline(r.pts, 1, (x, z) => 2 - coreDistance(x, z)).map((pts) => ({ ...r, pts }))); // prettier-ignore
+      if (this.orbitHost && (await progress(0.84))) return;
       const lanes = buildLaneRoads(outer, laneLook);
       const pond = mainPond(data);
       if (pond) {
@@ -1689,6 +1790,7 @@ export class World {
         { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO },
         layerFixes(this.sharedFixes, this.fixes),
       );
+      if (this.orbitHost && (await progress(0.87))) return;
       // Trees where the canopy map sees them, off the paved chowk and out of the shops.
       const trees = treeSpots(extras.trees).filter(
         (t) =>
@@ -1705,6 +1807,7 @@ export class World {
       const boards = new Nameboards();
       const grounds = buildGrounds(real.grounds, index, collider, boards);
       this.scene.add(grounds.group);
+      if (this.orbitHost && (await progress(0.88))) return;
       const inTraffic = Traffic.lanes(data.roads);
       this.streetside = new Streetside({
         lanes: outer,
@@ -1716,6 +1819,7 @@ export class World {
       });
       this.extraLamps.push(...this.streetside.lamps);
       this.scene.add(this.streetside.group);
+      if (this.orbitHost && (await progress(0.89))) return;
       const names = real.places.filter((p) => coreDistance(p.x, p.z) > 0.8);
       hangNames(boards, names, this.houses.plans.values());
       this.scene.add(boards.build());
@@ -1732,6 +1836,7 @@ export class World {
       ];
       for (const o of country) this.landscape.add(o);
       this.scene.add(...country, this.houses.group, this.trees.group);
+      if (this.orbitHost && (await progress(0.9))) return;
       // The forest, Dharan, Bhedetar and the ranges behind them.
       const [region, ground, strip] = (await northRequest) ?? [];
       if (region && ground && strip) {
@@ -1748,6 +1853,7 @@ export class World {
         this.landscape.add(this.fringe.group);
         this.scene.add(this.fringe.group);
       }
+      if (this.orbitHost && (await progress(0.91))) return;
       const slabs = compounds(result.data.buildings);
       const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
       this.makeGrowth = () => new Growth(mapped, extras);
@@ -1757,6 +1863,7 @@ export class World {
       const middle = new THREE.Vector3(0, 2, 0);
       const soon = () => ({ until: performance.now() + 60 });
       this.houses.update(middle, false, Infinity, 90, soon());
+      if (this.orbitHost && (await progress(0.915))) return;
       this.streetside.update(middle, 420, soon());
       this.prepare();
       if (await progress(0.92)) return;
@@ -1787,6 +1894,7 @@ export class World {
       const standing: Parked[] = [...life.vehicles, ...this.streetside.parked, ...grounds.vehicles];
       this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
       this.parked = new ParkedVehicles(standing);
+      if (this.orbitHost && (await progress(0.93))) return;
       const props = await propsRequest;
       if (props) {
         const paving: THREE.Mesh[] = [];
@@ -1819,6 +1927,7 @@ export class World {
       this.scene.add(this.parked.group);
       if (pond) this.bike.parked.addRing([...pond], 0, 3);
       this.scene.add(this.bike.group);
+      if (this.orbitHost && (await progress(0.94))) return;
       // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
       const spots = [...life.people, ...grounds.people];
       this.scene.traverse((o) => {
@@ -1874,6 +1983,7 @@ export class World {
       }
       const places = [...data.landmarks, ...(this.north?.places ?? [])];
       this.landmarks = new Map(places.map((lm) => [lm.id, lm]));
+      if (this.orbitHost && (await progress(0.95))) return;
       this.prepareNight();
       this.bounce?.setTown(data.buildings, (id) => this.houses?.plans.get(id)?.wall);
       this.dress();
@@ -1972,6 +2082,27 @@ export class World {
     this.renderer.setRenderTarget(null);
     if (this.folk && this.traffic)
       this.movers?.prepare(this.renderer, this.folk.crowd.bodies, this.traffic.bodies);
+    // Avoid submitting every texture upload with the city's first draw while
+    // the planet is still animating on the same graphics queue.
+    if (this.orbitHost) {
+      const maps = new Set<THREE.Texture>();
+      this.scene.traverseVisible((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        for (const material of materials) {
+          const map = material.map;
+          if (map?.image && !map.isRenderTargetTexture) maps.add(map);
+        }
+      });
+      let start = performance.now();
+      for (const map of maps) {
+        this.renderer.initTexture(map);
+        if (performance.now() - start < 5) continue;
+        await breathe();
+        if (this.abort.signal.aborted) return;
+        start = performance.now();
+      }
+    }
     await this.compiled(12, progress);
   }
 
@@ -2197,6 +2328,10 @@ export class World {
     if (!this.film) {
       this.labels.render(this.camera, this.mode !== 'orbit', this.collider);
       this.pins.render(this.camera, this.mode !== 'orbit', this.collider);
+    }
+    if (this.arrivalComplete && !this.flight) {
+      this.arrivalComplete();
+      this.arrivalComplete = null;
     }
     this.hear(frameSeconds, now);
     if (this.adapts && !this.changing && document.visibilityState === 'visible') {
@@ -2490,6 +2625,14 @@ export class World {
   private stepFlight(dt: number) {
     const f = this.flight!;
     f.t = Math.min(1, f.t + dt / f.seconds);
+    if (this.arrivalComplete) {
+      // Carry speed through the cloud break and brake as the chowk fills the frame.
+      const k = 1 - (1 - f.t) ** 1.85;
+      this.orbit.target.lerpVectors(f.fromTarget, f.toTarget, k);
+      this.camera.position.lerpVectors(f.fromPos, f.toPos, k);
+      if (f.t >= 1) this.flight = null;
+      return;
+    }
     const k = f.t < 0.5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; // ease in-out cubic
     this.orbit.target.lerpVectors(f.fromTarget, f.toTarget, k);
     this.camera.position.lerpVectors(f.fromPos, f.toPos, k);
