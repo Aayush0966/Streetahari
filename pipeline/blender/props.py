@@ -55,8 +55,14 @@ class Thing:
         b = min(bevel, w * 0.45, d * 0.45, h * 0.45)
         if not b:
             x, y = w / 2, d / 2
-            v = [(sx * x, sy * y, z) for z in (0, h) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            f = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)]
+            v = [
+                (sx * x, sy * y, z)
+                for z in (0, h)
+                for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+            ]
+            f = [(3, 2, 1, 0), (4, 5, 6, 7)] + [
+                (i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)
+            ]
             return self.add(v, f, colour, **k)
         rings = [(b, 0), (0, b), (0, h - b), (b, h)]
         v = []
@@ -67,7 +73,10 @@ class Thing:
             v += [(x - cut, y, z), (-x + cut, y, z), (-x, y - cut, z), (-x, -y + cut, z)]
         f = [tuple(reversed(range(8))), tuple(range(24, 32))]
         for r in range(3):
-            f += [(r * 8 + i, r * 8 + (i + 1) % 8, r * 8 + 8 + (i + 1) % 8, r * 8 + 8 + i) for i in range(8)]
+            f += [
+                (r * 8 + i, r * 8 + (i + 1) % 8, r * 8 + 8 + (i + 1) % 8, r * 8 + 8 + i)
+                for i in range(8)
+            ]
         return self.add(v, f, colour, **k)
 
     def lathe(self, profile, colour, sides=14, **k):
@@ -76,7 +85,15 @@ class Thing:
         v = [(r * math.cos(t), r * math.sin(t), z) for r, z in profile for t in a]
         f = []
         for r in range(len(profile) - 1):
-            f += [(r * sides + i, r * sides + (i + 1) % sides, (r + 1) * sides + (i + 1) % sides, (r + 1) * sides + i) for i in range(sides)]
+            f += [
+                (
+                    r * sides + i,
+                    r * sides + (i + 1) % sides,
+                    (r + 1) * sides + (i + 1) % sides,
+                    (r + 1) * sides + i,
+                )
+                for i in range(sides)
+            ]
         if profile[0][0] > 0.001:
             f.append(tuple(reversed(range(sides))))
         if profile[-1][0] > 0.001:
@@ -92,9 +109,15 @@ class Thing:
         e = 2 / power
         p = lambda q: np.sign(q) * np.abs(q) ** e  # noqa: E731
         x, y, z = p(np.cos(tt)) * p(np.cos(uu)), p(np.cos(tt)) * p(np.sin(uu)), p(np.sin(tt))
-        q = 1 + rough * (np.sin(uu * 3 + RNG.uniform(0, 6)) + np.sin(uu * 5 + tt * 4 + RNG.uniform(0, 6))) * np.cos(tt)
+        q = 1 + rough * (
+            np.sin(uu * 3 + RNG.uniform(0, 6)) + np.sin(uu * 5 + tt * 4 + RNG.uniform(0, 6))
+        ) * np.cos(tt)
         v = np.stack([x * q * w / 2, y * q * d / 2, (z * q + 1) * h / 2], -1).reshape(-1, 3)
-        f = [(r * nu + i, r * nu + (i + 1) % nu, (r + 1) * nu + (i + 1) % nu, (r + 1) * nu + i) for r in range(nv - 1) for i in range(nu)]
+        f = [
+            (r * nu + i, r * nu + (i + 1) % nu, (r + 1) * nu + (i + 1) % nu, (r + 1) * nu + i)
+            for r in range(nv - 1)
+            for i in range(nu)
+        ]
         return self.add(v, f, colour, **k)
 
     def rod(self, a, b, r, colour, sides=6):
@@ -108,7 +131,9 @@ class Thing:
         w = np.linspace(0, 2 * np.pi, sides, endpoint=False)
         ring = r * (np.cos(w)[:, None] * s + np.sin(w)[:, None] * t)
         f = [(i, (i + 1) % sides, (i + 1) % sides + sides, i + sides) for i in range(sides)]
-        return self.add(np.concatenate([a + ring, b + ring]), [*f, tuple(range(sides, 2 * sides))], colour)
+        return self.add(
+            np.concatenate([a + ring, b + ring]), [*f, tuple(range(sides, 2 * sides))], colour
+        )
 
 
 def chair():
@@ -124,7 +149,13 @@ def chair():
         t.rod((a * 0.19, y0, 0.43), (a * 0.2, y0 + 0.08, 0.76), 0.016, c, 5)
     for k in range(6):
         a, b = (k - 3) / 3, (k - 2) / 3
-        t.rod((a * 0.21, 0.29 - 0.05 * a * a, 0.78), (b * 0.21, 0.29 - 0.05 * b * b, 0.78), 0.026, c, 6)
+        t.rod(
+            (a * 0.21, 0.29 - 0.05 * a * a, 0.78),
+            (b * 0.21, 0.29 - 0.05 * b * b, 0.78),
+            0.026,
+            c,
+            6,
+        )
     for s in (-1, 1):
         t.rod((s * 0.24, -0.2, 0.42), (s * 0.25, -0.17, 0.63), 0.018, c, 5)
         t.rod((s * 0.25, -0.2, 0.64), (s * 0.24, 0.22, 0.65), 0.024, c, 5)
@@ -144,43 +175,97 @@ def stool():
 def cylinder():
     t = Thing()
     red, steel = "b3281e", "8f8c86"
-    one = [(0.13, 0), (0.15, 0.02), (0.15, 0.06), (0.158, 0.08), (0.16, 0.12), (0.16, 0.42), (0.15, 0.48), (0.11, 0.53), (0.045, 0.555), (0.03, 0.56)]
+    one = [
+        (0.13, 0),
+        (0.15, 0.02),
+        (0.15, 0.06),
+        (0.158, 0.08),
+        (0.16, 0.12),
+        (0.16, 0.42),
+        (0.15, 0.48),
+        (0.11, 0.53),
+        (0.045, 0.555),
+        (0.03, 0.56),
+    ]
     for x, y in ((0, 0), (0.37, 0.05), (0.17, 0.34)):
         t.lathe(one, [red] * 10, 14, at=(x, y, 0), var=0.05)
         t.lathe([(0.02, 0.55), (0.02, 0.6), (0.03, 0.61), (0.03, 0.63)], steel, 8, at=(x, y, 0))
         for k in range(5):  # the guard round the valve
             a, b = k * 1.0, (k + 1) * 1.0
-            t.rod((x + 0.09 * math.cos(a), y + 0.09 * math.sin(a), 0.64), (x + 0.09 * math.cos(b), y + 0.09 * math.sin(b), 0.64), 0.012, red, 5)
+            t.rod(
+                (x + 0.09 * math.cos(a), y + 0.09 * math.sin(a), 0.64),
+                (x + 0.09 * math.cos(b), y + 0.09 * math.sin(b), 0.64),
+                0.012,
+                red,
+                5,
+            )
             if k % 2 == 0:
-                t.rod((x + 0.09 * math.cos(a), y + 0.09 * math.sin(a), 0.52), (x + 0.09 * math.cos(a), y + 0.09 * math.sin(a), 0.64), 0.01, red, 4)
+                t.rod(
+                    (x + 0.09 * math.cos(a), y + 0.09 * math.sin(a), 0.52),
+                    (x + 0.09 * math.cos(a), y + 0.09 * math.sin(a), 0.64),
+                    0.01,
+                    red,
+                    4,
+                )
     return t
 
 
 def sacks():
     t = Thing()
     for x, y, z, a, c in (
-        (-0.46, 0, 0, 0.08, "cfc6b0"), (0.44, 0.03, 0, -0.1, "d9d2c0"), (0.02, 0.04, 0.24, 0.05, "d4ccb8"),
+        (-0.46, 0, 0, 0.08, "cfc6b0"), (0.44, 0.03, 0, -0.1, "d9d2c0"),
+        (0.02, 0.04, 0.24, 0.05, "d4ccb8"),
         (-0.4, 0.05, 0.47, 0.15, "c9b48c"), (0.5, 0.0, 0.25, -0.2, "ded8c8"),
     ):  # fmt: skip
         t.blob(0.88, 0.5, 0.27, c, 3.2, 0.03, 14, 8, at=(x, y, z), turn=a, var=0.03)
         for s in (-1, 1):  # the stitched ends
             q = np.array([math.cos(a), math.sin(a)]) * s * 0.44
-            t.blob(0.06, 0.4, 0.05, "b9ad92", 2.5, 0.05, 8, 4, at=(x + q[0], y + q[1], z + 0.11), turn=a)
+            t.blob(
+                0.06,
+                0.4,
+                0.05,
+                "b9ad92",
+                2.5,
+                0.05,
+                8,
+                4,
+                at=(x + q[0], y + q[1], z + 0.11),
+                turn=a,
+            )
         # A band of print.
-        t.box(0.34, 0.3, 0.005, ("a3483a", "3f6a8f", "4d7a4a")[RNG.integers(3)], at=(x, y, z + 0.268), turn=a)
+        t.box(
+            0.34,
+            0.3,
+            0.005,
+            ("a3483a", "3f6a8f", "4d7a4a")[RNG.integers(3)],
+            at=(x, y, z + 0.268),
+            turn=a,
+        )
     return t
 
 
 def crates():
     t = Thing()
-    for i, (x, y, z, c) in enumerate(((0, 0, 0, "a8322a"), (0, 0, 0.27, "a8322a"), (0.02, 0.01, 0.54, "b58a24"), (0.46, 0.02, 0, "a8322a"), (0.45, 0, 0.27, "2d5b8c"))):
+    for i, (x, y, z, c) in enumerate(
+        (
+            (0, 0, 0, "a8322a"),
+            (0, 0, 0.27, "a8322a"),
+            (0.02, 0.01, 0.54, "b58a24"),
+            (0.46, 0.02, 0, "a8322a"),
+            (0.45, 0, 0.27, "2d5b8c"),
+        )
+    ):
         a = 0.04 * (i % 3 - 1)
         w, d, h = 0.42, 0.32, 0.25
         t.box(w, d, 0.02, c, at=(x, y, z), turn=a)
         for zz in (0.03, 0.12, 0.2):
             for s in (-1, 1):
-                t.box(w, 0.014, 0.055 if zz < 0.2 else 0.045, c, at=(x, y + s * d / 2, z + zz), turn=a)
-                t.box(0.014, d, 0.055 if zz < 0.2 else 0.045, c, at=(x + s * w / 2, y, z + zz), turn=a)
+                t.box(
+                    w, 0.014, 0.055 if zz < 0.2 else 0.045, c, at=(x, y + s * d / 2, z + zz), turn=a
+                )
+                t.box(
+                    0.014, d, 0.055 if zz < 0.2 else 0.045, c, at=(x + s * w / 2, y, z + zz), turn=a
+                )
         for sx in (-1, 0, 1):
             for s in (-1, 1):
                 t.box(0.03, 0.022, h, c, at=(x + sx * w * 0.47, y + s * d / 2, z), turn=a)
@@ -188,7 +273,12 @@ def crates():
         if z > 0.5 or i == 4:
             for k in range(12) if z > 0.5 else ():
                 p = (x - 0.15 + 0.1 * (k % 4), y - 0.1 + 0.1 * (k // 4))
-                t.lathe([(0.03, 0.13), (0.03, 0.2), (0.012, 0.26), (0.013, 0.285), (0.0, 0.287)], ["2f4a2c"] * 3 + ["c9b037"] * 2, 6, at=(*p, z))
+                t.lathe(
+                    [(0.03, 0.13), (0.03, 0.2), (0.012, 0.26), (0.013, 0.285), (0.0, 0.287)],
+                    ["2f4a2c"] * 3 + ["c9b037"] * 2,
+                    6,
+                    at=(*p, z),
+                )
     return t
 
 
@@ -196,19 +286,48 @@ def cartons():
     t = Thing()
     for w, d, h, x, y, z, a, c in (
         (0.5, 0.4, 0.36, 0, 0, 0, 0.05, "a07d52"), (0.42, 0.36, 0.3, 0.5, 0.04, 0, -0.12, "b08c60"),
-        (0.46, 0.38, 0.28, 0.03, 0.02, 0.36, -0.08, "a9855a"), (0.3, 0.3, 0.24, 0.48, 0.03, 0.3, 0.3, "8f6f48"),
+        (0.46, 0.38, 0.28, 0.03, 0.02, 0.36, -0.08, "a9855a"),
+        (0.3, 0.3, 0.24, 0.48, 0.03, 0.3, 0.3, "8f6f48"),
         (0.34, 0.26, 0.2, 0.0, 0.02, 0.64, 0.22, "c8c2b4"),
     ):  # fmt: skip
         t.box(w, d, h, c, 0.006, at=(x, y, z), turn=a, var=0.02)
         t.box(0.055, d + 0.004, h + 0.003, "c4a878", at=(x, y, z), turn=a)
-        t.box(w * 0.4, d + 0.006, h * 0.3, ("8c3a30", "35506e", "3f3a34")[RNG.integers(3)], at=(x, y, z + h * 0.35), turn=a)
+        t.box(
+            w * 0.4,
+            d + 0.006,
+            h * 0.3,
+            ("8c3a30", "35506e", "3f3a34")[RNG.integers(3)],
+            at=(x, y, z + h * 0.35),
+            turn=a,
+        )
     return t
 
 
 def jars():
     t = Thing()
-    p = [(0.12, 0), (0.135, 0.015), (0.135, 0.11), (0.128, 0.125), (0.135, 0.14), (0.135, 0.24), (0.128, 0.255), (0.135, 0.27), (0.13, 0.35), (0.08, 0.42), (0.03, 0.445), (0.03, 0.48), (0.032, 0.49), (0.0, 0.495)]
-    for x, y, z, tip in ((0, 0, 0, 0), (0.3, 0.02, 0, 0), (0.6, -0.01, 0, 0), (0.15, 0.27, 0, 0), (0.46, 0.27, 0, 0)):
+    p = [
+        (0.12, 0),
+        (0.135, 0.015),
+        (0.135, 0.11),
+        (0.128, 0.125),
+        (0.135, 0.14),
+        (0.135, 0.24),
+        (0.128, 0.255),
+        (0.135, 0.27),
+        (0.13, 0.35),
+        (0.08, 0.42),
+        (0.03, 0.445),
+        (0.03, 0.48),
+        (0.032, 0.49),
+        (0.0, 0.495),
+    ]
+    for x, y, z, _tip in (
+        (0, 0, 0, 0),
+        (0.3, 0.02, 0, 0),
+        (0.6, -0.01, 0, 0),
+        (0.15, 0.27, 0, 0),
+        (0.46, 0.27, 0, 0),
+    ):
         t.lathe(p, ["4f86b0"] * 11 + ["e6e4dc"] * 3, 14, at=(x, y, z), var=0.05)
     return t
 
@@ -216,7 +335,22 @@ def jars():
 def drum():
     t = Thing()
     c = "2c5f96"
-    p = [(0.26, 0), (0.28, 0.02), (0.285, 0.25), (0.3, 0.27), (0.285, 0.29), (0.285, 0.57), (0.3, 0.59), (0.285, 0.61), (0.28, 0.84), (0.29, 0.86), (0.29, 0.89), (0.26, 0.89), (0.255, 0.86), (0.0, 0.855)]
+    p = [
+        (0.26, 0),
+        (0.28, 0.02),
+        (0.285, 0.25),
+        (0.3, 0.27),
+        (0.285, 0.29),
+        (0.285, 0.57),
+        (0.3, 0.59),
+        (0.285, 0.61),
+        (0.28, 0.84),
+        (0.29, 0.86),
+        (0.29, 0.89),
+        (0.26, 0.89),
+        (0.255, 0.86),
+        (0.0, 0.855),
+    ]
     t.lathe(p, [c] * 12 + ["1c2a33"] * 2, 18, var=0.05)
     b = [(0.1, 0), (0.14, 0.26), (0.15, 0.27), (0.135, 0.265), (0.1, 0.06), (0.0, 0.06)]
     t.lathe(b, "b8443a", 14, at=(0.52, -0.08, 0))
@@ -233,10 +367,27 @@ def bricks():
                 u, v = ((k - 2.5) * 0.115, (r - 0.5) * 0.24)
                 x, y = (u, v) if not z % 2 else (v * 1.45, u * 0.72)
                 c = ("a5563c", "b06a4c", "8c4632", "b87a5c")[RNG.integers(4)]
-                t.box(0.105, 0.225 if not z % 2 else 0.33, 0.07, c, at=(x + RNG.normal(0, 0.008), y, z * 0.073), turn=a * 0 + RNG.normal(0, 0.03), var=0.05)
+                t.box(
+                    0.105,
+                    0.225 if not z % 2 else 0.33,
+                    0.07,
+                    c,
+                    at=(x + RNG.normal(0, 0.008), y, z * 0.073),
+                    turn=a * 0 + RNG.normal(0, 0.03),
+                    var=0.05,
+                )
     for _ in range(9):
         a, r = RNG.uniform(0, 6.28), RNG.uniform(0.45, 0.9)
-        t.box(0.105, 0.22 * RNG.uniform(0.4, 1), 0.07, "a5563c", at=(math.cos(a) * r, math.sin(a) * r * 0.7, -0.005), turn=RNG.uniform(0, 3), tip=(RNG.normal(0, 0.15), 0), var=0.08)
+        t.box(
+            0.105,
+            0.22 * RNG.uniform(0.4, 1),
+            0.07,
+            "a5563c",
+            at=(math.cos(a) * r, math.sin(a) * r * 0.7, -0.005),
+            turn=RNG.uniform(0, 3),
+            tip=(RNG.normal(0, 0.15), 0),
+            var=0.08,
+        )
     return t
 
 
@@ -253,13 +404,29 @@ def heap(colours, stone):
         z = 0.66 * (q**0.92) - 0.03 + RNG.normal(0, 0.012, n) * (0 < k < m - 1)
         v.append(np.stack([r * np.cos(a), r * np.sin(a) * 0.8, z], -1))
         c.append(hexc(colours[0]) * (1 + RNG.normal(0, 0.07, (n, 1))))
-    f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(m - 1) for i in range(n)]
+    f = [
+        (k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i)
+        for k in range(m - 1)
+        for i in range(n)
+    ]
     t.add(np.concatenate(v), f, np.concatenate(c))
     for _ in range(stone):
         w, q = RNG.uniform(0, 6.28), RNG.uniform(0, 1) ** 0.6
         s = RNG.uniform(0.03, 0.08)
         r = 1.3 * q
-        t.blob(s, s * 0.8, s * 0.7, colours[1 + RNG.integers(len(colours) - 1)], 2.2, 0.12, 6, 4, at=(math.cos(w) * r, math.sin(w) * r * 0.8, max(0, 0.66 * (1 - q)) - 0.02), turn=w, var=0.05)
+        t.blob(
+            s,
+            s * 0.8,
+            s * 0.7,
+            colours[1 + RNG.integers(len(colours) - 1)],
+            2.2,
+            0.12,
+            6,
+            4,
+            at=(math.cos(w) * r, math.sin(w) * r * 0.8, max(0, 0.66 * (1 - q)) - 0.02),
+            turn=w,
+            var=0.05,
+        )
     return t
 
 
@@ -270,7 +437,9 @@ def tyres():
         a = k / 8 * 2 * math.pi
         p.append((0.24 + 0.075 * math.cos(a + math.pi), 0.075 + 0.075 * math.sin(a + math.pi)))
     for z in range(4):
-        t.lathe(p, ["262524"] * 9, 18, at=(RNG.normal(0, 0.02), RNG.normal(0, 0.02), z * 0.15), var=0.12)
+        t.lathe(
+            p, ["262524"] * 9, 18, at=(RNG.normal(0, 0.02), RNG.normal(0, 0.02), z * 0.15), var=0.12
+        )
     q = [(r, h - 0.075) for r, h in p]
     t.lathe(q, ["2b2a29"] * 9, 18, at=(0.42, 0.06, 0.3), tip=(0, math.pi / 2 - 0.22), var=0.1)
     return t
@@ -294,11 +463,40 @@ def fruit():
         for row in range(6):
             for k in range(4):
                 y = -0.27 + row * 0.105
-                p = (x - 0.15 + 0.1 * k + 0.02 * (row % 2), y, 0.555 + y * math.tan(tip) + RNG.uniform(0, 0.012))
+                p = (
+                    x - 0.15 + 0.1 * k + 0.02 * (row % 2),
+                    y,
+                    0.555 + y * math.tan(tip) + RNG.uniform(0, 0.012),
+                )
                 if i == 2:
-                    t.blob(0.045, 0.17, 0.04, kind, 2, 0.02, 5, 4, at=p, turn=RNG.normal(0, 0.3), tip=(0.4, 0), var=0.08)
+                    t.blob(
+                        0.045,
+                        0.17,
+                        0.04,
+                        kind,
+                        2,
+                        0.02,
+                        5,
+                        4,
+                        at=p,
+                        turn=RNG.normal(0, 0.3),
+                        tip=(0.4, 0),
+                        var=0.08,
+                    )
                 elif i == 3:
-                    t.blob(0.13, 0.12, 0.09, kind, 2, 0.12, 7, 4, at=p, turn=RNG.uniform(0, 3), var=0.18)
+                    t.blob(
+                        0.13,
+                        0.12,
+                        0.09,
+                        kind,
+                        2,
+                        0.12,
+                        7,
+                        4,
+                        at=p,
+                        turn=RNG.uniform(0, 3),
+                        var=0.18,
+                    )
                 else:
                     t.blob(2 * r, 2 * r, 2 * r, kind, 2, 0.0, 6, 4, at=p, var=0.05)
     return t
@@ -311,7 +509,14 @@ def board():
         t.box(0.6, 0.025, 0.95, "d8d4c8", at=(0, s * 0.16, 0.02), tip=(s * 0.16, 0))
         t.box(0.52, 0.03, 0.2, "b5342a", at=(0, s * 0.17 - s * 0.1, 0.66), tip=(s * 0.16, 0))
         for k in range(3):
-            t.box(0.4 - 0.08 * k, 0.03, 0.05, "3a4a66", at=(0, s * 0.17 - s * (0.055 - 0.02 * k), 0.5 - 0.12 * k), tip=(s * 0.16, 0))
+            t.box(
+                0.4 - 0.08 * k,
+                0.03,
+                0.05,
+                "3a4a66",
+                at=(0, s * 0.17 - s * (0.055 - 0.02 * k), 0.5 - 0.12 * k),
+                tip=(s * 0.16, 0),
+            )
     return t
 
 
@@ -326,9 +531,16 @@ def blades(t, n, high, wide, spread, lean, colours):
         v = []
         for q, w in ((0, 1), (0.5, 0.8), (1, 0.05)):
             px, py, pz = x + dx * out * q * q, y + dy * out * q * q, h * (q - 0.25 * lean * q * q)
-            v += [(px - dy * wide * w / 2, py + dx * wide * w / 2, pz), (px + dy * wide * w / 2, py - dx * wide * w / 2, pz)]
+            v += [
+                (px - dy * wide * w / 2, py + dx * wide * w / 2, pz),
+                (px + dy * wide * w / 2, py - dx * wide * w / 2, pz),
+            ]
         c = hexc(colours[RNG.integers(len(colours))]) * RNG.uniform(0.75, 1.15)
-        t.add(v, [(0, 1, 3, 2), (2, 3, 5, 4)], np.stack([c * k for k in (0.45, 0.45, 0.9, 0.9, 1.2, 1.2)]))
+        t.add(
+            v,
+            [(0, 1, 3, 2), (2, 3, 5, 4)],
+            np.stack([c * k for k in (0.45, 0.45, 0.9, 0.9, 1.2, 1.2)]),
+        )
 
 
 def grass():
@@ -344,32 +556,65 @@ def weeds():
         a, r = RNG.uniform(0, 6.28), 0.2 * math.sqrt(RNG.random())
         x, y, h = r * math.cos(a), r * math.sin(a), RNG.uniform(0.25, 0.55)
         t.rod((x, y, 0), (x * 1.3, y * 1.3, h), 0.005, "6c6a3a", 3)
-        for k in range(9):
+        for _ in range(9):
             q, w = RNG.uniform(0.25, 1), RNG.uniform(0, 6.28)
             s = RNG.uniform(0.035, 0.075) * (1.3 - 0.5 * q)
             p = np.array([x * (1 + 0.3 * q), y * (1 + 0.3 * q), h * q])
-            d, n = np.array([math.cos(w), math.sin(w), 0.25]), np.array([-math.sin(w), math.cos(w), 0]) * 0.42
+            d, n = (
+                np.array([math.cos(w), math.sin(w), 0.25]),
+                np.array([-math.sin(w), math.cos(w), 0]) * 0.42,
+            )
             v = [p, p + (d * 0.5 + n) * s, p + d * s - [0, 0, 0.3 * s], p + (d * 0.5 - n) * s]
-            t.add(v, [(0, 1, 2, 3)], hexc(("5f7d34", "6f8c3e", "55702e")[RNG.integers(3)]) * RNG.uniform(0.8, 1.2))
+            t.add(
+                v,
+                [(0, 1, 2, 3)],
+                hexc(("5f7d34", "6f8c3e", "55702e")[RNG.integers(3)]) * RNG.uniform(0.8, 1.2),
+            )
     return t
 
 
 def litter():
     t = Thing()
-    kinds = ("d8d4cc", "c9b48c", "b8423a", "4a78a8", "d0b040", "8a6a40", "8a6a40", "6a5a34", "e6e6e2")
+    kinds = (
+        "d8d4cc",
+        "c9b48c",
+        "b8423a",
+        "4a78a8",
+        "d0b040",
+        "8a6a40",
+        "8a6a40",
+        "6a5a34",
+        "e6e6e2",
+    )
     for _ in range(26):
         a, r = RNG.uniform(0, 6.28), 1.1 * math.sqrt(RNG.random())
         s, w = RNG.uniform(0.02, 0.075), RNG.uniform(0.4, 1)
         h = RNG.uniform(0.1, 0.5) * s
-        v = [(-s, -s * w, h * RNG.random()), (0, -s * w, h), (s, -s * w, 0), (s, s * w, h * RNG.random()), (0, s * w, h), (-s, s * w, 0)]
-        t.add(v, [(0, 1, 4, 5), (1, 2, 3, 4)], kinds[RNG.integers(len(kinds))], at=(r * math.cos(a), r * math.sin(a), 0.006), turn=a, var=0.02)
+        v = [
+            (-s, -s * w, h * RNG.random()),
+            (0, -s * w, h),
+            (s, -s * w, 0),
+            (s, s * w, h * RNG.random()),
+            (0, s * w, h),
+            (-s, s * w, 0),
+        ]
+        t.add(
+            v,
+            [(0, 1, 4, 5), (1, 2, 3, 4)],
+            kinds[RNG.integers(len(kinds))],
+            at=(r * math.cos(a), r * math.sin(a), 0.006),
+            turn=a,
+            var=0.02,
+        )
     return t
 
 
 THINGS = {
-    "chair": chair, "stool": stool, "cylinder": cylinder, "sacks": sacks, "crates": crates, "cartons": cartons,
+    "chair": chair, "stool": stool, "cylinder": cylinder, "sacks": sacks,
+    "crates": crates, "cartons": cartons,
     "jars": jars, "drum": drum, "bricks": bricks, "tyres": tyres, "fruit": fruit, "board": board,
-    "sand": lambda: heap(("b09c78", "9a8a6c"), 14), "gravel": lambda: heap(("8f8a80", "a39c90", "77736c", "b5ada0"), 60),
+    "sand": lambda: heap(("b09c78", "9a8a6c"), 14),
+    "gravel": lambda: heap(("8f8a80", "a39c90", "77736c", "b5ada0"), 60),
     "grass": grass, "weeds": weeds, "litter": litter,
 }  # fmt: skip
 OPEN = {"grass", "weeds", "litter"}  # single leaves, lit alike on both sides
@@ -386,7 +631,9 @@ def finish(name, t):
         m.set_sharp_from_angle(angle=math.radians(38))
     m.calc_loop_triangles()
     ground = [(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)]
-    tree = BVHTree.FromPolygons([*map(tuple, v), *ground], [*t.f, tuple(len(v) + i for i in range(4))])
+    tree = BVHTree.FromPolygons(
+        [*map(tuple, v), *ground], [*t.f, tuple(len(v) + i for i in range(4))]
+    )
     k = 48
     i = np.arange(k)
     up = 1 - (i + 0.5) / k
@@ -395,9 +642,9 @@ def finish(name, t):
     corner = np.array([n.vector[:] for n in m.corner_normals])
     seen, pos, nrm, col, index = {}, [], [], [], []
     for tri in m.loop_triangles:
-        for l in tri.loops:
-            vi = m.loops[l].vertex_index
-            n = corner[l]
+        for loop in tri.loops:
+            vi = m.loops[loop].vertex_index
+            n = corner[loop]
             if name in OPEN:
                 n = np.array([n[0], n[1], abs(n[2])]) * 0.4 + [0, 0, 1]
                 n /= np.linalg.norm(n)
@@ -472,15 +719,19 @@ def look(folder, table, P, C, X):
     m.use_nodes = True
     a = m.node_tree.nodes.new("ShaderNodeAttribute")
     a.attribute_name = "tone"
-    m.node_tree.links.new(a.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    m.node_tree.links.new(
+        a.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"]
+    )
     m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.6
     from tiles import mesh
 
     for i, name in enumerate(table):
         pos = P[i][:, :3] / 4096
         s8 = C[i][:, :3] / 255
-        l = np.where(s8 <= 0.04045, s8 / 12.92, ((s8 + 0.055) / 1.055) ** 2.4)
-        o = mesh(name, np.stack([pos[:, 0], -pos[:, 2], pos[:, 1]], -1), X[i].reshape(-1, 3), l, 0.5)
+        linear = np.where(s8 <= 0.04045, s8 / 12.92, ((s8 + 0.055) / 1.055) ** 2.4)
+        o = mesh(
+            name, np.stack([pos[:, 0], -pos[:, 2], pos[:, 1]], -1), X[i].reshape(-1, 3), linear, 0.5
+        )
         o.data.polygons.foreach_set("use_smooth", np.zeros(len(o.data.polygons), dtype=bool))
         o.location = ((i % 6) * 2.3 - 5.7, (i // 6) * 2.6, 0)
         o.data.materials.append(m)

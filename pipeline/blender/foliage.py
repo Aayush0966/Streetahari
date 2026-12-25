@@ -70,7 +70,9 @@ def stick(heap, line, r0, r1, colour):
     s /= np.linalg.norm(s, axis=1, keepdims=True)
     t = np.cross(s, d)
     r = np.linspace(r0, r1, n)[:, None, None]
-    v = line[:, None] + r * (np.cos(a)[None, :, None] * s[:, None] + np.sin(a)[None, :, None] * t[:, None])
+    v = line[:, None] + r * (
+        np.cos(a)[None, :, None] * s[:, None] + np.sin(a)[None, :, None] * t[:, None]
+    )
     i = np.arange(n * k).reshape(n, k)
     f = np.stack([i[:-1], np.roll(i[:-1], -1, 1), np.roll(i[1:], -1, 1), i[1:]], -1).reshape(-1, 4)
     heap.add(v.reshape(-1, 3), f, np.tile(colour, (n * k, 1)))
@@ -80,11 +82,22 @@ def spray(twigs, steps, long, slim):
     """Twigs that fan out from the middle of the card, each with leaves on both sides."""
     leaves, wood = Heap(), Heap()
     shapes = [
-        leaf(1, slim * RNG.uniform(0.8, 1.2), RNG.uniform(0.15, 0.5), RNG.uniform(0.05, 0.4), RNG.uniform(0.2, 0.6))
+        leaf(
+            1,
+            slim * RNG.uniform(0.8, 1.2),
+            RNG.uniform(0.15, 0.5),
+            RNG.uniform(0.05, 0.4),
+            RNG.uniform(0.2, 0.6),
+        )
         for _ in range(9)
     ]
     bark = lin(0.42, 0.34, 0.25)
-    greens = [lin(0.90, 0.95, 0.72), lin(0.82, 0.90, 0.66), lin(0.95, 0.96, 0.70), lin(0.74, 0.84, 0.62)]
+    greens = [
+        lin(0.90, 0.95, 0.72),
+        lin(0.82, 0.90, 0.66),
+        lin(0.95, 0.96, 0.70),
+        lin(0.74, 0.84, 0.62),
+    ]
     old = [lin(0.95, 0.86, 0.45), lin(0.72, 0.56, 0.36)]
     for t in range(twigs):
         a = t * 2.399963 + RNG.uniform(-0.25, 0.25)
@@ -101,7 +114,9 @@ def spray(twigs, steps, long, slim):
             way = np.interp(f, s, th)
             for side in (-1, 1) if k < steps - 1 else (0,):
                 v, faces, tone = shapes[RNG.integers(len(shapes))]
-                size = long * RNG.uniform(0.7, 1.15) * (0.75 + 0.35 * math.sin(math.pi * min(f, 0.95)))
+                size = (
+                    long * RNG.uniform(0.7, 1.15) * (0.75 + 0.35 * math.sin(math.pi * min(f, 0.95)))
+                )
                 m = (
                     turn(2, way + side * RNG.uniform(0.55, 1.15) + RNG.normal(0, 0.12))
                     @ turn(1, RNG.normal(0.15, 0.4))
@@ -109,7 +124,11 @@ def spray(twigs, steps, long, slim):
                 )
                 c = old[RNG.integers(2)] if RNG.random() < 0.035 else greens[RNG.integers(4)]
                 c = c * RNG.uniform(0.82, 1.08) * tone[:, None]
-                leaves.add(v * size @ m.T + p + [0, 0, 0.01 + RNG.uniform(-0.03, 0.05)], faces, np.clip(c, 0, 1))
+                leaves.add(
+                    v * size @ m.T + p + [0, 0, 0.01 + RNG.uniform(-0.03, 0.05)],
+                    faces,
+                    np.clip(c, 0, 1),
+                )
     leaves.build("leaves")
     wood.build("wood")
 
