@@ -23,6 +23,7 @@
   "pick.near": "Near {place}",
   "pick.spot": "This spot",
   "pick.land": "Land here",
+  "pick.view": "Outside Itahari, to enjoy from the air.",
   "close": "Close",
   "performance.fps": "{fps} FPS",
   "clock.live": "Live",
@@ -34,6 +35,7 @@
   "zone.lobby": "Inside an entrance hall",
   "zone.qfx": "QFX Central Plaza lobby",
   "zone.bazaar": "Bishal Bazaar market lane",
+  "zone.edge": "Itahari ends here. Fly to see what lies beyond.",
   "places.button": "Find a place",
   "places.search": "Search places",
   "places.none": "No place matches “{query}”. Try another spelling, or open the map.",
@@ -88,7 +90,7 @@
   "help.map": "Map",
   "help.clean": "Hide or show the controls",
   "help.this": "This list",
-  "attribution": "Map data © OpenStreetMap contributors. Buildings: Overture Maps. Heights and yearly growth: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height (CC BY 4.0). Fields, forest and roofs: modified Copernicus Sentinel data. Hills and mountains: Terrain Tiles by Mapzen, with SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Some house colours: photo by Thulung Photo, Wikimedia Commons (CC BY-SA 4.0).",
+  "attribution": "Map data © OpenStreetMap contributors. Buildings: Overture Maps. Heights and yearly growth: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height (CC BY 4.0). Fields, forest and roofs: modified Copernicus Sentinel data. Hills and mountains: Terrain Tiles by Mapzen, with SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Some house colours: photo by Thulung Photo, Wikimedia Commons (CC BY-SA 4.0). Street sounds: recordings from OpenGameArt and Freesound (CC0).",
   "share.copied": "Link copied",
   "share.failed": "Could not share this view",
   "photo.saved": "Photo saved",
@@ -194,5 +196,10 @@
   "menu.help": "Controls and credits",
   "festival.none": "None",
   "attribution.short": "Map data © OpenStreetMap contributors",
-  "clean.back": "Press H to bring the controls back"
+  "hint.controls": "The controls hide by themselves. Move the mouse to the top or bottom to bring them back.",
+  "hint.controls.touch": "The controls hide by themselves. Tap once to bring them back.",
+  "menu.names": "Place names",
+  "names.off": "Hidden",
+  "names.on": "Shown",
+  "help.names": "Show or hide place names"
 }

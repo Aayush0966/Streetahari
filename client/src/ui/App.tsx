@@ -31,6 +31,7 @@ import { PhotoCard, PhotoSheet, StoryCard, type Draft } from './StoryCard';
 import { useStories } from './stories';
 import { TourCard } from './TourCard';
 import { TownMap } from './TownMap';
+import { useAwake } from './useAwake';
 import { useWorldView } from './useWorldView';
 import { Welcome } from './Welcome';
 import { WorldCanvas } from './WorldCanvas';
@@ -48,6 +49,7 @@ const ZONES = [
   'zone.lobby',
   'zone.qfx',
   'zone.bazaar',
+  'zone.edge',
 ] as const;
 const isZone = (z: string): z is (typeof ZONES)[number] => (ZONES as readonly string[]).includes(z);
 
@@ -56,6 +58,7 @@ const QUALITY = 'itahari.quality';
 const savedQuality = (): Quality => QUALITIES.find((q) => q === recall(QUALITY)) ?? 'auto';
 
 const SOUND = 'itahari.sound';
+const NAMES = 'itahari.names';
 const savedFixes = (): Fixes => {
   try {
     return cleanFixes(JSON.parse(recall(FIXES_KEY) ?? '{}'));
@@ -85,10 +88,10 @@ export function App() {
   const [tour, setTour] = useState<TourState | null>(null);
   const [welcome, setWelcome] = useState(() => recall(WELCOMED) === null);
   const [quality, setQuality] = useState<Quality>(savedQuality);
-  const [clean, setClean] = useState(false);
+  const [names, setNames] = useState(() => recall(NAMES) === 'on');
   const [film, setFilm] = useState<FilmState | null>(null);
   const [years, setYears] = useState<YearsState | null>(null);
-  const [muted, setMuted] = useState(() => !!arrival || recall(SOUND) === 'off');
+  const [muted, setMuted] = useState(() => recall(SOUND) === 'off');
   const [arriving, setArriving] = useState(!!arrival);
   const [weather, setWeather] = useState<WeatherName>(
     () => WEATHER_NAMES.find((w) => w === asked.get('weather')) ?? 'clear',
@@ -136,6 +139,12 @@ export function App() {
     setWelcome(false);
     remember(WELCOMED, '1');
   }, []);
+  // The controls greet the visitor, then leave the screen to the city.
+  const { awake, wake, sleep } = useAwake(ready && !arriving && !welcoming ? 9000 : 0);
+  const showNames = useCallback((on: boolean) => {
+    setNames(on);
+    remember(NAMES, on ? 'on' : 'off');
+  }, []);
   const show = (p: Exclude<Panel, null>) => (open: boolean) => setPanel(open ? p : null);
 
   const flying = mode === 'orbit' && !tour && !years && !welcome;
@@ -146,6 +155,7 @@ export function App() {
       endWelcome();
       setPanel(null);
       setCard(null);
+      wake(9000);
       if (c === 'tour') world.startTour();
       else if (c === 'film') world.startFilm();
       else if (c === 'years') world.startYears();
@@ -158,7 +168,7 @@ export function App() {
         else world.setMode(c);
       }
     },
-    [endWelcome, flying],
+    [endWelcome, flying, wake],
   );
 
   const toggleSound = useCallback(
@@ -225,20 +235,20 @@ export function App() {
       if (document.querySelector('.film')) return; // the film has its own keys
       if (modes[e.code]) choose(modes[e.code]!);
       else if (e.key === '/') {
-        setClean(false);
         setPanel('places');
       } else if (e.key === '?') setPanel('help');
       else if (e.code === 'KeyM') setPanel('map');
       else if (e.code === 'KeyN') toggleSound();
+      else if (e.code === 'KeyL') showNames(!names);
       else if (e.code === 'KeyH') {
-        setClean(!clean);
-        if (!clean) setToast(t('clean.back'));
+        if (awake) sleep();
+        else wake(8000);
       } else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ready, choose, toggleSound, clean, t]);
+  }, [ready, choose, toggleSound, names, showNames, awake, wake, sleep]);
 
   const share = async () => {
     const url = worldRef.current?.shareUrl();
@@ -298,7 +308,7 @@ export function App() {
   return (
     <div
       className="app"
-      data-clean={clean}
+      data-awake={awake || panel !== null}
       data-mode={mode}
       data-welcome={welcoming}
       data-film={!!film}
@@ -308,8 +318,8 @@ export function App() {
       <WorldCanvas
         lang={lang}
         quality={quality}
-        tags={!arriving && !clean && !welcoming && !film}
-        muted={muted}
+        tags={names && !arriving && !welcoming && !film}
+        muted={muted || arriving}
         pins={pins}
         fixes={fixes}
         worldRef={worldRef}
@@ -386,6 +396,8 @@ export function App() {
                 onShare={() => void share()}
                 muted={muted}
                 onSound={toggleSound}
+                names={names}
+                onNames={showNames}
                 quality={quality}
                 onQuality={(q) => {
                   setQuality(q);
@@ -427,7 +439,7 @@ export function App() {
             )}
             {!spot && !tour && !years && !card && !welcoming && (
               <p className="hint" key={hint} aria-live="polite">
-                {t(hint)}
+                {t(hint)} {t(touch ? 'hint.controls.touch' : 'hint.controls')}
               </p>
             )}
             <Dock active={active} onChoose={choose} />

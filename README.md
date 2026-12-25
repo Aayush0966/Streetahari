@@ -19,14 +19,10 @@ with Three.js. No install, no download. Open the link and you're standing at the
 
 ---
 
-> [!WARNING]
-> **Work in progress:** Streetahari is not complete yet. There are still many
-> known issues, rough edges and missing pieces, and they will be fixed over
-> time. Expect things to change, break and improve as the project grows.
->
-> **Contributions are welcome.** Anyone can contribute — fix an issue, improve
-> the city, or open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md)
-> to get started.
+> [!NOTE]
+> **The city is complete:** everything planned for it is built. If a house or a shop
+> looks different from the real one, you can correct it in the city itself, and fixes are
+> welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## What you're looking at
 
@@ -73,6 +69,7 @@ Everything around the chowk is data, not decoration:
   with its houses, the Koshi Highway winding up to Bhedetar, and the snow peaks behind, all
   from elevation, forest and map data. Heights are drawn taller than life, as the eye
   remembers them. The tower at Bhedetar and Dharan's clock tower are sketched, not measured.
+  All of this is a view to fly over: walking and riding end at the edge of Itahari.
 - **Budhi Khola** — the river east of town with its sand banks and the highway bridge. This
   is where Chhath is kept. Its course and width come from the map; the bathing steps and
   the shape of the bridge are not measured.
@@ -102,6 +99,10 @@ Medium, made for an ordinary laptop, and climb while the city runs smoothly. Med
 step down when it doesn't. High and Low stay as chosen; High draws finer than the screen and
 shows small details from further away. Phones skip the effects.
 
+While the city loads, scenes of it play behind its name: a short silent film recorded in the city
+itself (`client/public/loading/`). Slow connections, data savers and visitors who prefer less motion
+get a still picture instead.
+
 A release keeps its files on the visitor's disk (`client/sw.template.js`), so the second visit
 downloads nothing and also opens without a connection. Every file carries a hash of its contents,
 so after an update only what changed is fetched. Shaders are made while the city is being built,
@@ -124,7 +125,9 @@ curves and painted in the browser (`kit/coachwork.ts`, `kit/vehicles.ts`).
 
 ## Getting around
 
-Only five buttons stay on the screen: the red plate, the menu, and Fly, Walk and Bike. The menu
+The city has the screen to itself. The controls hide after a few seconds and come back when the
+mouse reaches the top or bottom edge, on a tap, or with `H`: the red plate, the menu, and Fly, Walk
+and Bike. The menu
 holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
 
 | Mode      | Mouse and keyboard                                                                                                                                                               | Touch                                                                               |
@@ -150,13 +153,18 @@ pulse by pulse (`world/bikeSound.ts`); no recordings are used.
 - **Sky:** open the menu and drag the sun to any hour. Below it are monsoon, winter fog, Tihar,
   Holi and Chhath, which takes you to the river.
 - **Back to the chowk:** press Fly again while flying.
-- **Stories and photos:** press a marigold pin to read a short story with its source. Pick
+- **Names:** hidden until you ask for them in the menu or with `L`. Then every known place wears its
+  name, and stories and photos their pins.
+- **Stories and photos:** choose one in the search, or press its marigold pin, to read a short
+  story with its source. Pick
   any spot to pin a photo of your own there; it stays on your device.
 - **Put a building right:** pick a building you know and choose its real colour, walls,
   floors and roof. Download your corrections and send them in
   (see [CONTRIBUTING.md](CONTRIBUTING.md)).
-- **Sound:** quiet, made in the browser, off in the menu or with `N`.
-- **Hide the controls:** `H`. **All shortcuts:** `?`.
+- **Sound:** the town as it lives: each vehicle's engine as it passes, horns, voices in the
+  bazaar, dogs and insects at night, roosters at dawn, the temple bell, rain. It starts with your
+  first click or tap; off in the menu or with `N`.
+- **Hide or show the controls:** `H`. **All shortcuts:** `?`.
 
 URL options: `?time=HH:MM` holds the sky at an Itahari time, `?weather=rain` or `fog`,
 `?festival=tihar`, `holi` or `chhath`, `?place=<landmark id>` opens at a landmark, `?cam=`
@@ -246,6 +254,12 @@ data courtesy of the U.S. Geological Survey. Some house colours
 [Itahari and Itahari Chowk Drone Shot](https://commons.wikimedia.org/wiki/File:Itahari_and_Itahari_Chowk_Drone_Shot.png)
 by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by
 Ek Type and Eczar by Rosetta (SIL Open Font License 1.1). Each story names its source.
+
+Voices, animals and horns (`client/public/sound/city.mp3`, listed in `client/src/world/soundClips.ts`)
+are CC0 1.0 recordings from [OpenGameArt](https://opengameart.org) and
+[Freesound](https://freesound.org) (FSD50K), collected in
+[game-sound-effects](https://www.npmjs.com/package/game-sound-effects). Engines, doves and bells are
+worked out in the browser.
 
 The people (`client/public/people/`) are made from [MakeHuman](https://static.makehumancommunity.org/)
 bodies, skins, hair and clothes, released under CC0 1.0 by the MakeHuman team and community, and read

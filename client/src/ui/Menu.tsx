@@ -30,6 +30,8 @@ interface Props {
   onShare: () => void;
   muted: boolean;
   onSound: () => void;
+  names: boolean;
+  onNames: (on: boolean) => void;
   quality: Quality;
   onQuality: (q: Quality) => void;
   onHelp: () => void;
@@ -148,6 +150,16 @@ export function Menu(p: Props) {
               <span lang={lang === 'ne' ? 'en' : 'ne'}>{t('lang.switch')}</span>
             </Tile>
           </div>
+          <Pick
+            name="names"
+            label="menu.names"
+            options={[
+              { id: 'off', label: 'names.off' },
+              { id: 'on', label: 'names.on' },
+            ]}
+            value={p.names ? 'on' : 'off'}
+            onPick={(v) => p.onNames(v === 'on')}
+          />
           <Pick
             name="quality"
             label="menu.quality"

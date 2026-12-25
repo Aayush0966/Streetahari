@@ -95,7 +95,7 @@ export function BikePanel({
   worldRef: RefObject<World | null>;
   touch: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, n } = useI18n();
   const speed = useRef<HTMLElement>(null);
   const gear = useRef<HTMLElement>(null);
   const revs = useRef<HTMLElement>(null);
@@ -107,9 +107,9 @@ export function BikePanel({
       raf = requestAnimationFrame(draw);
       const s = worldRef.current?.rideState();
       if (!s) return;
-      const kmh = String(Math.round(s.kmh));
+      const kmh = n(Math.round(s.kmh));
       if (speed.current!.textContent !== kmh) speed.current!.textContent = kmh;
-      const g = String(s.gear);
+      const g = n(s.gear);
       if (gear.current!.textContent !== g) gear.current!.textContent = g;
       revs.current!.style.scale = `${Math.min(1, s.revs).toFixed(3)} 1`;
       revs.current!.dataset.high = String(s.revs > 0.88);
@@ -117,7 +117,7 @@ export function BikePanel({
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [worldRef]);
+  }, [worldRef, n]);
 
   return (
     <>
@@ -127,10 +127,10 @@ export function BikePanel({
       <div className="clocks">
         <div className="clocks-dial">
           <p>
-            <b ref={speed}>0</b> <span>{t('bike.speed')}</span>
+            <b ref={speed} /> <span>{t('bike.speed')}</span>
           </p>
           <p>
-            <span>{t('bike.gear')}</span> <b ref={gear}>1</b>
+            <span>{t('bike.gear')}</span> <b ref={gear} />
           </p>
           <i ref={revs} aria-hidden="true" />
         </div>

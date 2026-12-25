@@ -1530,21 +1530,16 @@ kbd {
   justify-content: flex-end;
 }
 
-/* Loading: the name fills up as the city arrives */
+/* Loading: scenes of the city, and its name fills up as it arrives, where the welcome puts it */
 .splash {
   position: fixed;
   inset: 0;
   z-index: 10;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 24px;
+  overflow: hidden;
   background: var(--night);
-  text-align: center;
   transition:
-    opacity 0.7s ease 0.15s,
-    visibility 0s 0.85s;
+    opacity 0.9s ease 0.1s,
+    visibility 0s 1s;
 }
 
 .splash[data-done='true'] {
@@ -1552,45 +1547,120 @@ kbd {
   visibility: hidden;
 }
 
+.splash-film :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.splash-film video {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.splash-film video[data-playing='true'] {
+  opacity: 1;
+}
+
+.splash-words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: var(--edge) clamp(20px, 6vw, 96px) clamp(28px, 9vh, 96px);
+  background: linear-gradient(to top, rgb(8 17 30 / 0.88), rgb(8 17 30 / 0.4) 38%, transparent 70%);
+}
+
 .splash-name {
   position: relative;
-  color: rgb(255 255 255 / 0.1);
+  align-self: flex-start;
+  color: rgb(255 255 255 / 0.3);
   font-family: var(--font-title);
-  font-size: clamp(5.5rem, 24vw, 15rem);
+  font-size: clamp(4.6rem, 15vw, 11rem);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.02;
 }
 
 .splash-name span {
   position: absolute;
   inset: 0;
-  color: var(--cream);
+  color: #fff;
   transition: clip-path 0.5s ease-out;
 }
 
 .splash-text {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-  max-width: 30em;
-  color: var(--mist);
-  font-size: 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  font-size: 1.2rem;
 }
 
-p.splash-text {
-  display: block;
+.splash-text[role='alert'] {
+  flex-direction: column;
+  gap: 16px;
 }
 
 .splash-percent {
   display: inline-block;
   min-width: 3em;
-  color: var(--cream);
   font-variant-numeric: tabular-nums;
 }
 
-/* A clean view for photos and watching: H */
-.app[data-clean='true'] :is(.top, .dock, .hint, .corner-credit, .side-card, .pick-card, .years) {
-  display: none;
+.splash-scene {
+  color: var(--mist);
+  animation: splash-scene 0.8s ease;
+}
+
+@keyframes splash-scene {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The city has the screen to itself; the controls come when they are wanted (useAwake.ts) */
+.top,
+.dock,
+.corner-credit,
+.touch-walk {
+  transition:
+    opacity 0.45s,
+    translate 0.45s;
+}
+
+.app[data-awake='false'] {
+  .top,
+  .dock,
+  .corner-credit {
+    opacity: 0;
+  }
+
+  .top {
+    translate: 0 -12px;
+  }
+
+  .dock {
+    translate: 0 12px;
+  }
+
+  .top > *,
+  .dock {
+    pointer-events: none;
+  }
+
+  /* The thumbs still find these. */
+  .touch-walk {
+    opacity: 0.3;
+  }
+
+  .touch-walk:active {
+    opacity: 0.75;
+  }
 }
 
 .fps {

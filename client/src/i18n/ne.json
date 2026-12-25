@@ -23,6 +23,7 @@
   "pick.near": "{place} नजिक",
   "pick.spot": "यो ठाउँ",
   "pick.land": "यहाँ ओर्लनुहोस्",
+  "pick.view": "इटहरीबाहिर, आकाशबाट हेर्न मात्र।",
   "close": "बन्द गर्नुहोस्",
   "performance.fps": "{fps} FPS",
   "clock.live": "अहिले",
@@ -34,6 +35,7 @@
   "zone.lobby": "प्रवेश कक्षभित्र",
   "zone.qfx": "क्युएफएक्स सेन्ट्रल प्लाजाको लबी",
   "zone.bazaar": "बिशाल बजार भित्री गल्ली",
+  "zone.edge": "इटहरी यहीँ सकिन्छ। पर हेर्न उड्नुहोस्।",
   "places.button": "ठाउँ खोज्नुहोस्",
   "places.search": "ठाउँ खोज्नुहोस्",
   "places.none": "“{query}” सँग मिल्ने ठाउँ भेटिएन। अर्को हिज्जे प्रयास गर्नुहोस् वा नक्सा खोल्नुहोस्।",
@@ -88,7 +90,7 @@
   "help.map": "नक्सा",
   "help.clean": "बटनहरू लुकाउन वा देखाउन",
   "help.this": "यो सूची",
-  "attribution": "नक्सा डाटा © OpenStreetMap योगदानकर्ताहरू। भवन: Overture Maps। उचाइ र वार्षिक वृद्धि: Google Open Buildings 2.5D (CC BY 4.0)। रूख: Meta र WRI (CC BY 4.0)। खेत, वन र छाना: परिमार्जित Copernicus Sentinel डाटा। पहाड र हिमाल: Mapzen Terrain Tiles, SRTM र GMTED2010 (U.S. Geological Survey)। केही घरका रङ: Thulung Photo को तस्बिर, Wikimedia Commons (CC BY-SA 4.0)।",
+  "attribution": "नक्सा डाटा © OpenStreetMap योगदानकर्ताहरू। भवन: Overture Maps। उचाइ र वार्षिक वृद्धि: Google Open Buildings 2.5D (CC BY 4.0)। रूख: Meta र WRI (CC BY 4.0)। खेत, वन र छाना: परिमार्जित Copernicus Sentinel डाटा। पहाड र हिमाल: Mapzen Terrain Tiles, SRTM र GMTED2010 (U.S. Geological Survey)। केही घरका रङ: Thulung Photo को तस्बिर, Wikimedia Commons (CC BY-SA 4.0)। सडकका आवाज: OpenGameArt र Freesound का रेकर्डिङ (CC0)।",
   "share.copied": "लिंक कपी भयो",
   "share.failed": "यो दृश्य सेयर गर्न सकिएन",
   "photo.saved": "फोटो सेभ भयो",
@@ -194,5 +196,10 @@
   "menu.help": "चलाउने तरिका र स्रोत",
   "festival.none": "छैन",
   "attribution.short": "नक्सा © OpenStreetMap योगदानकर्ताहरू",
-  "clean.back": "बटनहरू फेरि देखाउन H थिच्नुहोस्"
+  "hint.controls": "बटनहरू आफैँ लुक्छन्। फेरि देखाउन माउस माथि वा तल लैजानुहोस्।",
+  "hint.controls.touch": "बटनहरू आफैँ लुक्छन्। फेरि देखाउन एक पटक छुनुहोस्।",
+  "menu.names": "ठाउँका नाम",
+  "names.off": "लुकाउने",
+  "names.on": "देखाउने",
+  "help.names": "ठाउँका नाम देखाउन वा लुकाउन"
 }
