@@ -276,6 +276,11 @@ export class Clutter {
     }
   }
 
+  /** Blocks near the visitor that are still to be built. */
+  get pending() {
+    return this.stream.pending;
+  }
+
   set finish(f: (block: THREE.Object3D) => void) {
     this.stream.finish = f;
   }

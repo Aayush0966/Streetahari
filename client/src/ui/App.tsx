@@ -48,14 +48,18 @@ const ZONES = [
   'zone.lobby',
   'zone.qfx',
   'zone.bazaar',
+  'zone.edge',
 ] as const;
 const isZone = (z: string): z is (typeof ZONES)[number] => (ZONES as readonly string[]).includes(z);
 
 const WELCOMED = 'itahari.welcomed';
-const QUALITY = 'itahari.quality';
-const savedQuality = (): Quality => QUALITIES.find((q) => q === recall(QUALITY)) ?? 'auto';
+/** The visitor's own choice of picture quality; until then it is Medium, or less where slow. */
+const QUALITY = 'itahari.graphics';
+const savedQuality = () => QUALITIES.find((q) => q === recall(QUALITY)) ?? null;
+const TOLD = 'itahari.told-graphics';
 
 const SOUND = 'itahari.sound';
+const NAMES = 'itahari.names';
 const savedFixes = (): Fixes => {
   try {
     return cleanFixes(JSON.parse(recall(FIXES_KEY) ?? '{}'));
@@ -73,7 +77,11 @@ type Card = { kind: 'story' | 'photo' | 'house'; id: string } | null;
 
 export function App() {
   const { t, lang, setLang } = useI18n();
-  const [status, setStatus] = useState<WorldStatus>({ state: 'loading', progress: 0 });
+  const [status, setStatus] = useState<WorldStatus>({
+    state: 'loading',
+    stage: 'loading',
+    progress: 0,
+  });
   const [mode, setMode] = useState<CameraMode>('orbit');
   const [locked, setLocked] = useState(false);
   const [fps, setFps] = useState<number | null>(null);
@@ -84,11 +92,15 @@ export function App() {
   const [spot, setSpot] = useState<PickedSpot | null>(null);
   const [tour, setTour] = useState<TourState | null>(null);
   const [welcome, setWelcome] = useState(() => recall(WELCOMED) === null);
-  const [quality, setQuality] = useState<Quality>(savedQuality);
-  const [clean, setClean] = useState(false);
+  const [picked, setPicked] = useState<Quality | null>(savedQuality);
+  const [fitting, setFitting] = useState<Quality>('medium');
+  const quality = picked ?? fitting;
+  /** About the picture quality: that it can be changed, or that it had to go down. */
+  const [notice, setNotice] = useState<'graphics' | 'slow' | null>(null);
+  const [names, setNames] = useState(() => recall(NAMES) === 'on');
   const [film, setFilm] = useState<FilmState | null>(null);
   const [years, setYears] = useState<YearsState | null>(null);
-  const [muted, setMuted] = useState(() => !!arrival || recall(SOUND) === 'off');
+  const [muted, setMuted] = useState(() => recall(SOUND) === 'off');
   const [arriving, setArriving] = useState(!!arrival);
   const [weather, setWeather] = useState<WeatherName>(
     () => WEATHER_NAMES.find((w) => w === asked.get('weather')) ?? 'clear',
@@ -137,6 +149,24 @@ export function App() {
   const endWelcome = useCallback(() => {
     setWelcome(false);
     remember(WELCOMED, '1');
+  }, []);
+  const settled = ready && !arriving && !welcoming;
+  useEffect(() => {
+    if (!settled || quality !== 'medium' || recall(TOLD) !== null) return;
+    const id = window.setTimeout(() => {
+      setNotice((n) => n ?? 'graphics');
+      remember(TOLD, '1');
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, [settled, quality]);
+  useEffect(() => {
+    if (!notice || !settled) return;
+    const id = window.setTimeout(() => setNotice(null), 12000);
+    return () => window.clearTimeout(id);
+  }, [notice, settled]);
+  const showNames = useCallback((on: boolean) => {
+    setNames(on);
+    remember(NAMES, on ? 'on' : 'off');
   }, []);
   const show = (p: Exclude<Panel, null>) => (open: boolean) => setPanel(open ? p : null);
 
@@ -227,20 +257,17 @@ export function App() {
       if (document.querySelector('.film')) return; // the film has its own keys
       if (modes[e.code]) choose(modes[e.code]!);
       else if (e.key === '/') {
-        setClean(false);
         setPanel('places');
       } else if (e.key === '?') setPanel('help');
       else if (e.code === 'KeyM') setPanel('map');
       else if (e.code === 'KeyN') toggleSound();
-      else if (e.code === 'KeyH') {
-        setClean(!clean);
-        if (!clean) setToast(t('clean.back'));
-      } else return;
+      else if (e.code === 'KeyL') showNames(!names);
+      else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [ready, choose, toggleSound, clean, t]);
+  }, [ready, choose, toggleSound, names, showNames]);
 
   const share = async () => {
     const url = worldRef.current?.shareUrl();
@@ -300,7 +327,6 @@ export function App() {
   return (
     <div
       className="app"
-      data-clean={clean}
       data-mode={mode}
       data-welcome={welcoming}
       data-film={!!film}
@@ -310,8 +336,13 @@ export function App() {
       <WorldCanvas
         lang={lang}
         quality={quality}
-        tags={!arriving && !clean && !welcoming && !film}
-        muted={muted}
+        chosen={picked !== null}
+        onQuality={(q) => {
+          setFitting(q);
+          setNotice('slow');
+        }}
+        tags={names && !arriving && !welcoming && !film}
+        muted={muted || arriving}
         pins={pins}
         fixes={fixes}
         worldRef={worldRef}
@@ -388,9 +419,12 @@ export function App() {
                 onShare={() => void share()}
                 muted={muted}
                 onSound={toggleSound}
+                names={names}
+                onNames={showNames}
                 quality={quality}
                 onQuality={(q) => {
-                  setQuality(q);
+                  setPicked(q);
+                  setNotice(null);
                   remember(QUALITY, q);
                 }}
                 onHelp={() => setPanel('help')}
@@ -427,10 +461,23 @@ export function App() {
                 }}
               />
             )}
-            {!spot && !tour && !years && !card && !welcoming && (
-              <p className="hint" key={hint} aria-live="polite">
-                {t(hint)}
+            {notice && panel !== 'menu' ? (
+              <p className="notice" role="status">
+                {t(`notice.${notice}`)}
+                <button type="button" className="link" onClick={() => setPanel('menu')}>
+                  {t('notice.change')}
+                </button>
               </p>
+            ) : (
+              !spot &&
+              !tour &&
+              !years &&
+              !card &&
+              !welcoming && (
+                <p className="hint" key={hint} aria-live="polite">
+                  {t(hint)}
+                </p>
+              )
             )}
             <Dock active={active} onChoose={choose} />
           </div>

@@ -5,7 +5,9 @@ import { VEHICLES, type Obstacle, type VehicleKind } from './traffic';
  * Traffic in the lanes behind the highways: motorbikes, electric rickshaws and now and then
  * a car, each on a walk of its own through the real street network, on the left. Only the
  * streets round the visitor have any: who gets too far away starts again somewhere nearer,
- * out of a side street. So the city is busy wherever one looks, for the price of one place.
+ * out of sight. So the city is busy wherever one looks, for the price of one place. Nobody
+ * comes or goes before the visitor's eyes: a ride goes on, never into a dead end, until it is
+ * far away or behind them.
  */
 
 export interface LaneLine {
@@ -31,6 +33,10 @@ export interface LaneVehicle {
 
 interface Rider extends LaneVehicle {
   path: Path | null;
+  /** The corners it goes by, the last two of them as part of the network. */
+  line: XZ[];
+  from: Node | null;
+  to: Node | null;
   stuck: number;
   push: number;
   /** Moved over for someone coming the other way, metres. */
@@ -48,11 +54,19 @@ const NEAR = 45;
 const FAR = 230;
 const GONE = 300;
 const CELL = 60;
+/** Cars and minibuses need a lane this wide. */
+const WIDE = 4.5;
+/** The way is worked out this far, and further when less than MORE of it is left. */
+const AHEAD = 420;
+const MORE = 60;
 
 interface Node {
   x: number;
   z: number;
   links: { to: Node; w: number }[];
+  /** Whether one can ride on from here for ever, and with something wide. */
+  through: boolean;
+  throughWide: boolean;
 }
 
 export class LaneSim {
@@ -60,6 +74,8 @@ export class LaneSim {
   walker: Obstacle | null = null;
   rider: readonly Obstacle[] = [];
   busy = 1;
+  /** Whether the visitor would notice something come or go at (x, z). */
+  seen: (x: number, z: number) => boolean = () => false;
   private readonly riders: Rider[] = [];
   private readonly nodes = new Map<string, Node>();
   private readonly cells = new Map<string, Node[]>();
@@ -85,6 +101,8 @@ export class LaneSim {
         last = n;
       }
     }
+    this.prune('through', 0);
+    this.prune('throughWide', WIDE);
     for (const n of this.nodes.values()) {
       const k = `${Math.floor(n.x / CELL)},${Math.floor(n.z / CELL)}`;
       (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(n);
@@ -105,6 +123,9 @@ export class LaneSim {
         parked: true,
         fade: 0,
         path: null,
+        line: [],
+        from: null,
+        to: null,
         stuck: 0,
         push: 0,
         aside: 0,
@@ -116,7 +137,19 @@ export class LaneSim {
 
   private node(x: number, z: number) {
     const k = `${x.toFixed(1)},${z.toFixed(1)}`;
-    return this.nodes.get(k) ?? this.nodes.set(k, { x, z, links: [] }).get(k)!;
+    return this.nodes.get(k) ?? (this.nodes.set(k, { x, z, links: [], through: true, throughWide: true }).get(k)!);
+  }
+
+  /** Take away the dead ends, and what is a dead end without them. */
+  private prune(way: 'through' | 'throughWide', width: number) {
+    const open = (n: Node) =>
+      new Set(n.links.filter((l) => l.to[way] && l.w >= width).map((l) => l.to)).size;
+    const check = [...this.nodes.values()];
+    for (let n = check.pop(); n; n = check.pop()) {
+      if (!n[way] || open(n) > 1) continue;
+      n[way] = false;
+      for (const l of n.links) if (l.to[way]) check.push(l.to);
+    }
   }
 
   /** Whether this one stays at home at the present hour. */
@@ -124,42 +157,70 @@ export class LaneSim {
     return ((v.id * 0.618034) % 1) >= this.busy;
   }
 
-  /** A ride of some 400 metres from a corner at a fitting distance, or null. */
-  private ride(kind: VehicleKind, x: number, z: number, near: number): Path | null {
+  /** Set out from a corner at a fitting distance; false where there is none just now. */
+  private ride(v: Rider, x: number, z: number, near: number): boolean {
     const reach = Math.ceil(FAR / CELL);
     const cx = Math.floor(x / CELL) + Math.floor((this.rand() * 2 - 1) * reach);
     const cz = Math.floor(z / CELL) + Math.floor((this.rand() * 2 - 1) * reach);
     const list = this.cells.get(`${cx},${cz}`);
-    if (!list) return null;
-    let at = list[Math.floor(this.rand() * list.length)]!;
+    if (!list) return false;
+    const at = list[Math.floor(this.rand() * list.length)]!;
     const d = Math.hypot(at.x - x, at.z - z);
-    if (d < near || d > FAR || !at.links.length) return null;
-    const big = kind === 'car' || kind === 'microbus';
-    const line: XZ[] = [[at.x, at.z]];
-    let from: Node | null = null;
+    if (d < near || d > FAR || !at[wayOf(v)] || (near > 12 && this.seen(at.x, at.z))) return false;
+    v.line = [[at.x, at.z]];
+    v.from = null;
+    v.to = at;
+    this.goOn(v);
+    return true;
+  }
+
+  /** Choose the next few hundred metres, at every corner rather straight on than round it. */
+  private goOn(v: Rider) {
+    const way = wayOf(v);
+    const width = way === 'throughWide' ? WIDE : 0;
+    let at = v.to!;
     let [dx, dz] = [0, 0];
-    let long = 0;
-    while (long < 420) {
-      const ways: { to: Node; w: number; k: number }[] = at.links
-        .filter((l) => l.to !== from && (!big || l.w >= 4.5))
-        .map((l) => {
-          const len = Math.hypot(l.to.x - at.x, l.to.z - at.z) || 1;
-          const on = ((l.to.x - at.x) * dx + (l.to.z - at.z) * dz) / len;
-          return { ...l, k: long && on < -0.5 ? 0 : 0.35 + this.rand() + on * 0.55 };
-        })
-        .filter((l) => l.k > 0);
-      if (!ways.length) break;
-      const next = ways.reduce((a, b) => (b.k > a.k ? b : a));
-      const len = Math.hypot(next.to.x - at.x, next.to.z - at.z) || 1;
-      [dx, dz] = [(next.to.x - at.x) / len, (next.to.z - at.z) / len];
-      from = at;
-      at = next.to;
-      line.push([at.x, at.z]);
+    if (v.from) {
+      const len = Math.hypot(at.x - v.from.x, at.z - v.from.z) || 1;
+      [dx, dz] = [(at.x - v.from.x) / len, (at.z - v.from.z) / len];
+    }
+    for (let long = 0; long < AHEAD;) {
+      let next: Node | null = null;
+      let best = -Infinity;
+      for (const l of at.links) {
+        if (l.to === v.from || !l.to[way] || l.w < width) continue;
+        const len = Math.hypot(l.to.x - at.x, l.to.z - at.z) || 1;
+        const on = v.from ? ((l.to.x - at.x) * dx + (l.to.z - at.z) * dz) / len : 0;
+        // Doubling back only where there is nothing else.
+        const k = (on < -0.5 ? -9 : 0.35) + this.rand() + on * 0.55;
+        if (k > best) [best, next] = [k, l.to];
+      }
+      if (!next) break;
+      const len = Math.hypot(next.x - at.x, next.z - at.z) || 1;
+      [dx, dz] = [(next.x - at.x) / len, (next.z - at.z) / len];
+      v.from = at;
+      v.to = at = next;
+      v.line.push([at.x, at.z]);
       long += len;
     }
-    if (long < 60) return null;
-    const off = big ? 0.75 : 1.1;
-    return new Path(left(line, off), 4);
+    v.path = new Path(left(v.line, way === 'throughWide' ? 0.75 : 1.1), 4);
+  }
+
+  /** Nearly there: the way goes on. What lies well behind is forgotten. */
+  private extend(v: Rider) {
+    const old = v.path!;
+    let back = 0;
+    let keep = v.line.length - 1;
+    const behind = old.length - v.s + 30;
+    while (keep > 0 && back < behind) {
+      const [a, b] = [v.line[keep]!, v.line[--keep]!];
+      back += Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+    v.line = v.line.slice(keep);
+    const [x, z] = old.at(v.s, this.p);
+    this.goOn(v);
+    // The same spot on the new way, which begins with the last stretch of the old one.
+    v.s = v.path!.nearest(x, z, back + 20);
   }
 
   /** Free road ahead, up to `look` metres. */
@@ -209,12 +270,10 @@ export class LaneSim {
       if (!v.path) {
         v.parked = true;
         if (this.resting(v) || starts-- <= 0) continue;
-        let path: Path | null = null;
-        for (let k = 0; k < (jumped ? 8 : 2) && !path; k++)
-          path = this.ride(v.kind, x, z, jumped ? 12 : NEAR);
-        if (!path) continue;
-        v.path = path;
-        v.s = jumped ? this.rand() * path.length * 0.5 + 2 : 2;
+        let out = false;
+        for (let k = 0; k < (jumped ? 8 : 4) && !out; k++) out = this.ride(v, x, z, jumped ? 12 : NEAR);
+        if (!out) continue;
+        v.s = jumped ? this.rand() * AHEAD * 0.5 + 2 : 2;
         v.speed = v.pace * 0.7;
         v.fade = v.stuck = v.push = v.aside = 0;
         this.pose(v);
@@ -222,11 +281,11 @@ export class LaneSim {
         v.parked = !v.path;
         continue;
       }
-      const left2 = v.path.length - v.s;
+      if (v.path.length - v.s < MORE) this.extend(v);
       const away = Math.hypot(v.x - x, v.z - z);
-      const leaving = left2 < 7 || away > GONE || this.resting(v);
+      const leaving = away > GONE || (this.resting(v) && !this.seen(v.x, v.z));
       v.fade = Math.min(1, Math.max(0, v.fade + (leaving ? -dt : dt) / 0.9));
-      if ((leaving && v.fade === 0) || left2 < 1) {
+      if (leaving && v.fade === 0) {
         v.path = null;
         v.parked = true;
         continue;
@@ -271,6 +330,9 @@ export class LaneSim {
     v.z = (az + bz) / 2 - v.dx * v.aside;
   }
 }
+
+const wayOf = (v: LaneVehicle) =>
+  v.kind === 'car' || v.kind === 'microbus' ? 'throughWide' : 'through';
 
 /** The line moved `by` metres to the left of travel, a point every few metres. */
 function left(line: readonly XZ[], by: number): XZ[] {

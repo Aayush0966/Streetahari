@@ -1230,13 +1230,13 @@ export function vehicle(model: Model): Vehicle3D {
   return v;
 }
 
-/** Many of one model: a colour and `aDrive` (wheels, steering, brakes) for each. */
+/** Many of one model: a colour and `aDrive` (wheels, steering, brakes, how far gone) for each. */
 export function fleet(model: Model, level: Level, most: number) {
   const { material, [level]: shape } = vehicle(model);
   const geometry = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(shape.attributes)) geometry.setAttribute(name, a);
   geometry.boundingSphere = shape.boundingSphere;
-  const drive = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3);
+  const drive = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
   geometry.setAttribute('aDrive', drive);
   const mesh = new THREE.InstancedMesh(geometry, material, most);
   mesh.setColorAt(0, new THREE.Color('#ffffff'));

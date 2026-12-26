@@ -39,11 +39,11 @@ export class Path {
     return out;
   }
 
-  /** Arc length of the point on the path nearest to (x, z). */
-  nearest(x: number, z: number) {
+  /** Arc length of the point on the path nearest to (x, z), looking no further than `within`. */
+  nearest(x: number, z: number, within = Infinity) {
     let best = Infinity;
     let at = 0;
-    for (let i = 0; i <= this.length; i++) {
+    for (let i = 0; i <= Math.min(this.length, within); i++) {
       const d = (this.xz[i * 2]! - x) ** 2 + (this.xz[i * 2 + 1]! - z) ** 2;
       if (d < best) {
         best = d;

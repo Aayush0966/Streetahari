@@ -1,5 +1,6 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useI18n, type Key } from '../i18n';
+import type { Gpu } from '../world/gpu';
 import { FESTIVAL_NAMES, WEATHER_NAMES, type FestivalName, type WeatherName } from '../world/moods';
 import { QUALITIES, type Quality } from '../world/quality';
 import type { World } from '../world/World';
@@ -30,6 +31,8 @@ interface Props {
   onShare: () => void;
   muted: boolean;
   onSound: () => void;
+  names: boolean;
+  onNames: (on: boolean) => void;
   quality: Quality;
   onQuality: (q: Quality) => void;
   onHelp: () => void;
@@ -83,8 +86,17 @@ export function Menu(p: Props) {
   const { t, lang, setLang } = useI18n();
   const { open, onOpen } = p;
   const [times, setTimes] = useState<SunTimes>({ sunrise: 360, sunset: 1080 });
+  const [gpu, setGpu] = useState<Gpu | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useDismiss(box, open, () => onOpen(false));
+  // Also when a notice opens it.
+  const { worldRef } = p;
+  useEffect(() => {
+    const world = worldRef.current;
+    if (!open || !world) return;
+    setTimes(world.sunTimes());
+    setGpu(window.matchMedia('(pointer: coarse)').matches ? null : world.gpu);
+  }, [open, worldRef]);
   const then = (fn: () => void) => () => {
     fn();
     onOpen(false);
@@ -98,11 +110,10 @@ export function Menu(p: Props) {
         title={t('menu.button')}
         aria-expanded={open}
         onClick={() => {
-          if (p.worldRef.current) setTimes(p.worldRef.current.sunTimes());
           onOpen(!open);
         }}
       >
-        <Icon name={open ? 'close' : 'menu'} />
+        <Icon name={open ? 'close' : 'settings'} />
       </button>
       {open && (
         <div className="panel menu-panel" role="group" aria-label={t('menu.button')}>
@@ -149,12 +160,28 @@ export function Menu(p: Props) {
             </Tile>
           </div>
           <Pick
+            name="names"
+            label="menu.names"
+            options={[
+              { id: 'off', label: 'names.off' },
+              { id: 'on', label: 'names.on' },
+            ]}
+            value={p.names ? 'on' : 'off'}
+            onPick={(v) => p.onNames(v === 'on')}
+          />
+          <Pick
             name="quality"
             label="menu.quality"
             options={QUALITIES.map((id) => ({ id, label: `quality.${id}` as const }))}
             value={p.quality}
             onPick={p.onQuality}
           />
+          {gpu && (
+            <p className="fine menu-gpu">
+              {t('gpu.name', { name: gpu.name })}{' '}
+              {gpu.kind !== 'card' && t(gpu.kind === 'software' ? 'gpu.software' : 'gpu.builtin')}
+            </p>
+          )}
           <button type="button" className="link menu-help" onClick={p.onHelp}>
             {t('menu.help')}
           </button>

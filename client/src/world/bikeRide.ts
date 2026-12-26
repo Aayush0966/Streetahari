@@ -232,12 +232,7 @@ export class BikeRide {
     this.near = [];
     this.bike.place(at.x, at.z, heading);
     this.cam.yaw = heading;
-    if (!this.model) {
-      this.model = new Motorbike();
-      this.shadow = new BikeShadow(this.model.root);
-      this.group.add(this.model.root, this.shadow.mesh);
-    }
-    this.model.pose(0, this.pose());
+    this.build().pose(0, this.pose());
     this.on = this.group.visible = true;
     this.note = null;
     this.litIn = 0;
@@ -312,10 +307,11 @@ export class BikeRide {
     for (const v of this.traffic())
       if (Math.hypot(v.x - bike.x, v.z - bike.z) < 13) this.near.push(v);
     const input = this.input();
-    // Past the last houses the road is only a drawing: the bike runs out of puff.
+    // Past the last houses the bike runs out of puff, down to a pace for turning round. Where
+    // the town ends for good, the collision world holds it.
     const out = beyondTown(bike.x, bike.z);
     if (out > 0 && beyondTown(bike.x + bike.dx, bike.z + bike.dz) > out) {
-      const limit = Math.max(0, 1 - out / 12) * 8;
+      const limit = Math.max(2.4, (1 - out / 12) * 8);
       if (bike.speed > limit) input.brake = Math.max(input.brake, 0.6);
       if (bike.speed >= limit) input.throttle = 0;
     }
@@ -394,6 +390,21 @@ export class BikeRide {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+  }
+
+  private build() {
+    if (!this.model) {
+      this.model = new Motorbike();
+      this.shadow = new BikeShadow(this.model.root);
+      this.group.add(this.model.root, this.shadow.mesh);
+    }
+    return this.model;
+  }
+
+  /** Make the motorbike while the city loads, not when the visitor gets on it. */
+  prepare(renderer: THREE.WebGLRenderer) {
+    this.build();
+    this.shadow!.draw(renderer, { x: 0, y: 0, z: 0, dx: 1, dz: 0 }, new THREE.Vector3(0, 1, 0), 1);
   }
 
   /** Lamps, glow and shadow, once the camera stands. */

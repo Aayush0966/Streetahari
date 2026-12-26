@@ -9,6 +9,12 @@ import { moonPosition, skyDirection, sunPosition, type MoonState, type SkyBody }
 
 /** 0 by day, 1 in full night; shaders (lit windows, street lamps) read it. */
 export const NIGHT = { value: 0 };
+/** By moonlight the eye hardly sees green: every piece of open land follows this, or its edge shows. */
+export const MOONLIT_GLSL = /* glsl */ `
+uniform float uNight;
+vec3 moonlit(vec3 land) {
+  return mix(land, vec3(dot(land, vec3(0.3, 0.55, 0.15))) * 0.6, 0.72 * uNight);
+}`;
 
 export interface Daylight {
   sun: SkyBody;

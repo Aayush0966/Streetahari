@@ -45,6 +45,8 @@ const uniforms = {
   /** Beyond it: the light among houses in general (mean, and how much more from above). */
   uBounceFar: { value: new THREE.Color() },
   uBounceTop: { value: new THREE.Color() },
+  /** Lamps and shop windows, over the town as a whole. */
+  uBounceLamps: { value: new THREE.Color() },
 };
 
 /** Light arriving at `p` on a surface facing `n`, as irradiance / π. */
@@ -56,6 +58,7 @@ uniform float uBounceOpen;
 uniform vec2 uBounceAt;
 uniform vec3 uBounceFar;
 uniform vec3 uBounceTop;
+uniform vec3 uBounceLamps;
 const float bounceLevels[${LEVELS.length}] = float[](${glslFloats(LEVELS)});
 vec2 bounceUv(vec2 cell, int level) {
   vec2 q = clamp(cell, 0.5, ${(GRID - 0.5).toFixed(1)});
@@ -69,7 +72,8 @@ float bounceLobe(vec4 s, vec3 n) {
   float a = (1.0 - r) / (1.0 + r), p = 1.0 + 2.0 * r;
   return s.x * (a + (1.0 - a) * (p + 1.0) * pow(max(q, 1e-4), p));
 }
-void bounceAt(vec3 p, out vec4 r, out vec4 g, out vec4 b) {
+// far: 1 where it is seen from so far off that the window's edge would show.
+void bounceAt(vec3 p, float far, out vec4 r, out vec4 g, out vec4 b) {
   vec2 off = p.xz - uBounceAt;
   vec2 cell = (off + ${HALF.toFixed(1)}) * ${(GRID / (HALF * 2)).toFixed(6)};
   int k = 0;
@@ -80,9 +84,11 @@ void bounceAt(vec3 p, out vec4 r, out vec4 g, out vec4 b) {
   g = mix(texture2D(uBounceG, lo), texture2D(uBounceG, hi), f);
   b = mix(texture2D(uBounceB, lo), texture2D(uBounceB, hi), f);
   float gone = smoothstep(${(HALF * 0.8).toFixed(1)}, ${(HALF * 0.98).toFixed(1)}, max(abs(off.x), abs(off.y)));
-  r = mix(r, vec4(uBounceFar.r, 0.0, uBounceTop.r, 0.0), gone);
-  g = mix(g, vec4(uBounceFar.g, 0.0, uBounceTop.g, 0.0), gone);
-  b = mix(b, vec4(uBounceFar.b, 0.0, uBounceTop.b, 0.0), gone);
+  gone = max(gone, far);
+  vec3 mean = uBounceFar + uBounceLamps * (1.0 - smoothstep(300.0, 1300.0, length(p.xz)));
+  r = mix(r, vec4(mean.r, 0.0, uBounceTop.r, 0.0), gone);
+  g = mix(g, vec4(mean.g, 0.0, uBounceTop.g, 0.0), gone);
+  b = mix(b, vec4(mean.b, 0.0, uBounceTop.b, 0.0), gone);
 }`;
 
 const TRACE = /* glsl */ `
@@ -104,7 +110,7 @@ vec2 townUv(vec2 p) { return (p - uTownAt + ${HALF.toFixed(1)}) / ${(HALF * 2).t
 float heightAt(vec2 p) { return texture(uTown, townUv(p)).a; }
 vec3 ambient(vec3 p, vec3 n) {
   vec4 r, g, b;
-  bounceAt(p, r, g, b);
+  bounceAt(p, 0.0, r, g, b);
   return vec3(bounceLobe(r, n), bounceLobe(g, n), bounceLobe(b, n));
 }
 vec3 sky(vec3 d) {
@@ -223,16 +229,28 @@ function patchLighting() {
     sunShadow,
     `${sunShadow}
     #if defined( BOUNCE ) && UNROLLED_LOOP_INDEX == 0
-      directLight.color *= moverLight( cameraPosition - transformDirectionByInverseViewMatrix( vViewPosition, viewMatrix ) * length( vViewPosition ) );
+      if ( FACES_SUN ) directLight.color *= moverLight( cameraPosition - transformDirectionByInverseViewMatrix( vViewPosition, viewMatrix ) * length( vViewPosition ) );
     #endif`,
   );
+  // Walls that face away from the sun are dark whatever stands in its way.
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(
+    '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap',
+    '( directLight.visible && receiveShadow && FACES_SUN ) ? getShadow( directionalShadowMap',
+  );
+  THREE.ShaderChunk[pars] += /* glsl */ `
+#ifdef SURFACE
+  #define FACES_SUN dot( geometryNormal, directLight.direction ) > 0.0
+#else
+  #define FACES_SUN true
+#endif
+`;
   THREE.ShaderChunk[maps] += /* glsl */ `
 #if defined( BOUNCE ) && defined( RE_IndirectDiffuse )
 {
   vec3 bounceP = cameraPosition - transformDirectionByInverseViewMatrix( vViewPosition, viewMatrix ) * length( vViewPosition );
   vec3 bounceN = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
   vec4 bR, bG, bB;
-  bounceAt( bounceP + bounceN * 1.3, bR, bG, bB );
+  bounceAt( bounceP + bounceN * 1.3, smoothstep( 450.0, 1200.0, length( vViewPosition ) ), bR, bG, bB );
   irradiance = PI * vec3( bounceLobe( bR, bounceN ), bounceLobe( bG, bounceN ), bounceLobe( bB, bounceN ) );
   iblIrradiance = vec3( 0.0 );
   #if defined( RE_IndirectSpecular )
@@ -306,6 +324,7 @@ export class BounceLight {
       uBounceAt: { value: uniforms.uBounceAt.value.set(0, 0).clone() },
       uBounceFar: uniforms.uBounceFar,
       uBounceTop: uniforms.uBounceTop,
+      uBounceLamps: uniforms.uBounceLamps,
       uTownAt: { value: this.townAt },
     });
   }
@@ -417,6 +436,7 @@ export class BounceLight {
       .lerp(L.horizon, 0.75)
       .multiplyScalar(power * 1.15);
     (u.uShopE!.value as THREE.Color).setRGB(1, 0.66, 0.36).multiplyScalar(0.34 * L.lamps);
+    uniforms.uBounceLamps.value.setRGB(1, 0.6, 0.3).multiplyScalar(0.07 * L.lamps);
     // A street in general: half its sky is houses, which are lit like the ground.
     const sun = (u.uSunE!.value as THREE.Color)
       .clone()

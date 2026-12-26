@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { MOONLIT_GLSL, NIGHT } from './daylight';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import type { Green } from './green';
 import type { BuildingRecord, Ring } from './phase0';
+import { NOISE_GLSL, noiseUniform } from './noise';
 import { ROAD_MAP_GLSL, roadMapUniform } from './roadMap';
 
 /**
@@ -74,13 +76,7 @@ export function buildGroundAO(
 
 /** Shared with the reflections in lens.ts, so puddles are in the same places. */
 export const GROUND_NOISE = /* glsl */ `
-float gHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-float gNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(gHash(i), gHash(i + vec2(1, 0)), u.x),
-             mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), u.x), u.y);
-}
+${NOISE_GLSL}
 /** Noise that stays even far from the origin, for the finest detail. */
 float gCell(vec2 p) {
   vec3 q = fract(p.xyx * 0.1031);
@@ -92,11 +88,6 @@ float gGrit(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(gCell(i), gCell(i + vec2(1, 0)), u.x),
              mix(gCell(i + vec2(0, 1)), gCell(i + vec2(1, 1)), u.x), u.y);
-}
-float gFbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { v += a * gNoise(p); p = p * 2.03 + 11.7; a *= 0.5; }
-  return v;
 }
 /** 0 dry … 1 standing water; the whole surface shines a little when wet. */
 float gPuddle(vec2 p, float wet) {
@@ -274,11 +265,11 @@ vec3 groundDetail(vec3 base) {
  * tyres keep their tracks dark and smooth.
  */
 export const ROAD_WEAR = /* glsl */ `
-void roadWear(inout vec3 colour, inout vec3 relief, inout float gloss, vec3 skin, vec2 p, vec2 gx, vec2 gy) {
+void roadWear(inout vec3 colour, inout vec3 relief, inout float gloss, vec3 skin, vec2 p, vec2 gx, vec2 gy, float wideSide, float px, bool slant) {
   float edge = gEdge.x, across = gEdge.y - edge;
-  vec4 mid = cloud(p, gx, gy, 6.0);
+  vec4 mid = cloud(p, wideSide, 6.0);
   // Away from the edge nothing of it can show.
-  vec4 small = edge < 2.0 ? cloud(p, gx, gy, 1.7) : vec4(0.5);
+  vec4 small = edge < 2.0 ? cloud(p, wideSide, 1.7) : vec4(0.5);
   // Tyre tracks, two to a lane of about 3.3 m, on roads wide enough to have lanes.
   float lane = abs(fract(across / 3.3) - 0.5) * 3.3;
   float track = exp(-pow((lane - 0.82) / 0.36, 2.0)) * smoothstep(3.0, 5.0, gEdge.y) * smoothstep(0.9, 1.6, edge);
@@ -296,7 +287,7 @@ void roadWear(inout vec3 colour, inout vec3 relief, inout float gloss, vec3 skin
   colour *= 1.0 - 0.5 * smoothstep(0.14, 0.03, ragged) * (1.0 - gone);
   if (gone > 0.0) {
     vec3 verge = gVerge(p), earth, stones;
-    lay(3, p, gx, gy, false, earth, stones);
+    lay(3, p, gx, gy, px, slant, false, earth, stones);
     float under = smoothstep(-0.28, 0.0, ragged);
     colour = mix(colour, verge * earth * (1.0 - 0.3 * under), gone);
     relief = mix(relief, stones, gone);
@@ -318,6 +309,8 @@ export function applyGroundDetail(
   };
   material.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
+    shader.uniforms.uNoise = noiseUniform();
+    shader.uniforms.uNight = NIGHT;
     shader.uniforms.uGroundAO = { value: ao };
     shader.uniforms.uRoadMap = roadMapUniform;
     shader.uniforms.uHasAO = { value: ao ? 1 : 0 };
@@ -328,10 +321,10 @@ export function applyGroundDetail(
         '#include <begin_vertex>\nvGroundW = (modelMatrix * vec4(transformed, 1.0)).xz;',
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${DETAIL}`)
+      .replace('#include <common>', `#include <common>\n${DETAIL}\n${MOONLIT_GLSL}`)
       .replace(
         '#include <color_fragment>',
-        '#include <color_fragment>\ndiffuseColor.rgb = groundDetail(diffuseColor.rgb);\ndiffuseColor.a *= 1.0 - smoothstep(0.25, 0.75, gField);',
+        '#include <color_fragment>\ndiffuseColor.rgb = groundDetail(diffuseColor.rgb);\ndiffuseColor.rgb = mix(diffuseColor.rgb, moonlit(diffuseColor.rgb), smoothstep(80.0, 500.0, distance(vec3(vGroundW.x, 0.0, vGroundW.y), cameraPosition)));\ndiffuseColor.a *= 1.0 - smoothstep(0.25, 0.75, gField);',
       )
       .replace(
         '#include <opaque_fragment>',
@@ -349,6 +342,6 @@ export function applyGroundDetail(
         #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () => `itahari-ground-v7-${kind}-${ao ? 'ao' : 'noao'}`;
+  material.customProgramCacheKey = () => `itahari-ground-v8-${kind}-${ao ? 'ao' : 'noao'}`;
   material.needsUpdate = true;
 }

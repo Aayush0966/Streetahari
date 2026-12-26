@@ -63,5 +63,8 @@ THREE.ShaderChunk.fog_fragment = /* glsl */ `
     fogFactor *= FOG_LIFT;
   #endif
   vec3 fogAir = mix(fogColor * vec3(0.66, 0.86, 1.16), fogColor, smoothstep(0.3, 1.0, fogFactor));
+  #ifdef FOG_TINT
+    fogAir = FOG_TINT;
+  #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogAir, fogFactor);
 #endif`;

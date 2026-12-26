@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lamplight, lightMap } from './lightMaps';
 
 /**
  * Street lights after dark: an LED head on every concrete pole and solar lamp already in
@@ -13,29 +14,13 @@ const SOURCES: Record<string, THREE.Vector3> = {
   'solar light poles': new THREE.Vector3(0, 0.42, 0), // unit cylinder scaled to the 5.4 m pole
 };
 
-function glowTexture() {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.55)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 export class NightLights {
   readonly group = new THREE.Group();
   private readonly bulb = new THREE.MeshBasicMaterial({ color: '#8d8c86' });
   private readonly halo: THREE.PointsMaterial;
   private readonly pool: THREE.MeshBasicMaterial;
-  private readonly texture: THREE.Texture | null;
+  private readonly spill = lightMap(lamplight);
+  private readonly glow = lightMap((u, v) => lamplight(u, v, 22));
   readonly count: number;
 
   constructor(scene: THREE.Object3D, extra: readonly THREE.Vector3[] = []) {
@@ -55,19 +40,18 @@ export class NightLights {
       }
     });
     this.count = heads.length;
-    this.texture = glowTexture();
     this.halo = new THREE.PointsMaterial({
       color: '#ffd9a0',
-      size: 3.2,
-      map: this.texture,
+      size: 4.5,
+      map: this.glow,
       transparent: true,
       opacity: 0,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     this.pool = new THREE.MeshBasicMaterial({
-      color: '#ffb866',
-      map: this.texture,
+      color: '#ffc78c',
+      map: this.spill,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -83,7 +67,7 @@ export class NightLights {
       heads.length,
     );
     const pools = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2),
+      new THREE.PlaneGeometry(17, 17).rotateX(-Math.PI / 2),
       this.pool,
       heads.length,
     );
@@ -104,7 +88,7 @@ export class NightLights {
     this.group.visible = this.count > 0;
     this.bulb.color.set('#8d8c86').lerp(new THREE.Color(3.2, 2.7, 1.9), on);
     this.halo.opacity = 0.85 * on;
-    this.pool.opacity = 0.5 * on;
+    this.pool.opacity = 0.28 * on;
     this.group.children.slice(1).forEach((o) => (o.visible = on > 0.01));
   }
 
@@ -115,6 +99,7 @@ export class NightLights {
     this.bulb.dispose();
     this.halo.dispose();
     this.pool.dispose();
-    this.texture?.dispose();
+    this.spill.dispose();
+    this.glow.dispose();
   }
 }
