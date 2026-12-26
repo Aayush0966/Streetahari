@@ -15,9 +15,9 @@ const HALF = 8000;
 
 export function buildLand() {
   const map = new THREE.Texture();
-  const arrived = fillPicture(map, '/textures/land.webp').catch((err: unknown) =>
-    console.warn('the land is not loaded', err),
-  );
+  const arrived = fillPicture(map, '/textures/land.webp')
+    .catch((err: unknown) => console.warn('the land is not loaded', err))
+    .then(() => map);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 16;
   const mat = new THREE.MeshLambertMaterial({ map });

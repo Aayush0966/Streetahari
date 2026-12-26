@@ -118,9 +118,9 @@ export class Admission {
     group.visible = true; // on no layer the camera looks at
     this.queue = [...list];
     return new Promise<void>((resolve) => {
-      // A hidden tab has no frames to do it in.
+      // A page nobody sees has no frames to do it in.
       const alone = window.setInterval(() => {
-        if (performance.now() - this.fed > 400) this.feed(4e6);
+        if (performance.now() - this.fed > 200) this.hand(4e6);
       }, 50);
       this.done = () => {
         window.clearInterval(alone);
@@ -130,13 +130,17 @@ export class Admission {
         }
         resolve();
       };
-      if (!list.length) this.feed(0);
+      if (!list.length) this.hand(0);
     });
   }
 
   /** Once a frame, before the picture is drawn: hand over up to `limit` bytes. */
   feed(limit: number) {
     this.fed = performance.now();
+    this.hand(limit);
+  }
+
+  private hand(limit: number) {
     if (!this.done) return;
     const { renderer, camera, scene } = this;
     const batch: Waiting[] = [];

@@ -1,4 +1,4 @@
-import { asset } from '../kit/asset';
+import type { Texture } from 'three';
 
 /**
  * How green the city is, spot by spot, from the satellite picture the land is drawn with
@@ -51,26 +51,21 @@ export function greenness(green: number, blue: number) {
   return Math.min(1, Math.max(0, (0.98 - ratio) / 0.46));
 }
 
-export async function loadGreen(): Promise<Green | null> {
-  try {
-    const img = new Image();
-    img.crossOrigin = 'anonymous'; // asked for like the texture of the land, so fetched once
-    img.src = asset('/textures/land.webp');
-    await img.decode();
-    const per = img.width / LAND;
-    const size = Math.round(HALF * 2 * per);
-    const from = Math.round(img.width / 2 - size / 2);
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    if (!g) return null;
-    g.drawImage(img, from, from, size, size, 0, 0, size, size);
-    const px = g.getImageData(0, 0, size, size).data;
-    const level = new Uint8ClampedArray(size * size);
-    for (let i = 0; i < level.length; i++)
-      level[i] = greenness(px[i * 4 + 1]!, px[i * 4 + 2]!) * 255;
-    return new Green(level, size);
-  } catch {
-    return null;
-  }
+/** Read from the picture the land wears, once that is here (it hangs upside down, for the card). */
+export function readGreen({ image }: Texture): Green | null {
+  const img = image as ImageBitmap | null;
+  if (!img?.width) return null;
+  const per = img.width / LAND;
+  const size = Math.round(HALF * 2 * per);
+  const from = Math.round(img.width / 2 - size / 2);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g) return null;
+  g.setTransform(1, 0, 0, -1, 0, size);
+  g.drawImage(img, from, img.height - from - size, size, size, 0, 0, size, size);
+  const px = g.getImageData(0, 0, size, size).data;
+  const level = new Uint8ClampedArray(size * size);
+  for (let i = 0; i < level.length; i++) level[i] = greenness(px[i * 4 + 1]!, px[i * 4 + 2]!) * 255;
+  return new Green(level, size);
 }

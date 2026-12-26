@@ -56,7 +56,7 @@ import { Houses } from './houses';
 import { buildLaneRoads, laneMaterial, unpaved } from './laneRoads';
 import { loadPlaces } from './places';
 import { Animals, loadAnimals } from './animals';
-import { loadGreen, type Green } from './green';
+import { readGreen, type Green } from './green';
 import { streamSteps } from './streams';
 import { Clutter, floorOf, loadProps, strewSteps } from './clutter';
 import { hangNames, Streetside } from './streetside';
@@ -328,7 +328,7 @@ export class World {
   /** The view from the air is complete, though the streets may still be going up. */
   private aerial = false;
   private early: EarlyTown | null = null;
-  private landArrived: Promise<void> = Promise.resolve();
+  private landArrived: Promise<THREE.Texture> | null = null;
   /** The page around us plans the flight here (arrival/protocol.ts); null for everyone else. */
   private link: Link | null = null;
   private trip: Trip | null = null;
@@ -1690,9 +1690,8 @@ export class World {
       north,
       extras: loadExtras(signal),
       places: loadPlaces(signal),
-      green: loadGreen(),
       leaves: Promise.all([leafPicture.load(), palmPicture.load()]),
-      land: this.landArrived,
+      green: this.landArrived!.then(readGreen),
     };
   }
 
@@ -1766,7 +1765,6 @@ export class World {
       files.green,
       files.north,
       files.leaves,
-      files.land,
     ]);
     this.abort.signal.throwIfAborted();
     this.link?.signal('assets-ready');

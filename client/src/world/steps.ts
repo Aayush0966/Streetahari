@@ -15,7 +15,7 @@ export function run<T>(steps: Steps<T>): T {
 /** After the next picture, or soon where there are none (a hidden tab). */
 export const breathe = () =>
   new Promise<void>((resolve) => {
-    const id = window.setTimeout(resolve, 60);
+    const id = window.setTimeout(resolve, 40);
     requestAnimationFrame(() => {
       window.clearTimeout(id);
       window.setTimeout(resolve);
