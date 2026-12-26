@@ -27,8 +27,12 @@ float puffs(vec3 p) { return texture(uPuffs, p / 32.0).r; }
 /** How cloudy the sky is over this spot: scattered cumulus, and a thick bank on the way down. */
 float cloudCover(vec2 p) {
   float wide = texture(uPuffs, vec3(p.x * 0.0042 + uWind * 0.00004, 0.37, p.y * 0.0042)).r;
-  float near = exp(-dot(p - CLOUD_BANK, p - CLOUD_BANK) / 9.0);
-  return max(mix(0.30, 0.62, smoothstep(0.35, 0.72, wide)) * uCover, near * 1.25 * min(1.0, uCover * 1.4));
+  vec2 to = p - CLOUD_BANK;
+  // The bank has a ragged outline and smaller heaps gathered round it.
+  float ragged = texture(uPuffs, vec3(p.x * 0.021, 0.71, p.y * 0.021)).r - 0.5;
+  float near = exp(-dot(to, to) / 11.0 * exp(-4.0 * ragged));
+  float round = 0.80 * exp(-dot(to, to) / 90.0);
+  return max(max(mix(0.30, 0.62, smoothstep(0.35, 0.72, wide)), round) * uCover, near * 1.25 * min(1.0, uCover * 1.4));
 }
 float cloudAt(vec3 p, float cover, bool fine) {
   float h = (p.y - CLOUD_LOW) / (CLOUD_HIGH - CLOUD_LOW);
@@ -73,8 +77,8 @@ vec4 marchCloud(vec3 eye, vec3 ray, float dither, vec3 haze) {
     }
     float h = (p.y - CLOUD_LOW) / (CLOUD_HIGH - CLOUD_LOW);
     // Light bounces many times inside: shadows are deep blue-grey, never black.
-    float sunlit = 0.66 * exp(-shade * 21.0) + 0.34 * exp(-shade * 4.5);
-    vec3 light = vec3(1.0, 0.93, 0.83) * sunlit * silver * 1.75;
+    float sunlit = 0.66 * exp(-shade * 24.0) + 0.34 * exp(-shade * 5.5);
+    vec3 light = vec3(1.0, 0.93, 0.83) * sunlit * silver * 2.25;
     light += mix(vec3(0.43, 0.51, 0.62), vec3(0.60, 0.72, 0.87), sqrt(h)) * 0.80;
     light = 1.0 - exp(-light * 1.55);
     light = mix(light, haze, 1.0 - exp(-t * 0.018));
