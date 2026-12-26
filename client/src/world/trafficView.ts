@@ -14,6 +14,7 @@ import {
 } from '../sim/traffic';
 import { BikeRules } from '../sim/bikeRules';
 import { LaneSim, type LaneLine, type LaneVehicle } from '../sim/lanes';
+import type { Steps } from './steps';
 
 /**
  * Draws the moving traffic (sim/traffic.ts): the models of kit/vehicles.ts, in full close by
@@ -192,11 +193,18 @@ export class Traffic {
   }
 
   /** Null when the mapped roads don't fit the junction plan: the streets then stay still. */
-  static create(roads: readonly RoadLine[], lanes: readonly LaneLine[] = []): Traffic | null {
+  static *steps(
+    roads: readonly RoadLine[],
+    lanes: readonly LaneLine[] = [],
+  ): Steps<Traffic | null> {
     const routes = buildRoutes(roads);
     if (!routes) return null;
     const sim = new TrafficSim(routes, COUNT, mulberry32(20260));
-    for (let t = -20; t < 0; t += 0.1) sim.step(0.1, t + cycleLength()); // queues already formed
+    for (let t = -20; t < 0; t += 0.1) {
+      yield;
+      sim.step(0.1, t + cycleLength()); // queues already formed
+    }
+    yield;
     return new Traffic(sim, routes, new LaneSim(lanes, IN_LANES, COUNT, mulberry32(515)));
   }
 

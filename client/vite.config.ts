@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { cachePlugin } from './cachePlugin.ts';
+import { cachePlugin, versionless } from './cachePlugin.ts';
 
 /**
  * Release pages get a strict Content Security Policy: only this site's own scripts (plus the Apogee analytics tracker),
@@ -32,7 +32,7 @@ const csp: Plugin = {
 export default defineConfig({
   plugins: [react(), csp, cachePlugin()],
   server: { port: 5173 },
-  worker: { format: 'es' },
+  worker: { format: 'es', plugins: () => [versionless()] },
   // three.js alone is ~600 kB minified; keep the initial download under about 4–6 MB.
   // No source maps in release builds: the shipped code stays minified only.
   build: { target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 1500 },

@@ -6,6 +6,7 @@ import { cityDistance } from './cityBounds';
 import type { CollisionWorld } from './collision';
 import type { RoadRecord } from './phase0';
 import type { TownIndex } from './townIndex';
+import { run, type Steps } from './steps';
 
 /**
  * What stands about along the streets: plastic chairs, gas cylinders, rice sacks, crates, water
@@ -113,7 +114,9 @@ function draw(kinds: Record<string, Kind>, roll: number): [string, Kind] {
 }
 
 /** Decides what stands where; the same every time. */
-export function strew(site: Site): Placed[] {
+export const strew = (site: Site) => run(strewSteps(site));
+
+export function* strewSteps(site: Site): Steps<Placed[]> {
   const { roads, town, collider, inTraffic, taken, floor } = site;
   const out: Placed[] = [];
   const cells = new Map<string, { x: number; z: number; r: number }[]>();
@@ -152,6 +155,7 @@ export function strew(site: Site): Placed[] {
     if (k.solid) collider.addCircle(x, z, k.solid, 0, 1, 6);
   };
   for (const r of roads) {
+    yield;
     const busy = r.w >= 10 ? 1 : r.w >= 6 ? 0.6 : 0.36;
     for (let i = 0; i + 3 < r.pts.length; i += 2) {
       const [ax, az, bx, bz] = r.pts.slice(i, i + 4) as [number, number, number, number];

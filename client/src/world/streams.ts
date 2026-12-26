@@ -7,6 +7,7 @@ import { splitMesh } from '../kit/split';
 import { ribbonMesh } from './laneRoads';
 import type { StreamRecord } from './places';
 import type { TownIndex } from './townIndex';
+import type { Steps } from './steps';
 
 /**
  * Tengra Khola and the irrigation canals and ditches: water between low earth banks with
@@ -63,11 +64,11 @@ export interface Streams {
   trees: TreeSpot[];
 }
 
-export function buildStreams(
+export function* streamSteps(
   streams: readonly StreamRecord[],
   town: TownIndex,
   windTime: THREE.IUniform<number>,
-): Streams {
+): Steps<Streams> {
   const group = new THREE.Group();
   group.name = 'streams';
   const rand = mulberry32(818);
@@ -87,6 +88,7 @@ export function buildStreams(
   const damp = new THREE.Color('#4E4633');
   const green = new THREE.Color('#5F7838');
   for (const s of streams) {
+    yield;
     const big = s.w > 3;
     const half = s.w / 2;
     // From the outside in: foot of the bank, its crest, the water's edge, under the water.

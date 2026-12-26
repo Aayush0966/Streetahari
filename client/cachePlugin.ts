@@ -7,7 +7,25 @@ import type { HtmlTagDescriptor, Plugin } from 'vite';
 const VERSIONS = 'virtual:versions';
 
 /** Asked for by the page itself, before the code that reads them has even arrived. */
-const EARLY = ['/tiles/phase0.json', '/tiles/extras.json', '/people/people.bin'];
+const EARLY = ['/tiles/phase0.json', '/tiles/extras.json'];
+
+/** What the view from the air is made of (World.request). The rest comes when that stands. */
+const AERIAL = [
+  ...EARLY,
+  '/tiles/colours.json',
+  '/tiles/places.json',
+  '/tiles/region.json',
+  '/tiles/region.bin',
+  '/fixes/buildings.json',
+  '/textures/land.webp',
+  '/textures/region.webp',
+  '/textures/himalaya.webp',
+  '/textures/leaves.webp',
+  '/textures/palms.webp',
+  '/textures/facades.json',
+  '/textures/facades.webp',
+];
+const STREETS = ['/tiles/animals.json', '/people/people.bin', '/models/props.bin'];
 
 /** Hosts squeeze text on the way out but not these; kit/asset.ts opens them again. */
 const SQUEEZE = ['/people/people.bin', '/models/props.bin'];
@@ -71,6 +89,31 @@ export function cachePlugin(): Plugin {
           fileName: path.slice(1),
           source: gzipSync(readFileSync(join(publicDir, path)), { level: 9 }),
         });
+      // What Apogee reads before it opens the city in a frame: which of its messages this version
+      // understands (arrival/protocol.ts), and how much there is to download for each stage.
+      const world = Object.values(bundle).find((f) => f.type === 'chunk' && f.name === 'World');
+      const weigh = (paths: string[]) =>
+        paths
+          .filter((path) => versions[path])
+          .map((path) => ({
+            url: address(path),
+            bytes: gzipSync(readFileSync(join(publicDir, path))).length,
+          }));
+      const code =
+        world?.type === 'chunk'
+          ? [{ url: `/${world.fileName}`, bytes: gzipSync(world.code).length }]
+          : [];
+      const stages = { aerial: [...code, ...weigh(AERIAL)], streets: weigh(STREETS) };
+      this.emitFile({
+        type: 'asset',
+        fileName: 'arrival-manifest.json',
+        source: JSON.stringify({
+          version: createHash('sha256').update(JSON.stringify(stages)).digest('hex').slice(0, 10),
+          protocol: 1,
+          entry: '/?arrival=flight',
+          ...stages,
+        }),
+      });
       const files = [
         ...Object.keys(bundle).map((f) => `/${f}`),
         ...Object.keys(versions).map(address),
@@ -87,3 +130,10 @@ export function cachePlugin(): Plugin {
     },
   };
 }
+
+/** Workers are bundled on their own and fetch nothing: they need no addresses. */
+export const versionless = (): Plugin => ({
+  name: 'itahari-versionless',
+  resolveId: (id) => (id === VERSIONS ? `\0${VERSIONS}` : null),
+  load: (id) => (id === `\0${VERSIONS}` ? 'export default {}' : null),
+});

@@ -6,6 +6,7 @@ import { NIGHT } from './daylight';
 import type { LandmarkRecord } from './phase0';
 import { RoadTraffic, STEP } from './roadTraffic';
 import { along, FLAT, type RegionData } from './region';
+import type { Steps } from './steps';
 
 /**
  * What you see when you rise above Itahari and look north: the Charkose Jhadi, eight
@@ -835,30 +836,45 @@ export class North {
   readonly places: LandmarkRecord[];
   private far = false;
   private readonly homes: { o: THREE.Object3D; at: THREE.Sphere }[] = [];
-  private readonly woods: Woods[];
   private readonly traffic: RoadTraffic;
-  /** Every how many grid lines the hills are drawn on; heights must be asked for the same. */
-  private readonly skip: number;
-  private readonly textures: THREE.Texture[];
 
-  constructor(
-    private readonly region: RegionData,
-    picture: THREE.Texture,
-    /** Everything on a computer; a lighter country on a phone. */
-    fine: boolean,
-  ) {
-    this.group.name = 'the north';
+  /** `fine`: everything on a computer; a lighter country on a phone. */
+  static *steps(region: RegionData, picture: THREE.Texture, fine: boolean): Steps<North> {
     picture.colorSpace = THREE.SRGBColorSpace;
     picture.anisotropy = 8;
-    const skip = (this.skip = fine ? 1 : 2);
+    const skip = fine ? 1 : 2;
     const look: GroundLook = { picture, ...fields(region), region };
-    this.textures = [picture, look.slopes, look.wood];
-    this.woods = [
-      buildRoadside(region, skip, fine),
-      buildGardens(region, skip, fine),
-      buildHilltop(region, skip, fine),
-    ];
+    yield;
+    const woods = [buildRoadside(region, skip, fine)];
+    yield;
+    woods.push(buildGardens(region, skip, fine));
+    yield;
+    woods.push(buildHilltop(region, skip, fine));
+    yield;
     const houses = buildHouses(region, skip, fine);
+    yield;
+    const parts: THREE.Object3D[] = buildGround(region, groundMaterial(look, false), skip);
+    yield;
+    parts.push(...buildCanopy(region, groundMaterial(look, true), skip, skip));
+    yield;
+    parts.push(...buildRoads(region, skip), ...woods.map((w) => w.group), houses);
+    yield;
+    parts.push(buildLamps(region, skip), buildTowers(region, skip));
+    yield;
+    return new North(region, skip, fine, [picture, look.slopes, look.wood], woods, houses, parts);
+  }
+
+  private constructor(
+    private readonly region: RegionData,
+    /** Every how many grid lines the hills are drawn on; heights must be asked for the same. */
+    private readonly skip: number,
+    fine: boolean,
+    private readonly textures: THREE.Texture[],
+    private readonly woods: Woods[],
+    houses: THREE.Object3D,
+    parts: THREE.Object3D[],
+  ) {
+    this.group.name = 'the north';
     this.traffic = new RoadTraffic(
       along(region.doc.highway, STEP)
         .filter((p) => p.z < -1100)
@@ -867,16 +883,7 @@ export class North {
       'traffic to Dharan',
       (eye) => eye.z < -900 || eye.y > 400,
     );
-    this.group.add(
-      ...buildGround(region, groundMaterial(look, false), skip),
-      ...buildCanopy(region, groundMaterial(look, true), skip, skip),
-      ...buildRoads(region, skip),
-      ...this.woods.map((w) => w.group),
-      houses,
-      buildLamps(region, skip),
-      buildTowers(region, skip),
-      this.traffic.mesh,
-    );
+    this.group.add(...parts, this.traffic.mesh);
     this.places = [
       this.place('itahari', 0, 0),
       ...region.doc.places.map((p) => this.place(p.id, p.x, p.z)),

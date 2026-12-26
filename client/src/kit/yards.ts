@@ -8,6 +8,7 @@ import { frontWall, type HousePlan } from './housePlan';
 import { RAIL_CELLS } from './panelAtlas';
 import { mulberry32 } from './random';
 import type { TreeSpot } from './trees';
+import type { Steps } from '../world/steps';
 
 /**
  * Houses that stand back from their lane get what such houses have in Itahari: a low
@@ -32,16 +33,18 @@ export interface Yard {
 }
 
 /** Which houses have a yard, and where exactly; by house. */
-export function planYards(
+export function* yardSteps(
   plans: Iterable<HousePlan>,
   town: TownIndex,
   collider?: CollisionWorld,
   /** Whether to put the new walls in the collision world too. */
   solid = true,
-): Map<string, Yard> {
+): Steps<Map<string, Yard>> {
   const taken = new TownIndex([], []);
   const yards = new Map<string, Yard>();
+  let n = 0;
   for (const plan of plans) {
+    if (++n % 16 === 0) yield;
     if (plan.kind !== 'house' && plan.kind !== 'modern') continue;
     const front = frontWall(plan);
     if (!front || front.role !== 'street' || front.len < 4) continue;

@@ -22,6 +22,7 @@ import {
   compileSurveyLots,
   type SurveyConfigDoc,
 } from './chowkSurvey';
+import { run } from '../world/steps';
 
 const defaultSurvey = surveyJson as unknown as ChowkSurveyDoc;
 const defaultConfig = surveyConfigJson as unknown as SurveyConfigDoc;
@@ -37,7 +38,9 @@ export function getSurveyDynamicSigns(
  * Build data-driven storefronts, walkable footways and observed road details around
  * Itahari Chowk from survey/chowk-photo-survey.json plus mapped footprints and roads.
  */
-export function buildChowkRows(
+export const buildChowkRows = (...a: Parameters<typeof chowkRowSteps>) => run(chowkRowSteps(...a));
+
+export function* chowkRowSteps(
   buildings: BuildingRecord[],
   map: THREE.Texture,
   collider: CollisionWorld | null,
@@ -61,6 +64,7 @@ export function buildChowkRows(
   let ledBillboard: AnimatedBillboard | null = null;
 
   for (const { spec, record, ring } of compileSurveyLots(buildings, survey, config)) {
+    yield;
     try {
       const { elevs, doors, top } = buildLot(spec, ring, buckets, collider);
       for (const d of doors) entrances.push({ name: spec.name, ...d });
@@ -88,7 +92,9 @@ export function buildChowkRows(
     }
   }
 
+  yield;
   group.add(...buckets.meshes(map, 'chowk rows'));
+  yield;
 
   const paving = rowsList.flatMap((row) => {
     const list = faces.get(row.name) ?? [];
@@ -123,6 +129,7 @@ export function buildChowkRows(
     group.add(curb);
   }
 
+  yield;
   const turn = config.carriageways?.southeastTurn ?? [];
   if (roads.length) {
     const pavement = buildSurveyCarriageways(config.carriageways ?? {});

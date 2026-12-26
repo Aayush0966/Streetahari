@@ -70,9 +70,10 @@ export function roadLines(
 
 export const roadMapUniform = { value: null as THREE.Texture | null };
 
-export function buildRoadMap(lines: readonly Line[]): THREE.DataTexture {
+/** `bytes` from drawRoadMap, which a worker can do. */
+export function buildRoadMap(bytes: Uint8Array): THREE.DataTexture {
   const { size } = ROAD_MAP;
-  const tex = new THREE.DataTexture(drawRoadMap(lines), size, size, THREE.RGFormat);
+  const tex = new THREE.DataTexture(bytes as Uint8Array<ArrayBuffer>, size, size, THREE.RGFormat);
   tex.minFilter = tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   roadMapUniform.value = tex;

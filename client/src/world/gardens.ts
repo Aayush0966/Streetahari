@@ -5,20 +5,21 @@ import { pointInPolygon, type CollisionWorld } from './collision';
 import type { Green } from './green';
 import type { CityPlaces } from './places';
 import type { TownIndex } from './townIndex';
+import type { Steps } from './steps';
 
 /**
  * Trees of the gardens between the houses. The canopy map only knows the tall ones; the rest
  * are put where the satellite sees green, in the open and off the lanes: mango, guava and
  * litchi, with betel-nut palms and bananas by the walls, as round every house of the Terai.
  */
-export function plantGardens(o: {
+export function* gardenSteps(o: {
   green: Green | null;
   town: TownIndex;
   collider: CollisionWorld;
   real: CityPlaces;
   /** Those the canopy map sees. */
   known: readonly TreeSpot[];
-}): TreeSpot[] {
+}): Steps<TreeSpot[]> {
   const rand = mulberry32(3303);
   const out: TreeSpot[] = [];
   const open = o.real.grounds.filter(
@@ -39,7 +40,8 @@ export function plantGardens(o: {
     return true;
   };
   const gap = 9;
-  for (let u = -1040; u < 1040; u += gap)
+  for (let u = -1040; u < 1040; u += gap) {
+    yield;
     for (let v = -1040; v < 1040; v += gap) {
       const x = u + rand() * gap;
       const z = v + rand() * gap;
@@ -63,5 +65,6 @@ export function plantGardens(o: {
       out.push(t);
       file(t);
     }
+  }
   return out;
 }

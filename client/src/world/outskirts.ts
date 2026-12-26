@@ -1,4 +1,4 @@
-import { asset } from '../kit/asset';
+import { fillPicture } from '../kit/picture';
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import { NIGHT } from './daylight';
@@ -13,8 +13,11 @@ import type { CityExtras } from './extras';
 
 const HALF = 8000;
 
-export function buildLand(): THREE.Mesh {
-  const map = new THREE.TextureLoader().load(asset('/textures/land.webp'));
+export function buildLand() {
+  const map = new THREE.Texture();
+  const arrived = fillPicture(map, '/textures/land.webp').catch((err: unknown) =>
+    console.warn('the land is not loaded', err),
+  );
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 16;
   const mat = new THREE.MeshLambertMaterial({ map });
@@ -159,7 +162,7 @@ export function buildLand(): THREE.Mesh {
   ground.position.y = -0.05;
   ground.receiveShadow = true;
   ground.name = 'ground';
-  return ground;
+  return { land: ground, arrived };
 }
 
 /** Flat ribbons along polylines: [width, x, z, x, z, …] in metres. */

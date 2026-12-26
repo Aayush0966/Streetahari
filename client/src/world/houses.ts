@@ -4,14 +4,17 @@ import type { FacadeAtlas } from '../kit/facadeAtlas';
 import { buildGables, DetailKit, dressHouse, Pieces } from '../kit/houseDetails';
 import { planHouse, type HousePlan } from '../kit/housePlan';
 import { buildRoofProps, pickUnfinished } from '../kit/roofProps';
-import { buildLawns, planYards, type Yard } from '../kit/yards';
+import { buildLawns, yardSteps, type Yard } from '../kit/yards';
 import { BlockStream, type Budget } from './blockStream';
-import { buildBuildingBlocks } from './buildings';
+import { blockMesh, buildingBlockMesh, groupInBlocks } from './buildings';
+import { createFacadeMaterial } from '../kit/facadeMaterial';
+import type { EarlyTown } from './earlyTown';
 import type { CollisionWorld } from './collision';
 import type { CityExtras } from './extras';
 import type { Fixes } from './fixes';
 import { applyGroundDetail } from './groundShading';
 import type { BuildingRecord } from './phase0';
+import { run, type Steps } from './steps';
 import type { TownIndex } from './townIndex';
 
 interface Site {
@@ -21,6 +24,8 @@ interface Site {
   roofs: CityExtras['roofs'];
   collider: CollisionWorld;
   groundAO: THREE.Texture | null;
+  /** Walls that stand already, made while the visitor was still on the way. */
+  early?: EarlyTown | null;
 }
 
 /** Balconies, signs and yards come in small blocks, what stands on the roofs in larger ones. */
@@ -59,10 +64,13 @@ export class Houses {
     }),
   );
 
-  constructor(
-    private readonly site: Site,
-    fixes: Fixes,
-  ) {
+  static *steps(site: Site, fixes: Fixes): Steps<Houses> {
+    const houses = new Houses(site);
+    yield* houses.raise(fixes, true);
+    return houses;
+  }
+
+  private constructor(private readonly site: Site) {
     this.group.name = 'houses';
     this.outline.name = 'chosen building';
     this.outline.visible = false;
@@ -90,10 +98,13 @@ export class Houses {
       if (slab && mesh) mesh.add(slab);
       return mesh ?? null;
     });
-    this.build(fixes, true);
   }
 
-  build(fixes: Fixes, first = false) {
+  build(fixes: Fixes) {
+    run(this.raise(fixes, false));
+  }
+
+  private *raise(fixes: Fixes, first: boolean): Steps<void> {
     const { records, atlas, town, roofs, collider, groundAO } = this.site;
     for (const o of [...this.group.children]) {
       if (o === this.outline || o === this.near.group || o === this.roofs.group) continue;
@@ -102,18 +113,27 @@ export class Houses {
         if (c instanceof THREE.Mesh) c.geometry.dispose();
       });
     }
-    const plans = new Map(
-      records
-        .filter((b) => !atlas?.index.has(b.id))
-        .map((b) => [b.id, planHouse(b, { town, tin: roofs[b.id], fix: fixes[b.id] })]),
-    );
+    const early = first ? this.site.early : null;
+    const plans = new Map<string, HousePlan>();
+    let n = 0;
+    const often = () => ++n % 24 === 0;
+    for (const b of records) {
+      if (atlas?.index.has(b.id)) continue;
+      const made = early?.standing(b);
+      plans.set(b.id, made ?? planHouse(b, { town, tin: roofs[b.id], fix: fixes[b.id] }));
+      if (!made && often()) yield;
+    }
     this.plans = plans;
     // What one can bump into has to be there from the start, wherever the visitor lands.
     if (first) {
       const dry = new Pieces(false);
-      for (const plan of plans.values()) dressHouse(plan, dry, town, collider);
+      for (const plan of plans.values()) {
+        dressHouse(plan, dry, town, collider);
+        if (often()) yield;
+      }
     }
-    this.yards = planYards(plans.values(), town, collider, first);
+    this.yards = yield* yardSteps(plans.values(), town, collider, first);
+    yield;
     const lawns = buildLawns(this.yards.values());
     if (lawns) {
       applyGroundDetail(lawns.material as THREE.MeshLambertMaterial, 'grass', groundAO);
@@ -136,9 +156,19 @@ export class Houses {
       if ((plan?.kind ?? b.a) === 'shed') sheds.push(b);
       else file(this.atRoof, this.roofs, b, b);
     }
-    this.blocks = [...buildBuildingBlocks(records, atlas, plans).values()];
+    yield;
+    const walls = early?.material ?? createFacadeMaterial(atlas);
+    this.blocks = [];
+    for (const [key, block] of groupInBlocks(records)) {
+      const kept = early?.take(key, block);
+      this.blocks.push(
+        kept ? blockMesh(kept, walls) : buildingBlockMesh(block, atlas, walls, plans),
+      );
+      if (!kept) yield;
+    }
     const gables = buildGables(plans.values());
     if (gables) this.group.add(gables);
+    yield;
     // Tin roofs give the town its colours from the air, so those of the sheds always show.
     const tin = buildRoofProps(sheds, plans, null);
     tin.name = 'shed roofs';

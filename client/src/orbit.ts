@@ -1,7 +1,8 @@
 // Only Orbit can request a parked arrival. Shared links still work as ordinary
 // Streetahari links, including when they are opened outside the frame.
 export function orbitParent(framed: boolean, query: string, referrer: string) {
-  if (!framed || !referrer || new URLSearchParams(query).get('arrival') !== 'orbit') return null;
+  const arrival = new URLSearchParams(query).get('arrival');
+  if (!framed || !referrer || (arrival !== 'orbit' && arrival !== 'flight')) return null;
   const { origin } = new URL(referrer);
   if (origin === 'https://apogee.lowkeybuilds.dev') return origin;
   // The Apogee project's own production Vercel domain (not team-suffixed).

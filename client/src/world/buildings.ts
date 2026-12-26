@@ -214,6 +214,18 @@ export function buildBuildingsMesh(
   material = createFacadeMaterial(atlas),
   plans?: Plans,
 ): THREE.Mesh {
+  const mesh = new THREE.Mesh(buildingsGeometry(buildings, atlas, plans), material);
+  mesh.name = 'buildings';
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function buildingsGeometry(
+  buildings: readonly BuildingRecord[],
+  atlas?: Pick<FacadeAtlas, 'index'> | null,
+  plans?: Plans,
+) {
   const parts = buildings.flatMap((b) =>
     buildingGeometry(b, atlas?.index.get(b.id), plans?.get(b.id)),
   );
@@ -221,12 +233,7 @@ export function buildBuildingsMesh(
   parts.forEach((g) => g.dispose());
   if (!merged) throw new Error('could not merge building geometry');
   merged.computeBoundingSphere();
-
-  const mesh = new THREE.Mesh(merged, material);
-  mesh.name = 'buildings';
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+  return merged;
 }
 
 /** Bytes where bytes will do: the walls of ten thousand houses are the city's largest data. */
@@ -255,11 +262,7 @@ const FAR_BLOCK = 200;
 const NEAR_HALF = 400;
 
 /** Merge nearby buildings so the renderer can skip whole blocks outside the view. */
-export function buildBuildingBlocks(
-  buildings: readonly BuildingRecord[],
-  atlas?: FacadeAtlas | null,
-  plans?: Plans,
-) {
+export function groupInBlocks(buildings: readonly BuildingRecord[]) {
   const blocks = new Map<string, BuildingRecord[]>();
   for (const building of buildings) {
     const ring = building.polys[0]?.[0];
@@ -269,6 +272,15 @@ export function buildBuildingBlocks(
     if (block) block.push(building);
     else blocks.set(key, [building]);
   }
+  return blocks;
+}
+
+export function buildBuildingBlocks(
+  buildings: readonly BuildingRecord[],
+  atlas?: FacadeAtlas | null,
+  plans?: Plans,
+) {
+  const blocks = groupInBlocks(buildings);
   const material = createFacadeMaterial(atlas);
   return new Map(
     Array.from(blocks, ([key, block]) => [key, buildingBlockMesh(block, atlas, material, plans)]),
@@ -282,14 +294,29 @@ export function buildingBlock(x: number, z: number) {
   return `${near ? 'n' : 'f'}${Math.floor(x / size)},${Math.floor(z / size)}`;
 }
 
+/** What a block's walls look like to the graphics card. Runs in a worker too. */
+export function buildingBlockGeometry(
+  block: readonly BuildingRecord[],
+  atlas: Pick<FacadeAtlas, 'index'> | null | undefined,
+  plans?: Plans,
+) {
+  const geometry = compact(buildingsGeometry(block, atlas, plans));
+  geometry.computeBoundingBox();
+  return geometry;
+}
+
 export function buildingBlockMesh(
-  block: BuildingRecord[],
+  block: readonly BuildingRecord[],
   atlas: FacadeAtlas | null | undefined,
   material: THREE.MeshLambertMaterial,
   plans?: Plans,
 ) {
-  const mesh = buildBuildingsMesh(block, atlas, material, plans);
-  compact(mesh.geometry);
-  mesh.geometry.computeBoundingBox();
+  return blockMesh(buildingBlockGeometry(block, atlas, plans), material);
+}
+
+export function blockMesh(geometry: THREE.BufferGeometry, material: THREE.Material) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'buildings';
+  mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
