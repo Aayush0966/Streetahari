@@ -62,6 +62,7 @@ export function WorldCanvas({
           onYears: (y) => on().onYears?.(y),
           onPin: (id) => on().onPin?.(id),
           onTakeover: () => on().onTakeover?.(),
+          onArrival: (step) => on().onArrival?.(step),
         });
         worldRef.current = world;
         world.setLanguage(latest.current.lang);

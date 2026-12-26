@@ -1,15 +1,24 @@
 import { orbitParent } from '../orbit';
-import { asset } from '../kit/asset';
+import { Link } from '../arrival/link';
+import type { FromApogee } from '../arrival/protocol';
+import { Trip } from '../arrival/trip';
+import { CloudPass } from '../arrival/clouds';
+import { CLOUD } from '../arrival/path';
+import { loadPicture } from '../kit/picture';
+import { Admission } from './admission';
+import { earlySteps, type EarlyRequest } from './aerial';
+import { askEarlyTown, EarlyTown, hireWorker } from './earlyTown';
+import { breathe, Work } from './steps';
 import { standStill } from '../kit/still';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildCentralPlaza, loadPlazaDetails, plazaFootprint } from '../kit/centralPlaza';
 import { buildJunction } from '../kit/chowkJunction';
 import { loadAitabareBoards } from '../kit/aitabareBoards';
-import { buildAitabare } from '../kit/aitabarePath';
+import { aitabareSteps } from '../kit/aitabarePath';
 import { loadChowkRows } from '../kit/chowkKit';
 import { buildChowkMonument, MONUMENT_HEIGHT } from '../kit/chowkMonument';
-import { buildChowkRows, getSurveyDynamicSigns } from '../kit/chowkRows';
+import { chowkRowSteps, getSurveyDynamicSigns, type buildChowkRows } from '../kit/chowkRows';
 import { buildPoliceStation } from '../kit/policeStation';
 import { buildBishalBazaar, loadBazaarBoards } from '../kit/bishalBazaar';
 import { buildRadhaKrishnaMandir } from '../kit/radhaKrishnaMandir';
@@ -48,14 +57,14 @@ import { Houses } from './houses';
 import { buildLaneRoads, laneMaterial, unpaved } from './laneRoads';
 import { loadPlaces } from './places';
 import { Animals, loadAnimals } from './animals';
-import { loadGreen, type Green } from './green';
-import { buildStreams } from './streams';
-import { Clutter, floorOf, loadProps, strew } from './clutter';
+import { readGreen, type Green } from './green';
+import { streamSteps } from './streams';
+import { Clutter, floorOf, loadProps, strewSteps } from './clutter';
 import { hangNames, Streetside } from './streetside';
 import { Nameboards } from '../kit/nameboards';
 import { buildGrounds } from '../kit/grounds';
 import { cullFar } from '../kit/split';
-import { plantGardens } from './gardens';
+import { gardenSteps } from './gardens';
 import { buildTownGround } from './townGround';
 import { buildLand, buildOutskirts } from './outskirts';
 import { TownIndex } from './townIndex';
@@ -168,6 +177,8 @@ export interface WorldCallbacks {
   onYears?: (years: YearsState | null) => void;
   /** A story or photo standing in the city was chosen. */
   onPin?: (id: string) => void;
+  /** The flight from space or back to it, when Apogee is around the city. */
+  onArrival?: (step: 'flying' | 'landed' | 'leaving') => void;
   /** First touch, click or key: the opening move is over. */
   onTakeover?: () => void;
 }
@@ -188,7 +199,13 @@ const prefersReducedMotion = () =>
 const MEASURED = new Set(['gob25d', 'gob25d_low', 'mapped_height']);
 
 // From the air the haze only takes the far fields; the higher you rise, the further you see.
-const airFog = (height: number) => [900 + height, 25000 + height * 11] as const;
+const airFog = (height: number): [number, number] => [900 + height, 25000 + height * 11];
+/** Straight down from the clouds there is more air in the way than along the streets. */
+const airFromSpace = (air: [number, number], height: number) => {
+  const k = THREE.MathUtils.smoothstep(height, 300, 2000);
+  air[0] *= 1 - k;
+  air[1] += (15000 - air[1]) * k;
+};
 const NEAR_PLANE = 0.3;
 /** What lets a page make sound, on computers and on phones. */
 const WAKES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
@@ -228,6 +245,13 @@ const TAP_PX = 8;
 // Low enough that the hills and the snow behind them stand over the roofs.
 const HOME = { position: new THREE.Vector3(132, 116, 296), target: new THREE.Vector3(2, 22, -8) };
 const HOME_FROM = new THREE.Vector3(300, 420, 760);
+/** Metres from the chowk at which zooming out becomes the flight back to space. */
+const OUT = 2300;
+/** The hour of the flight, in minutes: the sun stands where it does in the clouds. */
+const FLIGHT_HOUR = 15 * 60 + 15;
+/** Bytes a frame may send to the graphics card while it is being watched, and while not. */
+const SEEN_BYTES = 1.5e6;
+const HIDDEN_BYTES = 6e6;
 const STREET_VIEW = 4; // shared views from below this height are on foot
 /** "You are here" reaches this far from a landmark. */
 const NEAR = { ground: 55, air: 90 };
@@ -236,15 +260,9 @@ const compass = (dx: number, dz: number) => ((Math.atan2(dx, -dz) * 180) / Math.
 const FIRST_VIEW = 0.74;
 const LIGHTING = 0.86;
 
-const breathe = () =>
-  new Promise<void>((resolve) => {
-    // Let the page paint between the heavy steps; hidden tabs have no animation frames.
-    const id = window.setTimeout(resolve, 60);
-    requestAnimationFrame(() => {
-      window.clearTimeout(id);
-      window.setTimeout(resolve);
-    });
-  });
+type Progress = (p: number, stage?: LoadingStage) => void;
+type Air = Awaited<ReturnType<World['raiseAir']>>;
+type Streets = Awaited<ReturnType<World['raiseStreets']>>;
 
 /** `?cam=px,py,pz,tx,ty,tz` from a shared link, checked and kept inside the world. */
 function parseCam(spec: string | null) {
@@ -328,6 +346,23 @@ export class World {
     document.referrer,
   );
   private awaitingOrbit = false;
+  /** The view from the air is complete, though the streets may still be going up. */
+  private aerial = false;
+  private early: EarlyTown | null = null;
+  private landArrived: Promise<THREE.Texture> | null = null;
+  /** The page around us plans the flight here (arrival/protocol.ts); null for everyone else. */
+  private link: Link | null = null;
+  private trip: Trip | null = null;
+  private clouds: CloudPass | null = null;
+  private order: Extract<FromApogee, { apogee: 'clock' }> | null = null;
+  private gentle = false;
+  /** Nobody sees the city: it is built, or kept, but not drawn. */
+  private parked = false;
+  private drew = false;
+  /** The visitor sees the weather and the hour of the flight until they choose their own. */
+  private flightDay = false;
+  private readonly work: Work;
+  private readonly admission: Admission;
   private arrivalComplete: (() => void) | null = null;
   private orbitExitSent = false;
 
@@ -374,6 +409,8 @@ export class World {
       },
       { capture: true, signal: this.abort.signal },
     );
+    // The way out begins well under the clouds; the old hand-over far above them.
+    const edge = this.link ? OUT : 10500;
     let last = this.orbit.getDistance();
     this.orbit.addEventListener('change', () => {
       const range = this.orbit.getDistance();
@@ -381,9 +418,10 @@ export class World {
       last = range;
       if (
         !outward ||
-        range < 10500 ||
-        !this.ready ||
+        range < edge ||
+        !(this.link ? this.aerial : this.ready) ||
         this.awaitingOrbit ||
+        this.trip ||
         this.orbitExitSent ||
         this.mode !== 'orbit' ||
         this.flight ||
@@ -393,9 +431,84 @@ export class World {
         this.blend.active
       )
         return;
+      if (this.link) return this.leaveForOrbit();
       this.orbitExitSent = true;
       window.parent.postMessage('itahari:leave', host);
     });
+  }
+
+  // ------------------------------------------------------------------- the flight from space
+
+  /** Apogee says where the flight is. The city joins as soon as it has something to show. */
+  private follow(order: Extract<FromApogee, { apogee: 'clock' }>) {
+    if (this.trip?.way === 'out') this.trip = null;
+    this.order = order;
+    this.trip?.steer(order.clock, order.clouds, order.last);
+  }
+
+  private beginArrival({ clock, clouds, last }: Extract<FromApogee, { apogee: 'clock' }>) {
+    this.backToTheAir();
+    this.parked = this.drew = false;
+    this.orbit.enabled = this.keys.enabled = false;
+    this.trip = Trip.in(clock, clouds);
+    if (last) this.trip.steer(clock, clouds, last);
+    this.callbacks.onArrival?.('flying');
+    this.watch.reset();
+  }
+
+  /** Back up through the clouds, from wherever the visitor is. */
+  leaveForOrbit() {
+    if (!this.link || !this.aerial || this.trip?.way === 'out') return;
+    const fov = this.trip ? this.camera.fov : FOV;
+    this.backToTheAir();
+    this.orbit.enabled = this.keys.enabled = false;
+    this.order = null;
+    this.trip = Trip.out(this.camera.position, this.orbit.target, fov);
+    this.callbacks.onArrival?.('leaving');
+  }
+
+  private backToTheAir() {
+    this.endFilm();
+    this.endYears();
+    this.endTour();
+    this.clearPick();
+    if (this.mode !== 'orbit') this.setMode('orbit');
+    this.blend.stop();
+    this.flight = null;
+    this.idle = false;
+  }
+
+  private parkCity() {
+    this.trip = null;
+    this.order = null;
+    this.parked = true;
+    this.sound.mute(true);
+  }
+
+  private stepTrip(dt: number) {
+    const trip = this.trip!;
+    const clock = trip.step(dt, this.camera, this.orbit.target);
+    this.wind = clock;
+    if (trip.way === 'out') this.link?.say({ city: 'leaving', clock });
+    if (!trip.landed) return;
+    this.trip = null;
+    this.orbit.enabled = this.keys.enabled = true;
+    this.orbit.update();
+    this.link?.say({ city: 'landed' });
+    this.callbacks.onArrival?.('landed');
+    this.orbit.maxDistance = OUT * 1.15;
+  }
+  private wind = { s: 0, wind: 0, flow: 0 };
+
+  /** The hands on the camera end the flight early, once the ground is near. */
+  private catchTrip() {
+    if (this.trip?.way !== 'in' || this.camera.position.y > 900) return;
+    this.trip = null;
+    this.camera.fov = FOV;
+    this.camera.updateProjectionMatrix();
+    this.orbit.enabled = this.keys.enabled = true;
+    this.link?.say({ city: 'landed' });
+    this.callbacks.onArrival?.('landed');
   }
 
   arriveFromSpace(done: () => void) {
@@ -436,7 +549,7 @@ export class World {
   private settleLight = false;
   private roadMap: THREE.Texture | null = null;
   private surfaces: { dispose: () => void } | null = null;
-  private parked: ParkedVehicles | null = null;
+  private standing: ParkedVehicles | null = null;
   private town: TownIndex | null = null;
   private tap: { id: number; x: number; y: number; t: number } | null = null;
   private lastTap: { x: number; y: number; t: number } | null = null;
@@ -547,6 +660,7 @@ export class World {
     this.walk.onLockChange((locked) => this.callbacks.onPointerLock?.(locked));
     this.walk.onZoneChange((zone) => this.callbacks.onZone?.(zone));
 
+    const dom0 = this.renderer.domElement;
     this.labels = new LandmarkLabels(container, (id) => this.flyTo(id));
     this.pins = new Pins(container, (id) => this.callbacks.onPin?.(id));
     this.curtain.className = 'curtain';
@@ -555,7 +669,8 @@ export class World {
     // A finger only counts for the browser once it is lifted.
     for (const e of WAKES) window.addEventListener(e, this.wakeSound, true);
     this.orbit.addEventListener('start', () => this.takeOver());
-    this.watchRange();
+    dom0.addEventListener('pointerdown', () => this.catchTrip());
+    dom0.addEventListener('wheel', () => this.catchTrip(), { passive: true });
     this.scene.add(this.pin.group);
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', this.onPointerDown);
@@ -563,11 +678,42 @@ export class World {
     dom.addEventListener('pointerup', this.onPointerUp);
     dom.addEventListener('pointercancel', this.onPointerUp);
 
-    void this.loadCity();
+    this.work = new Work(
+      () => {
+        // Alone behind the loading screen there is no need to hurry back.
+        if (!this.orbitHost) return this.aerial && this.ready ? 5 : 120;
+        const seen = !this.parked && !this.awaitingOrbit && this.aerial;
+        return seen || this.gentle ? 5 : 12;
+      },
+      () => (this.orbitHost ? this.gentle || (this.aerial && !this.parked) : true),
+      this.abort.signal,
+      () => !!this.trip && !this.parked,
+    );
+    this.admission = new Admission(
+      this.renderer,
+      this.scene,
+      this.camera,
+      () => this.fx?.target ?? null,
+      this.work,
+      this.abort.signal,
+    );
+    if (this.orbitHost && new URLSearchParams(location.search).get('arrival') === 'flight') {
+      this.parked = this.flightDay = true;
+      this.timeOverride = FLIGHT_HOUR;
+      this.clouds = new CloudPass(this.desktop ? 26 : 18, 2, this.desktop ? 0.5 : 0.4);
+      this.link = new Link(this.orbitHost, {
+        gentle: (on) => (this.gentle = on),
+        follow: (order) => this.follow(order),
+        leave: () => this.leaveForOrbit(),
+        park: () => this.parkCity(),
+      });
+    }
+    this.watchRange();
     this.buildEnvironment();
     this.applyTier();
+    void this.loadCity();
 
-    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver = new ResizeObserver(() => (this.due.size = true));
     this.resizeObserver.observe(container);
     this.resize();
 
@@ -586,6 +732,7 @@ export class World {
    */
   setTimeOfDay(minutes: number | null, glide = false) {
     this.timeGlide = null;
+    this.flightDay = false;
     this.clockSeconds = Infinity; // apply on the next frame
     const now = itahariMinutes(new Date());
     const to = minutes === null ? now : ((minutes % 1440) + 1440) % 1440;
@@ -1416,9 +1563,18 @@ export class World {
       if (this.abort.signal.aborted) return;
       this.watch.reset();
     }
-    this.applyTier();
+    this.due.tier = true;
   }
   private changing = false;
+  /** A canvas is wiped when it changes size: that waits until the next picture is drawn. */
+  private readonly due = { size: false, tier: false };
+
+  private refit() {
+    const { size, tier } = this.due;
+    this.due.size = this.due.tier = false;
+    if (tier) this.applyTier();
+    else if (size) this.resize();
+  }
 
   private applyTier() {
     const tier = TIERS[this.watch.tier]!;
@@ -1509,7 +1665,8 @@ export class World {
     this.updateSun();
 
     // The real land round the town, from the satellite (outskirts.ts).
-    const land = buildLand();
+    const { land, arrived } = buildLand();
+    this.landArrived = arrived;
     this.scene.add(land);
 
     const town = buildTownGround();
@@ -1532,589 +1689,95 @@ export class World {
     this.scene.add(this.placeholder);
   }
 
-  private async loadCity() {
-    const report = (stage: LoadingStage, progress: number) =>
-      this.callbacks.onStatus?.({ state: 'loading', stage, progress });
-    let lastPaint = performance.now();
-    const progress = async (p: number, stage: LoadingStage = 'streets') => {
-      // Give the loader regular chances to paint without waiting an extra frame
-      // for every small step. Orbit needs every pause for its flight.
-      if (this.orbitHost || performance.now() - lastPaint >= 32 || stage !== 'streets') {
-        report(stage, p);
-        await breathe();
-        lastPaint = performance.now();
-      }
-      return this.abort.signal.aborted;
+  /** Everything the view from the air is made of. The rest is asked for once these are here. */
+  private request() {
+    const { signal } = this.abort;
+    const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    // What the drone photo shows, then what people who know the buildings say.
+    const fixes = Promise.all([loadColours(signal), loadFixes(signal)]).then((layers) =>
+      layerFixes(...layers),
+    );
+    const north = Promise.all([
+      loadRegion(signal),
+      loadPicture('/textures/region.webp'),
+      loadPicture('/textures/himalaya.webp'),
+    ]).catch((err: unknown) => {
+      console.warn('the north is not loaded; the city opens without it', err);
+      return null;
+    });
+    const city = loadPhase0(undefined, signal);
+    const facade = Promise.all([city, loadFacadeDoc()]).then(async ([data, doc]) => ({
+      doc,
+      atlas:
+        doc &&
+        (await createFacadeAtlas(doc, data.buildings, anisotropy).catch((err: unknown) => {
+          console.warn('facade atlas not loaded; procedural facades only', err);
+          return null;
+        })),
+    }));
+    // Whoever waits for it hears about it; until then it is not an unhandled error.
+    facade.catch(() => {});
+    return {
+      city,
+      facade,
+      fixes,
+      north,
+      extras: loadExtras(signal),
+      places: loadPlaces(signal),
+      leaves: Promise.all([leafPicture.load(), palmPicture.load()]),
+      green: this.landArrived!.then(readGreen),
     };
-    report('loading', 0.08);
-    try {
-      const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-      const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
-      const extrasRequest = loadExtras(this.abort.signal);
-      const placesRequest = loadPlaces(this.abort.signal);
-      const greenRequest = loadGreen();
-      const animalsRequest = loadAnimals(this.abort.signal);
-      const propsRequest = loadProps(this.abort.signal);
-      const peopleRequest = loadPeople(this.abort.signal, anisotropy).catch((err: unknown) => {
+  }
+
+  /** What only matters close to the ground: photographed shop fronts, people, animals. */
+  private requestStreets() {
+    const { signal } = this.abort;
+    const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    const sheet = (load: Promise<THREE.Texture>, what: string) =>
+      load.catch((err: unknown) => {
+        console.warn(`${what} not loaded; those lots stay procedural`, err);
+        return null;
+      });
+    return {
+      sheets: Promise.all([
+        sheet(loadPlazaDetails(anisotropy), 'QFX detail sheet'),
+        sheet(loadStreetRow(anisotropy), 'QFX row detail sheet'),
+        sheet(
+          loadChowkRows(anisotropy, [...getSurveyDynamicSigns(), ...sangitSigns]),
+          'Chowk row sheet',
+        ),
+        sheet(loadAitabareBoards(anisotropy), 'Aitabare board sheet'),
+        sheet(loadBazaarBoards(anisotropy), 'Bishal Bazaar board sheet'),
+      ]),
+      animals: loadAnimals(signal),
+      props: loadProps(signal),
+      people: loadPeople(signal, anisotropy).catch((err: unknown) => {
         console.warn('the people are not loaded; the streets stay empty', err);
         return null;
-      });
-      const picture = (file: string) =>
-        new THREE.TextureLoader().loadAsync(asset(`/textures/${file}.webp`));
-      const northRequest = Promise.all([
-        loadRegion(this.abort.signal),
-        picture('region'),
-        picture('himalaya'),
-      ]).catch((err: unknown) => {
-        console.warn('the north is not loaded; the city opens without it', err);
-        return null;
-      });
-      // What the drone photo shows, then what people who know the buildings say.
-      const fixesRequest = Promise.all([
-        loadColours(this.abort.signal),
-        loadFixes(this.abort.signal),
-      ]).then((layers) => layerFixes(...layers));
-      const cityRequest = loadPhase0(undefined, this.abort.signal).then(
-        (data) => ({ data }),
-        (error: unknown) => ({ error }),
-      );
-      const facadeRequest = Promise.all([cityRequest, loadFacadeDoc()]).then(
-        async ([result, doc]) => {
-          const atlas =
-            'data' in result && doc && !this.abort.signal.aborted
-              ? await createFacadeAtlas(doc, result.data.buildings, anisotropy).catch(
-                  (err: unknown) => {
-                    console.warn('facade atlas not loaded; procedural facades only', err);
-                    return null;
-                  },
-                )
-              : null;
-          return { result, doc, atlas };
-        },
-      );
-      const [
-        { result, doc, atlas },
-        plazaDetail,
-        rowDetail,
-        rowsTexture,
-        aitabareTexture,
-        bazaarTexture,
-      ] = await Promise.all([
-        facadeRequest,
-        loadPlazaDetails(anisotropy).catch((err: unknown) => {
-          console.warn('QFX detail sheet failed to load', err);
-          return null;
-        }),
-        loadStreetRow(anisotropy).catch((err: unknown) => {
-          console.warn('QFX row detail sheet failed to load', err);
-          return null;
-        }),
-        loadChowkRows(anisotropy, rowSigns).catch((err: unknown) => {
-          console.warn('Chowk row sheet failed to load; those lots stay procedural', err);
-          return null;
-        }),
-        loadAitabareBoards(anisotropy).catch((err: unknown) => {
-          console.warn('Aitabare board sheet failed to load; those lots stay procedural', err);
-          return null;
-        }),
-        loadBazaarBoards(anisotropy).catch((err: unknown) => {
-          console.warn('Bishal Bazaar board sheet failed to load; those lots stay procedural', err);
-          return null;
-        }),
-      ]);
-      if ('error' in result || this.abort.signal.aborted) {
-        plazaDetail?.dispose();
-        rowDetail?.dispose();
-        rowsTexture?.dispose();
-        aitabareTexture?.dispose();
-        bazaarTexture?.dispose();
-        atlas?.texture.dispose();
-        atlas?.table.dispose();
-        if ('error' in result) throw result.error;
-        return;
-      }
-      if (await progress(0.24)) return;
-      this.lightUp();
-      // Only the town inside the owner's limits is modelled; see cityBounds.ts.
-      const { data, townRoads, coreRoads } = trimToCity(result.data);
-      const leaves = [leafPicture.load(), palmPicture.load()];
-      const [real, green] = await Promise.all([placesRequest, greenRequest, ...leaves]);
-      this.green = green;
-      // Facade textures are optional: without them every building stays procedural.
-      const plazaSet = doc?.sets.central_plaza;
-      const footprint = plazaFootprint(
-        data.buildings.filter((b) => b.lm === 'central_plaza'),
-        plazaSet?.front ?? [-0.2924, 0.9563],
-      );
-      const detail = footprint ? plazaDetail : null;
-      const streetRow = footprint ? rowDetail : null;
-      if (!footprint) {
-        plazaDetail?.dispose();
-        rowDetail?.dispose();
-      }
-      this.facadeAtlas = atlas;
-      this.plazaTexture = detail;
-      this.streetRowTexture = streetRow;
-      this.rowsTexture = rowsTexture;
-      this.aitabareTexture = aitabareTexture;
-      this.bazaarTexture = bazaarTexture;
-      const collider = this.collider;
-      collider.hold = (x, z) => holdInTown(x, z);
-      let ordinaryBuildings = data.buildings;
-      // QFX Central Plaza and its street row carry their own painted signage.
-      const surveyed = new Set<string>();
-      const pendingAsphalt: THREE.Mesh[] = [];
-      const lotFootprints: { polys: number[][][] }[] = [];
-      const handBuilt = new Set(
-        data.buildings.filter((b) => b.lm === 'central_plaza').map((b) => b.id),
-      );
-      if (footprint && detail) {
-        const plaza = buildCentralPlaza(footprint, detail, atlas?.texture, plazaSet, collider);
-        this.scene.add(plaza);
-        ordinaryBuildings = data.buildings.filter((b) => b.lm !== 'central_plaza');
-        if (streetRow) {
-          const row = buildQfxStreetRow(ordinaryBuildings, footprint, streetRow, collider);
-          this.scene.add(row.group);
-          for (const id of row.replaced) handBuilt.add(id);
-          ordinaryBuildings = ordinaryBuildings.filter((b) => !row.replaced.has(b.id));
-        }
-        const door = plaza.localToWorld(new THREE.Vector3(12.45, 0, -1.45));
-        const inside = plaza.localToWorld(new THREE.Vector3(12.45, 0, -3));
-        this.entrances.push({
-          name: 'QFX Central Plaza lobby',
-          kind: 'qfx',
-          at: new THREE.Vector2(door.x, door.z),
-          inward: new THREE.Vector2(inside.x - door.x, inside.z - door.z).normalize(),
-        });
-        this.plazaView = {
-          target: plaza.localToWorld(new THREE.Vector3(12.5, 16, 0)),
-          street: plaza.localToWorld(new THREE.Vector3(16, 0, 40)),
-          orbit: plaza.localToWorld(new THREE.Vector3(39, 25, 46)),
-        };
-      }
-      if (rowsTexture) {
-        const rows = buildChowkRows(ordinaryBuildings, rowsTexture, collider, data.roads);
-        this.rowsController = rows;
-        this.scene.add(rows.group);
-        this.entrances.push(...rows.entrances);
-        for (const id of rows.replaced) surveyed.add(id);
-        ordinaryBuildings = ordinaryBuildings.filter((b) => !rows.replaced.has(b.id));
-        const districtShops = buildDistrictFrontages(
-          ordinaryBuildings,
-          rowsTexture,
-          rowSigns,
-          collider,
-        );
-        if (districtShops.meshes.length) this.scene.add(...districtShops.meshes);
-        for (const id of districtShops.replaced) surveyed.add(id);
-        ordinaryBuildings = ordinaryBuildings.filter((b) => !districtShops.replaced.has(b.id));
-      }
-      if (await progress(0.32)) return;
-      if (aitabareTexture) {
-        // Aitabare Path, the Dharan-line corner row and the Gorkha mobile-shop lane.
-        const district = buildAitabare(ordinaryBuildings, aitabareTexture, collider);
-        this.scene.add(district.group);
-        this.entrances.push(...district.entrances);
-        for (const id of district.replaced) surveyed.add(id);
-        ordinaryBuildings = ordinaryBuildings
-          .filter((b) => !district.replaced.has(b.id) && district.reshaped.get(b.id) !== null)
-          .map((b) => district.reshaped.get(b.id) ?? b);
-        const pavement = district.group.getObjectByName('Aitabare carriageways');
-        if (pavement instanceof THREE.Mesh) pendingAsphalt.push(pavement);
-        for (const ring of district.footprints) lotFootprints.push({ polys: [[ring]] });
-        // Area Police Office: barracks, name-panel gate and forecourt (landmark captures).
-        const police = buildPoliceStation(ordinaryBuildings, aitabareTexture, collider);
-        if (police) {
-          this.scene.add(police.group);
-          for (const id of police.replaced) surveyed.add(id);
-          ordinaryBuildings = ordinaryBuildings.filter((b) => !police.replaced.has(b.id));
-        }
-      }
-      if (await progress(0.37)) return;
-      const labelTops: Record<string, number> = {};
-      if (bazaarTexture) {
-        // Bishal Bazaar, the CG building and National Galli (owner's captures, Dec 2026).
-        const bazaar = buildBishalBazaar(ordinaryBuildings, bazaarTexture, collider);
-        this.scene.add(bazaar.group);
-        for (const id of bazaar.replaced) surveyed.add(id);
-        ordinaryBuildings = ordinaryBuildings.filter((b) => !bazaar.replaced.has(b.id));
-        Object.assign(labelTops, bazaar.tops);
-        this.extraLamps.push(...bazaar.lamps);
-        // Shree Radha Krishna Shiva Mandir and the puja market in front (owner's captures).
-        const mandir = buildRadhaKrishnaMandir(ordinaryBuildings, bazaarTexture, collider);
-        if (mandir) {
-          this.scene.add(mandir.group);
-          for (const id of mandir.replaced) surveyed.add(id);
-          ordinaryBuildings = ordinaryBuildings.filter((b) => !mandir.replaced.has(b.id));
-          labelTops.radha_krishna_mandir = mandir.top;
-          this.extraLamps.push(...mandir.lamps);
-        }
-      }
-      for (const lm of data.landmarks)
-        if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
-      for (const b of ordinaryBuildings)
-        for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
-      if (await progress(0.42)) return;
-      this.junction = buildJunction(collider);
-      this.scene.add(this.junction.group);
-      const leftLanes = buildLeftLanes();
-      this.scene.add(leftLanes.group);
-      for (const p of leftLanes.posts) collider.addCircle(p.x, p.z, 0.08, 0, 3, 6);
-      pendingAsphalt.push(leftLanes.surface);
-      // Baked ground AO + dust, potholes, puddles on the flat layers.
-      const yardKinds = new Set(['school', 'pitch', 'buses', 'depot', 'hospital']);
-      const groundAO = buildGroundAO(
-        data.buildings,
-        real.fields,
-        real.grounds.filter((g) => yardKinds.has(g.k)).map((g) => g.ring),
-        green,
-      );
-      if (await progress(0.44)) return;
-      const paved = data.roads.filter((r) => !unpaved(r));
-      this.roadMap = buildRoadMap(roadLines(paved, [{ x: 0, z: 0, r: 58 }]));
-      // The surveyed middle and the highways in detail, the lanes round them in tiles.
-      const wide = new Set(['trunk', 'primary']);
-      const roads = buildRoadsMesh([...coreRoads.filter((r) => !wide.has(r.cls)), ...data.roads.filter((r) => wide.has(r.cls))]); // prettier-ignore
-      const laneLook = { asphalt: laneMaterial(), earth: laneMaterial() };
-      applyGroundDetail(laneLook.asphalt, 'road', groundAO);
-      applyGroundDetail(laneLook.earth, 'track', groundAO);
-      const outer = data.roads
-        .filter((r) => !wide.has(r.cls))
-        .flatMap((r) => clipPolyline(r.pts, 1, (x, z) => 2 - coreDistance(x, z)).map((pts) => ({ ...r, pts }))); // prettier-ignore
-      if (await progress(0.46)) return;
-      const lanes = buildLaneRoads(outer, laneLook);
-      const pond = mainPond(data);
-      if (pond) {
-        const pavilion = data.landmarks.find((lm) => lm.id === 'mechikali_pokhari') ?? null;
-        const solid = (x: number, z: number) => collider.insideSolid(x, z);
-        this.pokhari = new Pokhari(pond, WATER_LEVEL, solid, pavilion);
-        this.scene.add(this.pokhari.group);
-        this.extraLamps.push(...this.pokhari.lamps);
-      }
-      const lamps = this.desktop ? this.pokhari?.lamps : [];
-      const areas = buildAreas(data.areas, this.windTime, lamps);
-      applyGroundDetail(roads.material as THREE.MeshLambertMaterial, 'road', groundAO);
-      for (const a of areas) {
-        if (a.name === 'junction' && a instanceof THREE.Mesh) {
-          applyGroundDetail(a.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
-        }
-      }
-      // The survey's photographed carriageways and aprons get the same asphalt detail.
-      const surveyRoads = this.scene.getObjectByName('Gol Chowk carriageways and service aprons');
-      if (surveyRoads instanceof THREE.Mesh) {
-        applyGroundDetail(surveyRoads.material as THREE.MeshLambertMaterial, 'road', groundAO);
-      }
-      for (const m of pendingAsphalt)
-        applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
-      // The ground again, now that the fields inside the city are known.
-      const bare = this.scene.getObjectByName('town-ground');
-      if (bare) {
-        this.landscape.delete(bare);
-        this.disposeObject(bare);
-      }
-      const town = buildTownGround(real.fields);
-      for (const m of town.children as THREE.Mesh[])
-        applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'earth', groundAO);
-      this.landscape.add(town);
-      this.scene.add(town);
-      this.groundAO = groundAO;
-      this.prepare();
-      if (await progress(0.48)) return;
-      const extras = await extrasRequest;
-      this.sharedFixes = await fixesRequest;
-      const index = new TownIndex([...data.buildings, ...lotFootprints], data.roads);
-      this.town = index;
-      // The ordinary houses: planned from footprint, height, neighbours and roof colour.
-      this.houses = new Houses(
-        { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO },
-        layerFixes(this.sharedFixes, this.fixes),
-      );
-      if (await progress(0.5)) return;
-      // Trees where the canopy map sees them, off the paved chowk and out of the shops.
-      const ponds = data.areas.filter((a) => a.kind === 'water').flatMap((a) => a.polys.map((p) => p[0]!)); // prettier-ignore
-      const dry = (t: TreeSpot) => !ponds.some((ring) => pointInPolygon(ring, t.x, t.z));
-      const trees = treeSpots(extras.trees).filter(
-        (t) =>
-          dry(t) &&
-          !index.building(t.x, t.z) &&
-          !index.onRoad(t.x, t.z, Math.hypot(t.x, t.z) < SURVEY_RADIUS ? 5 : 0.3) &&
-          !collider.insideSolid(t.x, t.z),
-      );
-      for (const t of trees) if (t.h > 3) collider.addCircle(t.x, t.z, 0.3, 0, 3, 6);
-      for (const { tree } of this.houses.yards.values()) if (tree) trees.push(tree);
-      const streams = buildStreams(real.streams, index, this.windTime);
-      this.streams = streams.group;
-      this.landscape.add(streams.group);
-      this.scene.add(streams.group);
-      const boards = new Nameboards();
-      const grounds = buildGrounds(real.grounds, index, collider, boards);
-      this.scene.add(grounds.group);
-      if (await progress(0.52)) return;
-      const inTraffic = Traffic.lanes(data.roads);
-      this.streetside = new Streetside({
-        lanes: outer,
-        highways: data.roads.filter((r) => wide.has(r.cls)),
-        plans: this.houses.plans.values(),
-        town: index,
-        collider,
-        inTraffic,
-      });
-      this.extraLamps.push(...this.streetside.lamps);
-      this.scene.add(this.streetside.group);
-      if (await progress(0.54)) return;
-      const names = real.places.filter((p) => coreDistance(p.x, p.z) > 0.8);
-      hangNames(boards, names, this.houses.plans.values());
-      this.scene.add(boards.build());
-      const free = (t: TreeSpot) => !index.building(t.x, t.z) && !index.onRoad(t.x, t.z, 0.6) && !collider.insideSolid(t.x, t.z); // prettier-ignore
-      trees.push(...streams.trees.filter(free));
-      trees.push(...plantGardens({ green, town: index, collider, real, known: trees }));
-      this.trees = new TownTrees(trees.filter(dry));
-      const country = [
-        roads,
-        lanes,
-        ...areas,
-        buildTrees(treeSpots(extras.farTrees)),
-        buildOutskirts(extras, data.roads),
-      ];
-      for (const o of country) this.landscape.add(o);
-      this.scene.add(...country, this.houses.group, this.trees.group);
-      if (await progress(0.56)) return;
-      // The forest, Dharan, Bhedetar and the ranges behind them.
-      const [region, ground, strip] = (await northRequest) ?? [];
-      if (region && ground && strip) {
-        this.north = new North(region, ground, this.desktop);
-        this.mountains.set(region, strip);
-        this.landscape.add(this.north.group);
-        this.scene.add(this.north.group);
-        const { khola, bridge } = region.doc;
-        this.khola = new Khola(khola, bridge, this.windTime, this.desktop);
-        this.landscape.add(this.khola.group);
-        this.scene.add(this.khola.group);
-        this.extraLamps.push(...this.khola.lamps);
-        this.fringe = buildFringe(extras, khola, this.desktop);
-        this.landscape.add(this.fringe.group);
-        this.scene.add(this.fringe.group);
-      }
-      if (await progress(0.58)) return;
-      const slabs = compounds(result.data.buildings);
-      const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
-      this.makeGrowth = () => new Growth(mapped, extras);
-      // A few dressed blocks, so that the shaders of balconies, tanks and wires are made now
-      // and not when the visitor comes to the first of them.
-      this.houses.finish = this.streetside.finish = (block) => this.dress(block);
-      const middle = new THREE.Vector3(0, 2, 0);
-      const soon = () => ({ until: performance.now() + 60 });
-      this.houses.update(middle, false, Infinity, 90, soon());
-      if (await progress(0.59)) return;
-      this.streetside.update(middle, 420, soon());
-      this.prepare();
-      if (await progress(0.6, 'life')) return;
-      this.disposeObject(this.placeholder);
-      // Street clutter and life round the chowk (instanced; see streetLife.ts).
-      const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
-      const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
-      // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
-      const life = buildStreetLife(
-        coreRoads,
-        data.buildings,
-        centre,
-        2024,
-        SURVEY_RADIUS,
-        this.rowsController?.turnLane,
-        inTraffic,
-      );
-      const lanesOnly = data.roads.filter((r) => !wide.has(r.cls) && r.w >= 3);
-      this.traffic = Traffic.create(data.roads, lanesOnly);
-      if (this.traffic) {
-        this.scene.add(this.traffic.group);
-        this.traffic.surface = (x, z) => this.khola?.surface(x, z) ?? 0;
-        this.traffic.seen = (x, z) => this.notices(x, z);
-      }
-      this.bike = new BikeRide(
-        this.camera,
-        collider,
-        () => this.vehicles(),
-        this.traffic?.rules() ?? null,
-      );
-      this.bike.park(life.vehicles);
-      const standing: Parked[] = [...life.vehicles, ...this.streetside.parked, ...grounds.vehicles];
-      this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
-      this.parked = new ParkedVehicles(standing);
-      if (await progress(0.64, 'life')) return;
-      const props = await propsRequest;
-      if (props) {
-        const paving: THREE.Mesh[] = [];
-        this.scene.traverse((o) => {
-          if (o instanceof THREE.Mesh && /footways|service aprons|lane asphalt/.test(o.name))
-            paving.push(o);
-        });
-        const { stalls } = this.streetside;
-        this.clutter = new Clutter(
-          props,
-          strew({
-            roads: data.roads.filter((r) => r.w >= 3 && !unpaved(r)),
-            town: index,
-            collider,
-            inTraffic,
-            taken: [...standing, ...stalls],
-            floor: floorOf(paving),
-          }),
-        );
-        this.clutter.finish = (block) => this.dress(block);
-        this.scene.add(this.clutter.group);
-      }
-      const models = await animalsRequest;
-      if (models && green) {
-        const highways = data.roads.filter((r) => wide.has(r.cls));
-        const { stalls } = this.streetside;
-        this.animals = new Animals(models, { highways, stalls, green, town: index, collider, inTraffic }, this.windTime); // prettier-ignore
-        this.scene.add(this.animals.group);
-      }
-      this.scene.add(this.parked.group);
-      if (pond) this.bike.parked.addRing([...pond], 0, 3);
-      this.scene.add(this.bike.group);
-      if (await progress(0.68, 'life')) return;
-      // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
-      const spots = [...life.people, ...grounds.people];
-      this.scene.traverse((o) => {
-        for (const p of (o.userData.people ?? []) as typeof spots) spots.push({ ...p, reach: 0 });
-      });
-      const cast = castTown({
-        roads: townRoads,
-        plans: this.houses.plans.values(),
-        collider,
-        spots,
-        inTraffic,
-        market: data.landmarks.find((lm) => lm.id === 'rct_market') ?? null,
-      });
-      this.market = buildMarket(cast.stalls);
-      this.festivals = new Festivals(
-        () => this.houses?.plans.values() ?? [],
-        this.khola?.banks ?? [],
-        cast.people
-          .filter((p) => p.role === 'crowd' && !p.reach)
-          .filter((_, i) => i % 5 === 0)
-          .slice(0, 26)
-          .map((p) => [p.x, p.z]),
-      );
-      this.festivals.finish = (part) => this.dress(part);
-      this.folk = new Townsfolk([...cast.people, ...this.festivals.people], await peopleRequest);
-      this.scene.add(this.folk.crowd.group, this.market, this.festivals.group);
-      this.scene.add(
-        life.group,
-        // Flex banners, hanging boards and AC units over the shopfronts (captures).
-        buildFacadeClutter(data.buildings, coreRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
-      );
-      for (const lm of data.landmarks) {
-        if (lm.monument === 'sangit_chowk') {
-          // Flag island at the centre of Sangit Chowk (landmark captures, Dec 2026).
-          const island = buildSangitChowk();
-          island.position.set(lm.x, 0, lm.z);
-          this.scene.add(island);
-          collider.addCircle(lm.x, lm.z, SANGIT_RADIUS + 0.05, 0, 1.4, 8);
-          lm.top = Math.max(lm.top, SANGIT_FLAG_TOP);
-          continue;
-        }
-        if (lm.monument !== 'itahari_chowk') continue;
-        const monument = buildChowkMonument();
-        monument.position.set(lm.x, 0, lm.z);
-        // Level beam north–south: in photo 5 (looking east, Hotel Verandah behind) it
-        // spans across the view. Orientation not otherwise confirmed.
-        monument.rotation.y = Math.PI / 2;
-        this.scene.add(monument);
-        collider.addCircle(lm.x, lm.z, 3.35, 0, MONUMENT_HEIGHT, 20);
-        lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
-      }
-      const places = [...data.landmarks, ...(this.north?.places ?? [])];
-      this.landmarks = new Map(places.map((lm) => [lm.id, lm]));
-      if (await progress(0.71, 'life')) return;
-      this.prepareNight();
-      this.bounce?.setTown(data.buildings, (id) => this.houses?.plans.get(id)?.wall);
-      this.dress();
-      this.settle();
-      this.renderer.shadowMap.needsUpdate = true;
-      this.labels.set(places, this.lang);
-      this.walk.setCollider(collider);
-      this.viewpoints = new Viewpoints(townRoads, collider);
-      const params = new URLSearchParams(location.search);
-      // Photo-comparison poses are a development tool (script/compare_pose.py).
-      const pose = import.meta.env.DEV ? params.get('pose') : null;
-      // `?time=18:30`: open at that Itahari time of day instead of the live clock.
-      const time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(params.get('time') ?? '');
-      if (time) this.setTimeOfDay(Number(time[1]) * 60 + Number(time[2]));
-      const weather = WEATHERS.find((w) => w === params.get('weather'));
-      if (weather) this.setWeather(weather, true);
-      const festival = FESTIVALS.find((f) => f === params.get('festival'));
-      if (festival) this.festivals.set(festival, true);
-      if (festival && !time) this.setTimeOfDay(this.festivalTime(festival));
-      const cam = parseCam(params.get('cam'));
-      const place = params.get('place') ?? (festival === 'chhath' ? 'budhi_khola' : null);
-      if (cam && cam.position.y < STREET_VIEW) {
-        // Shared from the street: stand there.
-        this.switchMode('walk');
-        this.walk.enable(cam.position.x, cam.position.z, cam.target, cam.target.y);
-      } else if (cam) {
-        // A shared view (shareUrl): camera position and the point it looks at.
-        this.camera.position.copy(cam.position);
-        this.orbit.target.copy(cam.target);
-        this.orbit.update();
-      } else if (pose) {
-        this.applyPose(pose);
-        // Later poses without reloading the city (compare_pose.py renders many frames).
-        (window as unknown as { itahariPose?: (s: string) => void }).itahariPose = (s) =>
-          this.applyPose(s);
-      } else if (place === 'chowk') {
-        // The whole junction: crossings, signals and the four approaches.
-        this.camera.position.set(38, 78, 112);
-        this.orbit.target.set(0, 0, 8);
-        this.orbit.update();
-      } else if (this.plazaView && streetRow && place === 'qfx_row') {
-        this.camera.position.set(105, 41, 108);
-        this.orbit.target.copy(this.rowTarget);
-        this.orbit.update();
-      } else if (this.plazaView && place === 'central_plaza') {
-        this.camera.position.copy(this.plazaView.orbit);
-        this.orbit.target.copy(this.plazaView.target);
-        this.orbit.update();
-      } else if (place && this.landmarks.has(place)) {
-        this.flyTo(place);
-      }
-      const placed = !!cam || !!pose || !!place;
-      if (!placed) {
-        if (prefersReducedMotion()) this.camera.position.copy(HOME.position);
-        else {
-          this.startFlight(HOME.position, HOME.target, 4.5);
-          this.opening = true;
-          this.idle = true;
-        }
-        this.orbit.update();
-      }
-      if (await progress(FIRST_VIEW, 'life')) return;
-      await this.furnishFirstView((part) =>
-        report('life', FIRST_VIEW + (LIGHTING - FIRST_VIEW) * part),
-      );
-      if (this.abort.signal.aborted) return;
-      // Draw once behind the loading screen, so shaders are compiled before it lifts.
-      if (await progress(LIGHTING, 'light')) return;
-      await this.warmUp((part) => report('light', LIGHTING + (0.99 - LIGHTING) * part));
-      if (this.abort.signal.aborted) return;
-      this.ready = true;
-      // A fast refresh may otherwise skip this draw and uncover an empty canvas.
-      this.frame(performance.now(), true);
-      await breathe();
-      if (this.abort.signal.aborted) return;
-      this.watch.reset();
-      this.callbacks.onStatus?.({
-        state: 'ready',
-        map: data,
-        placed,
-        buildings: data.buildings.length,
-        roads: data.roads.length,
-        measuredHeights: data.buildings.filter((b) => MEASURED.has(b.hs)).length,
-        landmarks: places,
-      });
+      }),
+    };
+  }
+
+  private report(stage: LoadingStage, progress: number) {
+    this.callbacks.onStatus?.({ state: 'loading', stage, progress });
+  }
+
+  /**
+   * The city goes up in three stages: what is seen from the air, then the streets and houses in
+   * detail, then everybody who lives there. Each is built in short steps and let into the
+   * picture in one piece (admission.ts), so it can go on while the visitor flies.
+   */
+  private async loadCity() {
+    const progress = (p: number, stage: LoadingStage = 'streets') => this.report(stage, p);
+    progress(0.08, 'loading');
+    try {
+      const air = await this.raiseAir(progress);
+      const streets = await this.raiseStreets(air, progress);
+      const life = await this.raiseLife(air, streets, progress);
+      await this.open(air, life);
     } catch (err) {
       if (this.abort.signal.aborted) return;
+      this.link?.say({ city: 'error', message: String(err) });
       if (err instanceof MissingCityDataError) {
         this.callbacks.onStatus?.({ state: 'missing' });
       } else {
@@ -2122,6 +1785,579 @@ export class World {
         this.callbacks.onStatus?.({ state: 'error', message: String(err) });
       }
     }
+  }
+
+  /** The country, the roads and the whole town in simple shapes: complete from a few hundred metres. */
+  private async raiseAir(progress: Progress) {
+    const { work, admission } = this;
+    const files = this.request();
+    const worker = hireWorker();
+    this.abort.signal.addEventListener('abort', () => worker.terminate(), { once: true });
+    const [all, { doc, atlas }, extras, fixes, real, green, north] = await Promise.all([
+      files.city,
+      files.facade,
+      files.extras,
+      files.fixes,
+      files.places,
+      files.green,
+      files.north,
+      files.leaves,
+    ]);
+    this.abort.signal.throwIfAborted();
+    this.link?.signal('assets-ready');
+    const later = this.requestStreets();
+    progress(0.24);
+    await work.once(() => this.lightUp());
+    // Only the town inside the owner's limits is modelled; see cityBounds.ts.
+    const { data, townRoads, coreRoads } = await work.once(() => trimToCity(all));
+    this.green = green;
+    this.facadeAtlas = atlas;
+    this.sharedFixes = fixes;
+    const paved = data.roads.filter((r) => !unpaved(r));
+    const request: EarlyRequest = {
+      buildings: data.buildings,
+      roads: data.roads,
+      roofs: extras.roofs,
+      fixes: layerFixes(fixes, this.fixes),
+      atlas: atlas?.index ?? null,
+      lines: roadLines(paved, [{ x: 0, z: 0, r: 58 }]),
+    };
+    const answer = askEarlyTown(worker, request).catch((err: unknown) => {
+      this.abort.signal.throwIfAborted();
+      console.warn('the aerial worker failed; its work is done here', err);
+      return work.spread(earlySteps(request));
+    });
+    answer.catch(() => {});
+
+    const stage = admission.backstage();
+    const land = (...parts: THREE.Object3D[]) => {
+      for (const o of parts) this.landscape.add(o);
+      stage.add(...parts);
+    };
+    const index = await work.once(() => new TownIndex(data.buildings, data.roads));
+    // Baked ground AO + dust, potholes, puddles on the flat layers.
+    const yardKinds = new Set(['school', 'pitch', 'buses', 'depot', 'hospital']);
+    const groundAO = await work.once(() =>
+      buildGroundAO(
+        data.buildings,
+        real.fields,
+        real.grounds.filter((g) => yardKinds.has(g.k)).map((g) => g.ring),
+        green,
+      ),
+    );
+    this.groundAO = groundAO;
+    // The surveyed middle and the highways in detail, the lanes round them in tiles.
+    const wide = new Set(['trunk', 'primary']);
+    const roads = await work.once(() => {
+      const mesh = buildRoadsMesh([...coreRoads.filter((r) => !wide.has(r.cls)), ...data.roads.filter((r) => wide.has(r.cls))]); // prettier-ignore
+      applyGroundDetail(mesh.material as THREE.MeshLambertMaterial, 'road', groundAO);
+      return mesh;
+    });
+    const outer = await work.once(
+      () =>
+      data.roads
+        .filter((r) => !wide.has(r.cls))
+        .flatMap((r) => clipPolyline(r.pts, 1, (x, z) => 2 - coreDistance(x, z)).map((pts) => ({ ...r, pts }))), // prettier-ignore
+    );
+    const lanes = await work.once(() => {
+      const look = { asphalt: laneMaterial(), earth: laneMaterial() };
+      applyGroundDetail(look.asphalt, 'road', groundAO);
+      applyGroundDetail(look.earth, 'track', groundAO);
+      return buildLaneRoads(outer, look);
+    });
+    const pond = mainPond(data);
+    if (pond) {
+      const pavilion = data.landmarks.find((lm) => lm.id === 'mechikali_pokhari') ?? null;
+      const solid = (x: number, z: number) => !!index.building(x, z);
+      this.pokhari = await work.once(() => new Pokhari(pond, WATER_LEVEL, solid, pavilion));
+      stage.add(this.pokhari.group);
+      this.extraLamps.push(...this.pokhari.lamps);
+    }
+    const areas = await work.once(() =>
+      buildAreas(data.areas, this.windTime, this.desktop ? this.pokhari?.lamps : []),
+    );
+    for (const a of areas)
+      if (a.name === 'junction' && a instanceof THREE.Mesh)
+        applyGroundDetail(a.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+    // The ground again, now that the fields inside the city are known.
+    const bare = this.scene.getObjectByName('town-ground');
+    const town = await work.once(() => buildTownGround(real.fields));
+    for (const m of town.children as THREE.Mesh[])
+      applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'earth', groundAO);
+    land(town, roads, lanes, ...areas);
+    land(await work.once(() => buildTrees(treeSpots(extras.farTrees))));
+    land(await work.once(() => buildOutskirts(extras, data.roads)));
+    const streams = await work.spread(streamSteps(real.streams, index, this.windTime));
+    land(streams.group);
+    // The forest, Dharan, Bhedetar and the ranges behind them.
+    const [region, ground, strip] = north ?? [];
+    let hills: North | null = null;
+    let river: Khola | null = null;
+    let fringe: ReturnType<typeof buildFringe> | null = null;
+    if (region && ground && strip) {
+      hills = await work.spread(North.steps(region, ground, this.desktop));
+      await work.once(() => this.mountains.set(region, strip));
+      const { khola, bridge } = region.doc;
+      river = await work.once(() => new Khola(khola, bridge, this.windTime, this.desktop));
+      this.extraLamps.push(...river.lamps);
+      fringe = await work.once(() => buildFringe(extras, khola, this.desktop));
+      land(hills.group, river.group, fringe.group);
+    }
+    this.link?.signal('terrain-ready');
+    progress(0.32);
+
+    // The trees the canopy map sees; those of yards and gardens come with the streets.
+    const ponds = data.areas.filter((a) => a.kind === 'water').flatMap((a) => a.polys.map((p) => p[0]!)); // prettier-ignore
+    const dry = (t: TreeSpot) => !ponds.some((ring) => pointInPolygon(ring, t.x, t.z));
+    const seen = treeSpots(extras.trees).filter(
+      (t) =>
+        dry(t) &&
+        !index.building(t.x, t.z) &&
+        !index.onRoad(t.x, t.z, Math.hypot(t.x, t.z) < SURVEY_RADIUS ? 5 : 0.3),
+    );
+    const trees = await work.once(() => new TownTrees(seen));
+    stage.add(trees.group);
+    const made = await answer;
+    this.roadMap = await work.once(() => buildRoadMap(made.roadMap));
+    const early = await work.spread(EarlyTown.steps(data.buildings, atlas, made));
+    stage.add(early.group);
+    await work.once(() => this.dress());
+    const rehearsal = early.rehearsal();
+    if (rehearsal) await admission.compile(rehearsal);
+    await admission.compile(this.scene);
+    if (this.clouds) await this.clouds.prepare(this.renderer);
+    await admission.admit(stage);
+    if (bare) {
+      this.landscape.delete(bare);
+      this.disposeObject(bare);
+    }
+    this.disposeObject(this.placeholder);
+    this.streams = streams.group;
+    this.north = hills;
+    this.khola = river;
+    this.fringe = fringe;
+    this.trees = trees;
+    this.early = early;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.aerial = true;
+    this.link?.signal('aerial-view-ready');
+    progress(0.4);
+    return { all, data, townRoads, coreRoads, doc, atlas, extras, real, green, groundAO, wide, outer, pond, dry, streams, trees, early, later }; // prettier-ignore
+  }
+
+  /** The hand-built middle of town, the final houses and what stands along the streets. */
+  private async raiseStreets(air: Air, progress: Progress) {
+    const { work, admission, collider } = this;
+    const { data, doc, atlas, extras, real, green, groundAO, wide, outer, dry, streams } = air;
+    const [plazaDetail, rowDetail, rowsTexture, aitabareTexture, bazaarTexture] =
+      await air.later.sheets;
+    const stage = admission.backstage();
+    // Facade textures are optional: without them every building stays procedural.
+    const plazaSet = doc?.sets.central_plaza;
+    const footprint = plazaFootprint(
+      data.buildings.filter((b) => b.lm === 'central_plaza'),
+      plazaSet?.front ?? [-0.2924, 0.9563],
+    );
+    const detail = footprint ? plazaDetail : null;
+    const streetRow = footprint ? rowDetail : null;
+    if (!footprint) {
+      plazaDetail?.dispose();
+      rowDetail?.dispose();
+    }
+    this.plazaTexture = detail;
+    this.streetRowTexture = streetRow;
+    this.rowsTexture = rowsTexture;
+    this.aitabareTexture = aitabareTexture;
+    this.bazaarTexture = bazaarTexture;
+    collider.hold = (x, z) => holdInTown(x, z);
+    let ordinaryBuildings = data.buildings;
+    // QFX Central Plaza and its street row carry their own painted signage.
+    const surveyed = new Set<string>();
+    const asphalt: THREE.Mesh[] = [];
+    const lotFootprints: { polys: number[][][] }[] = [];
+    const handBuilt = new Set(
+      data.buildings.filter((b) => b.lm === 'central_plaza').map((b) => b.id),
+    );
+    if (footprint && detail) {
+      const plaza = await work.once(() =>
+        buildCentralPlaza(footprint, detail, atlas?.texture, plazaSet, collider),
+      );
+      stage.add(plaza);
+      ordinaryBuildings = data.buildings.filter((b) => b.lm !== 'central_plaza');
+      if (streetRow) {
+        const row = await work.once(() =>
+          buildQfxStreetRow(ordinaryBuildings, footprint, streetRow, collider),
+        );
+        stage.add(row.group);
+        for (const id of row.replaced) handBuilt.add(id);
+        ordinaryBuildings = ordinaryBuildings.filter((b) => !row.replaced.has(b.id));
+      }
+      const door = plaza.localToWorld(new THREE.Vector3(12.45, 0, -1.45));
+      const inside = plaza.localToWorld(new THREE.Vector3(12.45, 0, -3));
+      this.entrances.push({
+        name: 'QFX Central Plaza lobby',
+        kind: 'qfx',
+        at: new THREE.Vector2(door.x, door.z),
+        inward: new THREE.Vector2(inside.x - door.x, inside.z - door.z).normalize(),
+      });
+      this.plazaView = {
+        target: plaza.localToWorld(new THREE.Vector3(12.5, 16, 0)),
+        street: plaza.localToWorld(new THREE.Vector3(16, 0, 40)),
+        orbit: plaza.localToWorld(new THREE.Vector3(39, 25, 46)),
+      };
+    }
+    let rows: ReturnType<typeof buildChowkRows> | null = null;
+    if (rowsTexture) {
+      const built = await work.spread(
+        chowkRowSteps(ordinaryBuildings, rowsTexture, collider, data.roads),
+      );
+      rows = built;
+      stage.add(built.group);
+      this.entrances.push(...built.entrances);
+      for (const id of built.replaced) surveyed.add(id);
+      ordinaryBuildings = ordinaryBuildings.filter((b) => !built.replaced.has(b.id));
+      const signs = [...getSurveyDynamicSigns(), ...sangitSigns];
+      const shops = await work.once(() =>
+        buildDistrictFrontages(ordinaryBuildings, rowsTexture, signs, collider),
+      );
+      if (shops.meshes.length) stage.add(...shops.meshes);
+      for (const id of shops.replaced) surveyed.add(id);
+      ordinaryBuildings = ordinaryBuildings.filter((b) => !shops.replaced.has(b.id));
+    }
+    progress(0.44);
+    if (aitabareTexture) {
+      // Aitabare Path, the Dharan-line corner row and the Gorkha mobile-shop lane.
+      const district = await work.spread(
+        aitabareSteps(ordinaryBuildings, aitabareTexture, collider),
+      );
+      stage.add(district.group);
+      this.entrances.push(...district.entrances);
+      for (const id of district.replaced) surveyed.add(id);
+      ordinaryBuildings = ordinaryBuildings
+        .filter((b) => !district.replaced.has(b.id) && district.reshaped.get(b.id) !== null)
+        .map((b) => district.reshaped.get(b.id) ?? b);
+      const pavement = district.group.getObjectByName('Aitabare carriageways');
+      if (pavement instanceof THREE.Mesh) asphalt.push(pavement);
+      for (const ring of district.footprints) lotFootprints.push({ polys: [[ring]] });
+      // Area Police Office: barracks, name-panel gate and forecourt (landmark captures).
+      const police = await work.once(() =>
+        buildPoliceStation(ordinaryBuildings, aitabareTexture, collider),
+      );
+      if (police) {
+        stage.add(police.group);
+        for (const id of police.replaced) surveyed.add(id);
+        ordinaryBuildings = ordinaryBuildings.filter((b) => !police.replaced.has(b.id));
+      }
+    }
+    const labelTops: Record<string, number> = {};
+    if (bazaarTexture) {
+      // Bishal Bazaar, the CG building and National Galli (owner's captures, Dec 2026).
+      const bazaar = await work.once(() =>
+        buildBishalBazaar(ordinaryBuildings, bazaarTexture, collider),
+      );
+      stage.add(bazaar.group);
+      for (const id of bazaar.replaced) surveyed.add(id);
+      ordinaryBuildings = ordinaryBuildings.filter((b) => !bazaar.replaced.has(b.id));
+      Object.assign(labelTops, bazaar.tops);
+      this.extraLamps.push(...bazaar.lamps);
+      // Shree Radha Krishna Shiva Mandir and the puja market in front (owner's captures).
+      const mandir = await work.once(() =>
+        buildRadhaKrishnaMandir(ordinaryBuildings, bazaarTexture, collider),
+      );
+      if (mandir) {
+        stage.add(mandir.group);
+        for (const id of mandir.replaced) surveyed.add(id);
+        ordinaryBuildings = ordinaryBuildings.filter((b) => !mandir.replaced.has(b.id));
+        labelTops.radha_krishna_mandir = mandir.top;
+        this.extraLamps.push(...mandir.lamps);
+      }
+    }
+    for (const lm of data.landmarks)
+      if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
+    await work.once(() => {
+      for (const b of ordinaryBuildings)
+        for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
+    });
+    progress(0.48);
+    const junction = await work.once(() => buildJunction(collider));
+    stage.add(junction.group);
+    const leftLanes = await work.once(() => buildLeftLanes());
+    stage.add(leftLanes.group);
+    for (const p of leftLanes.posts) collider.addCircle(p.x, p.z, 0.08, 0, 3, 6);
+    asphalt.push(leftLanes.surface);
+    // The survey's photographed carriageways and aprons get the same asphalt detail.
+    const surveyRoads = stage.getObjectByName('Gol Chowk carriageways and service aprons');
+    if (surveyRoads instanceof THREE.Mesh)
+      applyGroundDetail(surveyRoads.material as THREE.MeshLambertMaterial, 'road', groundAO);
+    for (const m of asphalt)
+      applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
+
+    const index = await work.once(
+      () => new TownIndex([...data.buildings, ...lotFootprints], data.roads),
+    );
+    this.town = index;
+    // The ordinary houses: planned from footprint, height, neighbours and roof colour.
+    const houses = await work.spread(
+      Houses.steps(
+        { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO, early: air.early }, // prettier-ignore
+        layerFixes(this.sharedFixes, this.fixes),
+      ),
+    );
+    progress(0.52);
+    // Trees where the canopy map sees them, off the paved chowk and out of the shops.
+    const trees = treeSpots(extras.trees).filter(
+      (t) =>
+        dry(t) &&
+        !index.building(t.x, t.z) &&
+        !index.onRoad(t.x, t.z, Math.hypot(t.x, t.z) < SURVEY_RADIUS ? 5 : 0.3) &&
+        !collider.insideSolid(t.x, t.z),
+    );
+    for (const t of trees) if (t.h > 3) collider.addCircle(t.x, t.z, 0.3, 0, 3, 6);
+    for (const { tree } of houses.yards.values()) if (tree) trees.push(tree);
+    const boards = new Nameboards();
+    const grounds = await work.once(() => buildGrounds(real.grounds, index, collider, boards));
+    stage.add(grounds.group);
+    const inTraffic = await work.once(() => Traffic.lanes(data.roads));
+    const streetside = await work.once(
+      () =>
+        new Streetside({
+          lanes: outer,
+          highways: data.roads.filter((r) => wide.has(r.cls)),
+          plans: houses.plans.values(),
+          town: index,
+          collider,
+          inTraffic,
+        }),
+    );
+    this.extraLamps.push(...streetside.lamps);
+    await work.once(() => {
+      const names = real.places.filter((p) => coreDistance(p.x, p.z) > 0.8);
+      hangNames(boards, names, houses.plans.values());
+      stage.add(boards.build());
+    });
+    const free = (t: TreeSpot) => !index.building(t.x, t.z) && !index.onRoad(t.x, t.z, 0.6) && !collider.insideSolid(t.x, t.z); // prettier-ignore
+    trees.push(...streams.trees.filter(free));
+    trees.push(
+      ...(await work.spread(gardenSteps({ green, town: index, collider, real, known: trees }))),
+    );
+    const wood = await work.once(() => new TownTrees(trees.filter(dry)));
+    stage.add(streetside.group, houses.group, wood.group);
+    // A few dressed blocks, so that the shaders of balconies, tanks and wires are made now
+    // and not when the visitor comes to the first of them.
+    houses.finish = streetside.finish = (block) => this.dress(block);
+    const middle = new THREE.Vector3(0, 2, 0);
+    for (let i = 0; i < 6; i++) {
+      const soon = () => ({ until: performance.now() + 9 });
+      await work.once(() => houses.update(middle, false, Infinity, 90, soon()));
+      await work.once(() => streetside.update(middle, 420, soon()));
+    }
+    await work.once(() => this.dress(stage));
+    progress(0.57);
+    await admission.admit(stage);
+    // The same frame: what stood in for these goes.
+    air.early.retire();
+    air.trees.group.removeFromParent();
+    air.trees.group.traverse((o) => o instanceof THREE.InstancedMesh && o.dispose());
+    this.rowsController = rows;
+    this.junction = junction;
+    this.houses = houses;
+    this.streetside = streetside;
+    this.trees = wood;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.walk.setCollider(collider);
+    this.viewpoints = new Viewpoints(air.townRoads, collider);
+    this.link?.signal('interactive-ready');
+    progress(0.6, 'life');
+    return { index, houses, streetside, grounds, inTraffic, rows, handBuilt, surveyed };
+  }
+
+  /** Traffic, people, animals, wares and litter. */
+  private async raiseLife(air: Air, streets: Streets, progress: Progress) {
+    const { work, admission, collider } = this;
+    const { data, townRoads, coreRoads, wide, green, pond, extras, all } = air;
+    const { index, houses, streetside, grounds, inTraffic, rows, handBuilt, surveyed } = streets;
+    const stage = admission.backstage();
+    const slabs = compounds(all.buildings);
+    const mapped = all.buildings.filter((b) => !slabs.has(b.id));
+    this.makeGrowth = () => new Growth(mapped, extras);
+    // Street clutter and life round the chowk (instanced; see streetLife.ts).
+    const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
+    const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
+    // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
+    const life = await work.once(() =>
+      buildStreetLife(
+        coreRoads,
+        data.buildings,
+        centre,
+        2024,
+        SURVEY_RADIUS,
+        rows?.turnLane,
+        inTraffic,
+      ),
+    );
+    const lanesOnly = data.roads.filter((r) => !wide.has(r.cls) && r.w >= 3);
+    const traffic = await work.spread(Traffic.steps(data.roads, lanesOnly));
+    if (traffic) {
+      stage.add(traffic.group);
+      traffic.surface = (x, z) => this.khola?.surface(x, z) ?? 0;
+      traffic.seen = (x, z) => this.notices(x, z);
+    }
+    const bike = await work.once(
+      () => new BikeRide(this.camera, collider, () => this.vehicles(), traffic?.rules() ?? null),
+    );
+    bike.park(life.vehicles);
+    await work.once(() => bike.prepare(this.renderer));
+    const standing: Parked[] = [...life.vehicles, ...streetside.parked, ...grounds.vehicles];
+    this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
+    const parked = await work.once(() => new ParkedVehicles(standing));
+    const { stalls } = streetside;
+    const props = await air.later.props;
+    let clutter: Clutter | null = null;
+    if (props) {
+      const paving: THREE.Mesh[] = [];
+      this.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh && /footways|service aprons|lane asphalt/.test(o.name))
+          paving.push(o);
+      });
+      const floor = await work.once(() => floorOf(paving));
+      const things = await work.spread(
+        strewSteps({
+          roads: data.roads.filter((r) => r.w >= 3 && !unpaved(r)),
+          town: index,
+          collider,
+          inTraffic,
+          taken: [...standing, ...stalls],
+          floor,
+        }),
+      );
+      clutter = await work.once(() => new Clutter(props, things));
+      clutter.finish = (block) => this.dress(block);
+      stage.add(clutter.group);
+    }
+    const models = await air.later.animals;
+    let animals: Animals | null = null;
+    if (models && green) {
+      const highways = data.roads.filter((r) => wide.has(r.cls));
+      animals = await work.once(() => new Animals(models, { highways, stalls, green, town: index, collider, inTraffic }, this.windTime)); // prettier-ignore
+      stage.add(animals.group);
+    }
+    stage.add(parked.group);
+    if (pond) bike.parked.addRing([...pond], 0, 3);
+    stage.add(bike.group);
+    progress(0.66, 'life');
+    // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
+    const spots = [...life.people, ...grounds.people];
+    this.scene.traverse((o) => {
+      for (const p of (o.userData.people ?? []) as typeof spots) spots.push({ ...p, reach: 0 });
+    });
+    const cast = await work.once(() =>
+      castTown({
+        roads: townRoads,
+        plans: houses.plans.values(),
+        collider,
+        spots,
+        inTraffic,
+        market: data.landmarks.find((lm) => lm.id === 'rct_market') ?? null,
+      }),
+    );
+    const market = await work.once(() => buildMarket(cast.stalls));
+    const festivals = await work.once(
+      () =>
+        new Festivals(
+          () => this.houses?.plans.values() ?? [],
+          this.khola?.banks ?? [],
+          cast.people
+            .filter((p) => p.role === 'crowd' && !p.reach)
+            .filter((_, i) => i % 5 === 0)
+            .slice(0, 26)
+            .map((p) => [p.x, p.z]),
+        ),
+    );
+    festivals.finish = (part) => this.dress(part);
+    const people = await air.later.people;
+    const folk = await work.once(
+      () => new Townsfolk([...cast.people, ...festivals.people], people),
+    );
+    stage.add(folk.crowd.group, market, festivals.group, life.group);
+    stage.add(
+      // Flex banners, hanging boards and AC units over the shopfronts (captures).
+      await work.once(() =>
+        buildFacadeClutter(data.buildings, coreRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
+      ),
+    );
+    for (const lm of data.landmarks) {
+      if (lm.monument === 'sangit_chowk') {
+        // Flag island at the centre of Sangit Chowk (landmark captures, Dec 2026).
+        const island = buildSangitChowk();
+        island.position.set(lm.x, 0, lm.z);
+        stage.add(island);
+        collider.addCircle(lm.x, lm.z, SANGIT_RADIUS + 0.05, 0, 1.4, 8);
+        lm.top = Math.max(lm.top, SANGIT_FLAG_TOP);
+        continue;
+      }
+      if (lm.monument !== 'itahari_chowk') continue;
+      const monument = buildChowkMonument();
+      monument.position.set(lm.x, 0, lm.z);
+      // Level beam north–south: in photo 5 (looking east, Hotel Verandah behind) it
+      // spans across the view. Orientation not otherwise confirmed.
+      monument.rotation.y = Math.PI / 2;
+      stage.add(monument);
+      collider.addCircle(lm.x, lm.z, 3.35, 0, MONUMENT_HEIGHT, 20);
+      lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
+    }
+    await work.once(() => this.prepareNight(stage));
+    this.bounce?.setTown(data.buildings, (id) => houses.plans.get(id)?.wall);
+    await work.once(() => this.dress(stage));
+    await admission.admit(stage);
+    this.traffic = traffic;
+    this.bike = bike;
+    this.standing = parked;
+    this.clutter = clutter;
+    this.animals = animals;
+    this.market = market;
+    this.festivals = festivals;
+    this.folk = folk;
+    this.renderer.shadowMap.needsUpdate = true;
+    await work.once(() => this.settle());
+    progress(0.71, 'life');
+    return { places: [...data.landmarks, ...(this.north?.places ?? [])] };
+  }
+
+  /** Everything stands: names on the map, and the view a shared link asked for. */
+  private async open({ data }: Air, { places }: { places: LandmarkRecord[] }) {
+    this.landmarks = new Map(places.map((lm) => [lm.id, lm]));
+    this.labels.set(places, this.lang);
+    let placed = false;
+    if (!this.link) {
+      placed = this.placeCamera();
+      this.report('life', FIRST_VIEW);
+      await this.furnishFirstView((part) =>
+        this.report('life', FIRST_VIEW + (LIGHTING - FIRST_VIEW) * part),
+      );
+      if (this.abort.signal.aborted) return;
+      // Draw once behind the loading screen, so shaders are compiled before it lifts.
+      this.report('light', LIGHTING);
+      await this.warmUp((part) => this.report('light', LIGHTING + (0.99 - LIGHTING) * part));
+      if (this.abort.signal.aborted) return;
+    }
+    this.ready = true;
+    if (!this.link) {
+      // A fast refresh may otherwise skip this draw and uncover an empty canvas.
+      this.frame(performance.now(), true);
+      await breathe();
+      if (this.abort.signal.aborted) return;
+    }
+    this.watch.reset();
+    this.link?.signal('full-world-ready');
+    this.callbacks.onStatus?.({
+      state: 'ready',
+      map: data,
+      placed,
+      buildings: data.buildings.length,
+      roads: data.roads.length,
+      measuredHeights: data.buildings.filter((b) => MEASURED.has(b.hs)).length,
+      landmarks: places,
+    });
   }
 
   /** Dress the blocks round `eye`, for so many milliseconds. True when something new stands. */
@@ -2150,36 +2386,72 @@ export class World {
     }
   }
 
+  /** Put the camera where the address says; false when it says nothing. */
+  private placeCamera() {
+    const params = new URLSearchParams(location.search);
+    // Photo-comparison poses are a development tool (script/compare_pose.py).
+    const pose = import.meta.env.DEV ? params.get('pose') : null;
+    // `?time=18:30`: open at that Itahari time of day instead of the live clock.
+    const time = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(params.get('time') ?? '');
+    if (time) this.setTimeOfDay(Number(time[1]) * 60 + Number(time[2]));
+    const weather = WEATHERS.find((w) => w === params.get('weather'));
+    if (weather) this.setWeather(weather, true);
+    const festival = FESTIVALS.find((f) => f === params.get('festival'));
+    if (festival) this.festivals?.set(festival, true);
+    if (festival && !time) this.setTimeOfDay(this.festivalTime(festival));
+    const cam = parseCam(params.get('cam'));
+    const place = params.get('place') ?? (festival === 'chhath' ? 'budhi_khola' : null);
+    if (cam && cam.position.y < STREET_VIEW) {
+      // Shared from the street: stand there.
+      this.switchMode('walk');
+      this.walk.enable(cam.position.x, cam.position.z, cam.target, cam.target.y);
+    } else if (cam) {
+      // A shared view (shareUrl): camera position and the point it looks at.
+      this.camera.position.copy(cam.position);
+      this.orbit.target.copy(cam.target);
+      this.orbit.update();
+    } else if (pose) {
+      this.applyPose(pose);
+      // Later poses without reloading the city (compare_pose.py renders many frames).
+      (window as unknown as { itahariPose?: (s: string) => void }).itahariPose = (s) =>
+        this.applyPose(s);
+    } else if (place === 'chowk') {
+      // The whole junction: crossings, signals and the four approaches.
+      this.camera.position.set(38, 78, 112);
+      this.orbit.target.set(0, 0, 8);
+      this.orbit.update();
+    } else if (this.plazaView && this.streetRowTexture && place === 'qfx_row') {
+      this.camera.position.set(105, 41, 108);
+      this.orbit.target.copy(this.rowTarget);
+      this.orbit.update();
+    } else if (this.plazaView && place === 'central_plaza') {
+      this.camera.position.copy(this.plazaView.orbit);
+      this.orbit.target.copy(this.plazaView.target);
+      this.orbit.update();
+    } else if (place && this.landmarks.has(place)) {
+      this.flyTo(place);
+    }
+    const placed = !!cam || !!pose || !!place;
+    if (!placed) {
+      if (prefersReducedMotion()) this.camera.position.copy(HOME.position);
+      else {
+        this.startFlight(HOME.position, HOME.target, 4.5);
+        this.opening = true;
+        this.idle = true;
+      }
+      this.orbit.update();
+    }
+    return placed;
+  }
+
   /** Let the graphics driver compile the city's shaders side by side where it can. */
   private async warmUp(progress: (part: number) => void) {
-    this.bike?.prepare(this.renderer);
     this.dress();
     this.renderer.setRenderTarget(this.fx?.target ?? null); // shaders differ by target
     this.renderer.compile(this.scene, this.camera);
     this.renderer.setRenderTarget(null);
     if (this.folk && this.traffic)
       this.movers?.prepare(this.renderer, this.folk.crowd.bodies, this.traffic.bodies);
-    // Avoid submitting every texture upload with the city's first draw while
-    // the planet is still animating on the same graphics queue.
-    if (this.orbitHost) {
-      const maps = new Set<THREE.Texture>();
-      this.scene.traverseVisible((node) => {
-        if (!(node instanceof THREE.Mesh)) return;
-        const materials = Array.isArray(node.material) ? node.material : [node.material];
-        for (const material of materials) {
-          const map = material.map;
-          if (map?.image && !map.isRenderTargetTexture) maps.add(map);
-        }
-      });
-      let start = performance.now();
-      for (const map of maps) {
-        this.renderer.initTexture(map);
-        if (performance.now() - start < 5) continue;
-        await breathe();
-        if (this.abort.signal.aborted) return;
-        start = performance.now();
-      }
-    }
     await this.compiled(12, progress);
   }
 
@@ -2195,23 +2467,6 @@ export class World {
       await new Promise((done) => setTimeout(done, 40));
     }
   }
-
-  /**
-   * Hand the graphics card the shaders of what has been built since the last call. It makes
-   * them while the processor goes on building the rest.
-   */
-  private prepare() {
-    this.dress();
-    this.renderer.setRenderTarget(this.fx?.target ?? null);
-    for (const o of this.scene.children) {
-      if (this.prepared.has(o) || o instanceof THREE.Light) continue;
-      this.prepared.add(o);
-      this.renderer.compile(o, this.camera, this.scene);
-    }
-    this.renderer.setRenderTarget(null);
-    this.renderer.getContext().flush();
-  }
-  private readonly prepared = new WeakSet<THREE.Object3D>();
 
   /**
    * Light that bounces between the houses, and real plaster, concrete and asphalt. Phones and
@@ -2259,7 +2514,8 @@ export class World {
   private frame(time: number, first = false) {
     if (!first && this.quality !== 'high' && !this.pace.due(time)) return;
     this.timer.update(time);
-    if (this.awaitingOrbit) return;
+    if (this.parked && this.order && this.aerial) this.beginArrival(this.order);
+    if (this.awaitingOrbit || this.parked) return this.admission.feed(HIDDEN_BYTES);
     const frameSeconds = this.timer.getDelta();
     const dt = THREE.MathUtils.clamp(frameSeconds, 0, 0.1); // the first can come out below 0
     const elapsed = this.timer.getElapsed();
@@ -2272,7 +2528,10 @@ export class World {
         this.fpsSeconds = 0;
       }
     }
-    if (!this.ready) return; // the loading screen is still up
+    // Behind the loading screen, or out of sight, new things go to the graphics card quickly.
+    if (!(this.link ? this.aerial : this.ready)) return this.admission.feed(HIDDEN_BYTES);
+    this.admission.feed(SEEN_BYTES);
+    this.refit();
     this.windTime.value = AIR.time.value = elapsed;
     this.swifts.update(elapsed, NIGHT.value);
     this.junction?.update(elapsed);
@@ -2292,7 +2551,8 @@ export class World {
     );
     if (this.folk) this.folk.rider = riding?.bike ?? null;
     this.blend.restore();
-    if (this.posed) {
+    if (this.trip) this.stepTrip(dt);
+    else if (this.posed) {
       // Hold the photo pose: no walking, no orbit damping.
     } else if (this.film) this.updateFilm(dt);
     else if (this.mode === 'walk') this.walk.update(dt);
@@ -2320,7 +2580,7 @@ export class World {
     this.north?.update(dt, eye);
     this.khola?.update(dt, eye);
     this.fringe?.update(eye);
-    this.parked?.update(eye);
+    this.standing?.update(eye);
     this.animals?.update(eye);
     this.pokhari?.update(dt, eye);
     this.sky.position.copy(eye);
@@ -2328,7 +2588,7 @@ export class World {
     const low = !!this.film && eye.y < 14;
     const street = low || (this.mode !== 'orbit' && !this.blend.active);
     // What was made ready where the opening flight ends stays there until it arrives.
-    const from = this.opening && this.flight ? HOME.position : eye;
+    const from = (this.opening && this.flight) || this.trip?.way === 'in' ? HOME.position : eye;
     const built = this.furnish(from, street, this.film || this.settleLight ? 60 : BUILD_MS);
     // New things cast their shadows twice a second, not with every block that comes in.
     this.unshaded = built || this.unshaded > 0 ? this.unshaded + dt : 0;
@@ -2359,7 +2619,9 @@ export class World {
     }
     if (this.weather.update(dt, eye)) this.clockSeconds = Infinity;
     const fog = this.scene.fog as THREE.Fog;
-    const [near, far] = this.weather.haze(street ? tier.walkFog : airFog(eye.y), street);
+    const air: [number, number] = street ? [...tier.walkFog] : airFog(eye.y);
+    if (this.trip) airFromSpace(air, eye.y);
+    const [near, far] = this.weather.haze(air, street);
     const ease = this.film ? 1 : 1 - Math.exp(-3 * dt);
     fog.near += (near - fog.near) * ease;
     fog.far += (far - fog.far) * ease;
@@ -2400,6 +2662,14 @@ export class World {
       this.fx.update(this.daylight?.night ?? 0, this.film?.shot ?? null, elapsed);
     }
     this.draw();
+    if (this.trip?.clouds && eye.y > CLOUD.base * 0.55)
+      this.clouds?.draw(this.renderer, this.camera, this.wind.wind, this.wind.flow);
+    if (this.trip?.way === 'in') this.link?.say({ city: 'drawn', s: this.wind.s });
+    if (this.link && !this.drew) {
+      this.drew = true;
+      this.link.signal('first-frame-rendered');
+    }
+    if (this.early?.fade(this.houses ? dt : 0)) this.early = null;
     if (!this.film) {
       this.labels.render(this.camera, this.mode !== 'orbit', this.collider);
       this.pins.render(this.camera, this.mode !== 'orbit', this.collider);
@@ -2409,14 +2679,15 @@ export class World {
       this.arrivalComplete = null;
     }
     this.hear(frameSeconds, now);
-    if (this.adapts && !this.changing && document.visibilityState === 'visible') {
+    // The picture keeps its sharpness for as long as the flight from space or back lasts.
+    if (this.adapts && !this.changing && !this.trip && document.visibilityState === 'visible') {
       const { tier: before } = this.watch;
       const change = this.watch.frame(frameSeconds);
       // In the film the extra pixels go first.
       if (change !== null && change > before && this.film && this.fineFilm) {
         this.fineFilm = false;
         this.watch = new FrameWatch(before, before);
-        this.applyTier();
+        this.due.tier = true;
       } else if (change !== null) void this.changeTier(before);
     }
   }
@@ -2575,9 +2846,9 @@ export class World {
    * Street lights on the poles, and the shop interiors and lit signs that already carry a
    * soft emissive: remembered so the night can turn them up.
    */
-  private prepareNight() {
+  private prepareNight(stage: THREE.Object3D) {
     this.nightLights = new NightLights(this.scene, this.extraLamps);
-    this.scene.add(this.nightLights.group);
+    stage.add(this.nightLights.group);
     const seen = new Set<THREE.Material>();
     this.scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
@@ -2609,7 +2880,7 @@ export class World {
     // Live, the sun moves a quarter of a degree a minute: once a second is plenty.
     if (this.clockSeconds < 1) return;
     this.clockSeconds = 0;
-    const now = this.film ? FILM_DAY : new Date();
+    const now = this.film || this.flightDay ? FILM_DAY : new Date();
     const when = this.timeOverride === null ? now : atItahariMinutes(now, this.timeOverride);
     AIR.hour.value = (this.timeOverride ?? itahariMinutes(now)) / 60;
     this.weekday = new Date(when.valueOf() + 345 * 60000).getUTCDay();
@@ -2775,6 +3046,8 @@ export class World {
     this.facadeAtlas?.table.dispose();
     this.groundAO?.dispose();
     this.clutter?.dispose();
+    this.link?.close();
+    this.clouds?.dispose();
     this.roadMap?.dispose();
     this.envMap?.dispose();
     this.pmrem?.dispose();

@@ -38,6 +38,8 @@ import { YearsPanel } from './YearsPanel';
 
 const arrival = orbitParent(window.parent !== window, location.search, document.referrer);
 if (!arrival) trackVisit();
+/** World and Apogee settle the flight between them (arrival/link.ts); this page only watches. */
+const flown = !!arrival && new URLSearchParams(location.search).get('arrival') === 'flight';
 
 const touch = window.matchMedia('(pointer: coarse)').matches;
 
@@ -115,6 +117,7 @@ export function App() {
   const picker = useRef<HTMLInputElement>(null);
   const photoAt = useRef({ x: 0, z: 0 });
   const worldRef = useRef<World | null>(null);
+  const visited = useRef(false);
 
   const ready = status.state === 'ready';
   const welcoming = ready && welcome && !arrival && !status.placed;
@@ -122,10 +125,13 @@ export function App() {
     const world = worldRef.current;
     if (!arrival) return;
     if (status.state === 'error' || status.state === 'missing') {
-      window.parent.postMessage('itahari:error', arrival);
+      window.parent.postMessage(
+        flown ? { city: 'error', message: status.state } : 'itahari:error',
+        arrival,
+      );
       return;
     }
-    if (!world || !ready) return;
+    if (!world || !ready || flown) return;
     world.parkForOrbit(true);
     const detach = waitForOrbit(
       arrival,
@@ -364,6 +370,12 @@ export function App() {
         onYears={setYears}
         onPin={openPin}
         onTakeover={endWelcome}
+        onArrival={(step) => {
+          setArriving(step !== 'landed');
+          if (step !== 'landed' || visited.current) return;
+          visited.current = true;
+          trackVisit();
+        }}
       />
 
       {film && <FilmScreen film={film} worldRef={worldRef} />}

@@ -25,6 +25,7 @@ import {
 import { mulberry32 } from './random';
 import { poleGeometry, trunkGeometry } from './streetKit';
 import { ashokaCrown, leafMaterial, roadsideCrown } from './trees';
+import type { Steps } from '../world/steps';
 
 /**
  * Aitabare Path (the road west from the Dharan line at Aitabare), the Dharan-road
@@ -2169,11 +2170,11 @@ export function districtLots(): DistrictLot[] {
   return [...dharanCorner(), ...aitabareNorth(), ...aitabareSouth(), ...laneLots()];
 }
 
-export function buildAitabare(
+export function* aitabareSteps(
   buildings: readonly BuildingRecord[],
   map: THREE.Texture,
   collider: CollisionWorld | null,
-): AitabareBuild {
+): Steps<AitabareBuild> {
   const group = new THREE.Group();
   group.name = 'aitabare-path';
   const buckets = new Buckets();
@@ -2183,6 +2184,7 @@ export function buildAitabare(
 
   const footprints: number[][] = [];
   for (const { id, ring, spec } of districtLots()) {
+    yield;
     footprints.push(ring);
     try {
       const { elevs, doors } = buildLot(spec, ring, buckets, collider);
@@ -2195,12 +2197,15 @@ export function buildAitabare(
       console.warn(`aitabare: ${spec.name} not built`, err);
     }
   }
+  yield;
   gorkhaLaneShops(buckets, collider);
   laneSigns(buckets, collider);
   sideRoadStalls(buckets, collider);
   cornerKiosk(buckets, collider);
   const reshaped = clearSideRoad(buildings.filter((b) => !replaced.has(b.id)));
+  yield;
   group.add(...buckets.meshes(map, 'aitabare'));
+  yield;
 
   const paving = ROWS.flatMap((row) => {
     const list = faces.get(row.name) ?? [];
@@ -2233,6 +2238,7 @@ export function buildAitabare(
       group.add(mesh);
     }
   }
+  yield;
   const roads = carriageways();
   if (roads) group.add(roads);
   const props = streetProps(collider);

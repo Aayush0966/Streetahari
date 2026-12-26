@@ -27,3 +27,12 @@ it('never waits when a picture took longer than that', () => {
   expect(drawn(144, 20)).toBeCloseTo(48, -1);
   expect(drawn(60, 20)).toBeCloseTo(30, -1);
 });
+
+it('draws every picture again as soon as a busy time is over', () => {
+  const pace = new Pace();
+  let now = 0;
+  for (let i = 0; i < 60; i++) pace.due((now += 50));
+  let drawn = 0;
+  for (let i = 0; i < 20; i++) if (pace.due((now += 1000 / 60))) drawn++;
+  expect(drawn).toBe(20);
+});

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { asset } from './asset';
+import { fillPicture } from './picture';
 
 /**
  * A picture with see-through parts that several materials share. `load` before the first
@@ -16,12 +16,8 @@ export class LazyPicture {
 
   /** Without the picture the leaves stay away; the city opens all the same. */
   load(): Promise<void> {
-    return (this.ready ??= new THREE.ImageLoader()
-      .loadAsync(asset(this.path))
-      .then((image) => {
-        this.texture.image = image;
-        this.texture.needsUpdate = true;
-      })
-      .catch((e: unknown) => console.warn(`${this.path} did not arrive`, e)));
+    return (this.ready ??= fillPicture(this.texture, this.path).catch((e: unknown) =>
+      console.warn(`${this.path} did not arrive`, e),
+    ));
   }
 }

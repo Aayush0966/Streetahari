@@ -18,7 +18,9 @@ export class Pace {
       this.gaps.push(gap);
       if (this.gaps.length === 30) {
         // Refreshes missed under load make some gaps longer, never shorter.
-        this.refresh = this.gaps.sort((a, b) => a - b)[8]!;
+        // While the city is built nearly all of them can be long: that is no slow screen, and
+        // taken for one it would cost every other picture as soon as the building is done.
+        this.refresh = Math.min(1000 / 60, this.gaps.sort((a, b) => a - b)[8]!);
         this.gaps.length = 0;
       }
     }
