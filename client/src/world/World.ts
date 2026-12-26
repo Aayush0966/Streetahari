@@ -686,7 +686,7 @@ export class World {
     this.applyTier();
     void this.loadCity();
 
-    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver = new ResizeObserver(() => (this.due.size = true));
     this.resizeObserver.observe(container);
     this.resize();
 
@@ -1530,9 +1530,18 @@ export class World {
       if (this.abort.signal.aborted) return;
       this.watch.reset();
     }
-    this.applyTier();
+    this.due.tier = true;
   }
   private changing = false;
+  /** A canvas is wiped when it changes size: that waits until the next picture is drawn. */
+  private readonly due = { size: false, tier: false };
+
+  private refit() {
+    const { size, tier } = this.due;
+    this.due.size = this.due.tier = false;
+    if (tier) this.applyTier();
+    else if (size) this.resize();
+  }
 
   private applyTier() {
     const tier = TIERS[this.watch.tier]!;
@@ -2444,6 +2453,7 @@ export class World {
     // Behind the loading screen, or out of sight, new things go to the graphics card quickly.
     if (!(this.link ? this.aerial : this.ready)) return this.admission.feed(HIDDEN_BYTES);
     this.admission.feed(SEEN_BYTES);
+    this.refit();
     this.windTime.value = AIR.time.value = elapsed;
     this.swifts.update(elapsed, NIGHT.value);
     this.junction?.update(elapsed);
@@ -2601,7 +2611,7 @@ export class World {
       if (change !== null && change > before && this.film && this.fineFilm) {
         this.fineFilm = false;
         this.watch = new FrameWatch(before, this.desktop ? 0 : before);
-        this.applyTier();
+        this.due.tier = true;
       } else if (change !== null) void this.changeTier(before);
     }
   }
