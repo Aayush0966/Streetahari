@@ -351,7 +351,7 @@ export function App() {
           setNotice('slow');
         }}
         tags={names && !arriving && !welcoming && !film}
-        muted={muted || arriving}
+        muted={muted || (arriving && !flown)}
         pins={pins}
         fixes={fixes}
         worldRef={worldRef}
