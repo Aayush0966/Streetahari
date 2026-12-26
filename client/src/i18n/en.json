@@ -94,7 +94,7 @@
   "help.map": "Map",
   "help.clean": "Hide or show the controls",
   "help.this": "This list",
-  "attribution": "Map data © OpenStreetMap contributors. Buildings: Overture Maps. Heights and yearly growth: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height (CC BY 4.0). Fields, forest and roofs: modified Copernicus Sentinel data. Hills and mountains: Terrain Tiles by Mapzen, with SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Some house colours: photo by Thulung Photo, Wikimedia Commons (CC BY-SA 4.0). Street sounds: recordings from OpenGameArt and Freesound (CC0).",
+  "attribution": "Map data © OpenStreetMap contributors. Buildings: Overture Maps. Heights and yearly growth: Google Open Buildings 2.5D (CC BY 4.0). Trees: Meta and WRI canopy height (CC BY 4.0). Fields, forest and roofs: modified Copernicus Sentinel data. Hills and mountains: Terrain Tiles by Mapzen, with SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Some house colours: photo by Thulung Photo, Wikimedia Commons (CC BY-SA 4.0). Sounds: crickets by Lisa Redfern (public domain), birds by kvgarlic (CC0), others from OpenGameArt and Freesound (CC0).",
   "share.copied": "Link copied",
   "share.failed": "Could not share this view",
   "photo.saved": "Photo saved",

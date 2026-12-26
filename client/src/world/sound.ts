@@ -3,11 +3,11 @@ import type { Pulse } from './rhythm';
 import { CLIPS, loadClips, type Clip } from './soundClips';
 
 /**
- * The town as it sounds to someone standing in it, and kept low: insects, a dog now and then,
- * a little talk near the bazaar while it is busy (recordings, soundClips.ts), and rain while it
- * rains. Each comes, passes and leaves a silence after it. It belongs to the ground: rising
- * into the sky fades it out, and up there nothing is heard at all. The visitor's own motorbike
- * is the only engine. Silent until the visitor first touches the page.
+ * Itahari as one likes to hear it: by day birds, a vehicle that drifts past and now and then a
+ * horn some streets away; after dark crickets, a dog every few minutes and hardly a horn. All of
+ * it is real (soundClips.ts), soft, and never a crowd or a drone. It is fullest in the street and
+ * thins out with height, up to the clouds, so that there is something to hear from the air too.
+ * Rain is heard while it rains. Silent until the visitor first touches the page.
  */
 export interface Ears {
   /** Metres above the ground. */
@@ -22,11 +22,15 @@ export interface Ears {
 }
 
 const LOUDNESS = 0.6;
-/** The town itself is only just there, far below the visitor's own motorbike. */
-const TOWN = 0.42;
-/** The street is heard whole up to a first floor, and not at all above the roofs (metres). */
-const [ROOF, SKY] = [8, 30];
-export const onGround = (height: number) => Math.max(0, Math.min(1, (SKY - height) / (SKY - ROOF)));
+/** Just loud enough to be noticed on a phone: about -28 LUFS in the street, -34 where one lands. */
+const TOWN = 1.6;
+/** Heard whole from up to a first floor, and not at all from the clouds (metres). */
+const [ROOF, CLOUDS] = [10, 1400];
+/** Each time as far away takes as much off it, as it does to the ear. */
+export const nearness = (height: number) =>
+  Math.max(0, Math.min(1, Math.log(CLOUDS / Math.max(1, height)) / Math.log(CLOUDS / ROOF)));
+
+type Bed = 'birds' | 'insects';
 
 export class CitySound {
   private ctx: AudioContext | null = null;
@@ -40,7 +44,9 @@ export class CitySound {
   /** Send to the soft echo of the open air. */
   private space!: GainNode;
   /** Seconds until each is heard again. */
-  private next = { insects: 1.5, dog: 60, voices: 25 };
+  private next = { pass: 2, horn: 14, dog: 25 };
+  /** What goes on all the time, one loop each, turned up and down with the hour. */
+  private beds: Record<Bed, GainNode> | null = null;
   private quiet: boolean;
   private bike: BikeSound | null = null;
   private riding = false;
@@ -56,12 +62,13 @@ export class CitySound {
   mute(on: boolean) {
     this.quiet = on;
     if (!on) this.start();
-    if (this.ctx) this.out.gain.setTargetAtTime(on ? 0 : LOUDNESS, this.ctx.currentTime, 0.15);
+    if (this.ctx)
+      this.out.gain.setTargetAtTime(on ? 0 : LOUDNESS, this.ctx.currentTime, on ? 0.15 : 0.8);
   }
 
   /** Browsers only allow sound after a touch, click or key. */
   start() {
-    if (this.quiet) return;
+    if (this.quiet || document.hidden) return;
     if (this.ctx) {
       // Suspended before the first touch; iPhones also interrupt it for a call.
       if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
@@ -69,6 +76,7 @@ export class CitySound {
     }
     if (typeof AudioContext === 'undefined') return;
     const ctx = (this.ctx = new AudioContext());
+    document.addEventListener('visibilitychange', this.look);
     this.out = ctx.createGain();
     this.out.gain.value = 0;
     this.out.gain.setTargetAtTime(LOUDNESS, ctx.currentTime, 1.4);
@@ -106,12 +114,18 @@ export class CitySound {
     this.space.gain.value = 0.55;
     this.space.connect(echo).connect(this.street);
 
-    // Only rain needs continuous noise. Looping distant traffic and voices sounded like wind.
+    // Only rain is made of noise. Distant traffic made of it sounded like wind.
     const rain = this.filteredNoise('highpass', 1700, 0.3);
     this.hiss = rain.gain;
     rain.src.loop = true;
     rain.src.start(0, Math.random() * seconds);
   }
+
+  /** The city does not go on in a tab nobody looks at. */
+  private look = () => {
+    if (document.hidden) void this.ctx?.suspend().catch(() => {});
+    else this.start();
+  };
 
   private filteredNoise(type: BiquadFilterType, freq: number, q: number) {
     const ctx = this.ctx!;
@@ -131,10 +145,35 @@ export class CitySound {
     g.gain.setTargetAtTime(to, this.ctx!.currentTime, seconds);
   }
 
-  /** A recording, or a passage of a long one that comes and goes softly. */
+  /** One recording heard twice, half a round apart: it fills the air and hides that it repeats. */
+  private bed(clip: Bed) {
+    const ctx = this.ctx!;
+    const [at, long] = CLIPS[clip];
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(this.street);
+    for (const [pan, rate, from] of [
+      [-0.55, 1, 0],
+      [0.55, 0.94, 0.5],
+    ] as const) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.clips;
+      src.loop = true;
+      src.loopStart = at;
+      src.loopEnd = at + long;
+      src.playbackRate.value = rate;
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      src.connect(p).connect(gain);
+      src.start(0, at + long * ((from + Math.random() * 0.4) % 1));
+    }
+    return gain;
+  }
+
+  /** A recording, or a passage of a long one that comes and goes softly, and may drift from `pan` to a side. */
   private play(
     clip: Clip,
-    { gain = 0.2, pan = 0, rate = 1, wait = 0, dull = 0, far = 0, length = 0, fade = 0.01 },
+    { gain = 0.2, pan = 0, drift = 0, rate = 1, wait = 0, dull = 0, far = 0, length = 0, fade = 0.01 }, // prettier-ignore
   ) {
     const ctx = this.ctx!;
     if (!this.clips) return;
@@ -152,7 +191,8 @@ export class CitySound {
     g.gain.setValueAtTime(gain, t + lasts - fade);
     g.gain.linearRampToValueAtTime(0, t + lasts);
     const p = ctx.createStereoPanner();
-    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.pan.setValueAtTime(pan, t);
+    p.pan.linearRampToValueAtTime(pan + drift, t + lasts);
     if (dull) {
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
@@ -170,16 +210,40 @@ export class CitySound {
   }
 
   /** One dog, a street or two away: a few barks and it is content. */
-  private dog(level: number) {
-    const barks = ['dog1', 'dog2', 'dog3', 'dog4', 'dog5'] as const;
-    const bark = barks[Math.floor(Math.random() * barks.length)]!;
-    const [pan, rate] = [Math.random() * 1.6 - 0.8, 0.8 + Math.random() * 0.25];
+  private dog() {
+    const bark = (['dog1', 'dog2', 'dog3'] as const)[Math.floor(Math.random() * 3)]!;
+    const [pan, rate] = [Math.random() * 1.4 - 0.7, 0.78 + Math.random() * 0.2];
     let wait = 0;
-    for (let k = 0, n = 1 + Math.floor(Math.random() * 3); k < n; k++) {
-      const gain = level * (0.75 + Math.random() * 0.25);
-      this.play(bark, { gain, pan, rate, wait, dull: 1300, far: 0.9 });
-      wait += 0.4 + Math.random() * 0.5;
+    for (let k = 0, n = 2 + Math.floor(Math.random() * 2); k < n; k++) {
+      this.play(bark, { gain: 0.1 + Math.random() * 0.04, pan, rate, wait, dull: 1100, far: 1 });
+      wait += 0.45 + Math.random() * 0.6;
     }
+  }
+
+  /** Someone lets a corner know they are coming: a tap or two, some streets away. */
+  private horn() {
+    const [clip, low] =
+      Math.random() < 0.6 ? (['horn1', 0.82] as const) : (['horn2', 0.7] as const);
+    const [pan, rate] = [Math.random() * 1.6 - 0.8, low + Math.random() * 0.14];
+    const gain = 0.07 + Math.random() * 0.05;
+    this.play(clip, { gain, pan, rate, dull: 1300, far: 1 });
+    if (Math.random() < 0.5)
+      this.play(clip, { gain: gain * 0.8, pan, rate, wait: 0.5 / rate, dull: 1300, far: 1 });
+  }
+
+  /** A vehicle comes from one side and is gone on the other. */
+  private pass(traffic: number) {
+    const side = Math.random() < 0.5 ? -0.8 : 0.8;
+    this.play(Math.random() < 0.5 ? 'pass1' : 'pass2', {
+      gain: (0.12 + 0.16 * traffic) * (0.7 + Math.random() * 0.3),
+      pan: side,
+      drift: -2 * side,
+      rate: 0.9 + Math.random() * 0.2,
+      length: 9 + Math.random() * 4,
+      fade: 4,
+      dull: 1400 + Math.random() * 800,
+      far: 0.25,
+    });
   }
 
   update(dt: number, e: Ears) {
@@ -187,56 +251,35 @@ export class CitySound {
     if (!ctx || this.quiet || ctx.state !== 'running') return;
     if (!this.asked) {
       this.asked = true;
-      loadClips(ctx).then(
+      loadClips().then(
         (clips) => (this.clips = clips),
         () => {}, // the rain and the motorbike still sound
       );
     }
-    const here = onGround(e.height);
-    this.glide(this.street, here * TOWN, 0.5);
-    this.glide(this.hiss, 0.05 * e.rain, 1);
-    if (!here || !this.clips) return;
-    const dry = 1 - 0.8 * e.rain;
+    const near = nearness(e.height);
+    this.glide(this.street, near * TOWN, 0.5);
+    this.glide(this.hiss, 0.022 * e.rain, 1);
+    if (!this.clips) return;
+    this.beds ??= { birds: this.bed('birds'), insects: this.bed('insects') };
+    const { night, green = 0, bazaar = 0.5 } = e;
+    const traffic = e.pulse.traffic * (0.6 + 0.4 * bazaar);
+    // Both keep still in the rain. Birds are for the early hours, before the streets are busy.
+    const dry = 1 - 0.85 * e.rain;
+    const calm = 1 - 0.35 * e.pulse.traffic;
+    // Neither is ever quite as loud as a moment ago.
+    const breath = 0.85 + 0.15 * Math.sin(ctx.currentTime / 7);
+    this.glide(this.beds.birds, 0.62 * breath * (1 - night) * calm * (0.8 + 0.2 * green) * dry, 2);
+    this.glide(this.beds.insects, 0.5 * breath * night * (0.8 + 0.2 * green) * dry, 2);
+    if (!near) return;
     const soon = (key: keyof typeof this.next, wait: number, play: () => void) => {
       this.next[key] -= dt;
       if (this.next[key] > 0) return;
       this.next[key] = wait * (0.7 + Math.random() * 0.8);
       play();
     };
-    const green = e.green ?? 0;
-    // Loud after dark, a trace of it by day, and more where it is green.
-    const insects = (0.3 + 0.7 * e.night) * (0.6 + 0.4 * green) * dry;
-    soon('insects', 16, () => {
-      // Two swarms at once: a single one, always on the same note, would sound like a beep.
-      for (const [pan, rate] of [
-        [-0.6, 0.78],
-        [0.6, 0.97],
-      ] as const)
-        this.play('night', {
-          gain: 0.2 * insects,
-          pan,
-          rate: rate + Math.random() * 0.06,
-          length: 6 + Math.random() * 3,
-          fade: 2.4,
-          dull: 2800,
-          far: 0.3,
-        });
-    });
-    soon('dog', 190 - 70 * e.night, () => this.dog(0.09 * dry));
-    // Talk from across the street: dulled until no word or shout stands out of it.
-    const people = e.pulse.crowd * (e.bazaar ?? 0.5) * dry;
-    if (people > 0.12)
-      soon('voices', 100, () =>
-        this.play('voices', {
-          gain: 0.13 * Math.sqrt(people),
-          pan: Math.random() * 0.8 - 0.4,
-          rate: 0.92 + Math.random() * 0.08,
-          length: 4 + Math.random() * 2,
-          fade: 1.8,
-          dull: 1000,
-          far: 0.35,
-        }),
-      );
+    soon('pass', 17 / (0.15 + traffic), () => this.pass(traffic));
+    soon('horn', 38 / (0.12 + traffic), () => this.horn());
+    if (night > 0.5) soon('dog', 130, () => this.dog());
   }
 
   /** The visitor's motorbike, every frame while they ride; null when they get off. */
@@ -255,6 +298,7 @@ export class CitySound {
   }
 
   dispose() {
+    document.removeEventListener('visibilitychange', this.look);
     this.bike?.dispose();
     void this.ctx?.close();
     this.ctx = null;

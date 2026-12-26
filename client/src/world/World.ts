@@ -449,6 +449,7 @@ export class World {
   private beginArrival({ clock, clouds, last }: Extract<FromApogee, { apogee: 'clock' }>) {
     this.backToTheAir();
     this.parked = this.drew = false;
+    this.sound.mute(this.hushed);
     this.orbit.enabled = this.keys.enabled = false;
     this.trip = Trip.in(clock, clouds);
     if (last) this.trip.steer(clock, clouds, last);
@@ -787,8 +788,10 @@ export class World {
   }
 
   setMuted(on: boolean) {
-    this.sound.mute(on);
+    this.hushed = on;
+    this.sound.mute(on || this.parked);
   }
+  private hushed = false;
 
   private wakeSound = () => this.sound.start();
 

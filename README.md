@@ -261,9 +261,12 @@ data courtesy of the U.S. Geological Survey. Some house colours
 by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by
 Ek Type and Eczar by Rosetta (SIL Open Font License 1.1). Each story names its source.
 
-Insects, dogs and voices (`client/public/sound/city.mp3`, listed in
-`client/src/world/soundClips.ts`) are CC0 1.0 recordings from [Freesound](https://freesound.org)
-(FSD50K) and [OpenGameArt](https://opengameart.org), collected in
+The sound of the town (`client/public/sound/city.mp3`, listed in
+`client/src/world/soundClips.ts`) is made of real recordings. Crickets:
+[Crickets Chirping At Night](https://soundbible.com/2083-Crickets-Chirping-At-Night.html) by Lisa
+Redfern (public domain). Birds: [recording 156826](https://freesound.org/people/kvgarlic/sounds/156826/)
+by kvgarlic (CC0 1.0). More birds, vehicles, horns and dogs: CC0 1.0 recordings from
+[Freesound](https://freesound.org) (FSD50K) and [OpenGameArt](https://opengameart.org), collected in
 [game-sound-effects](https://www.npmjs.com/package/game-sound-effects).
 
 The people (`client/public/people/`) are made from [MakeHuman](https://static.makehumancommunity.org/)

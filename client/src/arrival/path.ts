@@ -1,8 +1,7 @@
 /**
  * The last stretch of the journey from space, from above the clouds to the opening view over
- * the chowk. Apogee flies the first part of it and Streetahari the rest, and the rendered
- * film of the descent follows it too, so all three must agree on where the camera is at any
- * moment: this file is the same, word for word, in both repositories.
+ * the chowk. Apogee flies the first part of it and Streetahari the rest, so both must agree on
+ * where the camera is at any moment: this file is the same, word for word, in both repositories.
  *
  * Metres and seconds. x runs east, y up, z south, from the middle of Itahari Chowk.
  */
