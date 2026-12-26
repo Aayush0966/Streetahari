@@ -14,6 +14,7 @@ import {
 } from '../sim/traffic';
 import { BikeRules } from '../sim/bikeRules';
 import { LaneSim, type LaneLine, type LaneVehicle } from '../sim/lanes';
+import { headlight, lightMap } from './lightMaps';
 
 /**
  * Draws the moving traffic (sim/traffic.ts): the models of kit/vehicles.ts, in full close by
@@ -38,7 +39,7 @@ const HAZE = 30;
 const RIDE_IN = 170;
 const RIDE_OUT = 190;
 
-/** Radial falloff, drawn once and shared by the shadows, lamps and beams. */
+/** Radial falloff for the shadows and halos. */
 function falloff(stops = [0, 1, 0.45, 0.6, 1, 0]) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
@@ -74,6 +75,7 @@ export class Traffic {
   private readonly beams: THREE.InstancedMesh;
   private readonly lamps: THREE.Points;
   private readonly texture = falloff();
+  private readonly beam = lightMap(headlight);
   /** Round a lamp: bright at its heart, a faint haze further out. */
   private readonly halo = falloff([0, 0.9, 0.1, 0.42, 0.28, 0.13, 0.6, 0.03, 1, 0]);
   private readonly shown: number[] = [];
@@ -153,8 +155,8 @@ export class Traffic {
       new THREE.InstancedMesh(
         flat,
         new THREE.MeshBasicMaterial({
-          map: this.texture,
-          color: '#ffdca0',
+          map: this.beam,
+          color: '#ffe1b5',
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -312,7 +314,7 @@ export class Traffic {
       }
       was.copy(frame(1, 1, 1, 0.07, 0));
       put(this.shadows, i, (length + 1.1) * round, 1, (half * 2 + 1.1) * round, 0.09, 0);
-      put(this.beams, i, 11 * size, 1, (half * 2 + 3) * size, 0.1, length / 2 + 4.6);
+      put(this.beams, i, 14 * size, 1, (half * 2 + 4) * size, 0.1, length / 2 + 6.6 * size);
       const y = (v.kind === 'bus' ? 0.95 : 0.85) + road;
       const spread = v.kind === 'bike' || v.kind === 'tempo' ? 0 : half * 0.72;
       for (const [j, side] of [
@@ -345,7 +347,7 @@ export class Traffic {
     this.shadows.instanceMatrix.needsUpdate = this.beams.instanceMatrix.needsUpdate = true;
     lampPos.needsUpdate = lampCol.needsUpdate = true;
     (this.lamps.material as THREE.PointsMaterial).opacity = on;
-    (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.3 * on;
+    (this.beams.material as THREE.MeshBasicMaterial).opacity = 0.22 * on;
     (this.shadows.material as THREE.MeshBasicMaterial).opacity = 0.55 - 0.25 * night;
     this.lamps.visible = this.beams.visible = on > 0.01;
   }
@@ -425,6 +427,7 @@ export class Traffic {
 
   dispose() {
     this.texture?.dispose();
+    this.beam.dispose();
     this.halo?.dispose();
   }
 }

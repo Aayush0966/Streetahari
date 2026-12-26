@@ -66,8 +66,13 @@ export function buildSky(
         vec3 c = mix(horizon, mid, smoothstep(0.0, 0.18, y));
         c = mix(c, top, smoothstep(0.18, 0.75, y));
         float day = 1.0 - night;
-        // Glow round the sun, warm when it is low; the disc itself above the horizon.
+        // At twilight the thin, warm band above the plain gives way to cooler sky.
+        // Keep that band wider to the west at sunset (east at sunrise).
+        float twilight = (1.0 - smoothstep(0.09, 0.21, abs(sunDir.y))) * (1.0 - rain);
         float sd = max(dot(d, sunDir), 0.0);
+        float blue = smoothstep(0.035, 0.27 + 0.14 * sd, y);
+        c = mix(c, top, twilight * blue * 0.88);
+        // Glow round the sun, warm when it is low; the disc itself above the horizon.
         float low = 1.0 - smoothstep(0.0, 0.5, sunDir.y);
         float up = smoothstep(-0.12, 0.02, sunDir.y);
         c += mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.62, 0.32), low) * (pow(sd, 6.0) * (0.15 + 0.3 * low) + pow(sd, 120.0) * 1.2) * up;

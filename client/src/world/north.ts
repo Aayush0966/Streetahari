@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../kit/random';
 import { crownGeometry, leafMaterial } from '../kit/trees';
-import { AIR_GLSL, airUniforms } from './atmosphere';
+import { AIR, AIR_GLSL, airUniforms } from './atmosphere';
+import { SKY_MIST } from './sky';
 import { MOONLIT_GLSL, NIGHT } from './daylight';
 import type { LandmarkRecord } from './phase0';
 import { RoadTraffic, STEP } from './roadTraffic';
@@ -61,6 +62,7 @@ function groundMaterial({ picture, slopes, wood, region }: GroundLook, canopy: b
   mat.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
     shader.uniforms.uNight = NIGHT;
+    shader.uniforms.uMist = SKY_MIST;
     shader.uniforms.uSlopes = { value: slopes };
     shader.uniforms.uWood = { value: wood };
     shader.vertexShader = shader.vertexShader
@@ -81,6 +83,7 @@ function groundMaterial({ picture, slopes, wood, region }: GroundLook, canopy: b
         ${CROWNS_GLSL}
         ${MOONLIT_GLSL}
         varying vec3 vAt;
+        uniform float uMist;
         uniform sampler2D uSlopes;
         uniform sampler2D uWood;`,
       )
@@ -133,7 +136,10 @@ function groundMaterial({ picture, slopes, wood, region }: GroundLook, canopy: b
         // The picture ends somewhere: well before that the air has taken it.
         vec2 rim = min(vAt.xz - vec2(${f(west)}, ${f(north)}), vec2(${f(east)}, ${f(south)}) - vAt.xz);
         float edge = 1.0 - smoothstep(0.0, 6500.0, min(rim.x, rim.y));
-        #define FOG_LIFT mix(1.0, 0.5, smoothstep(60.0, 1100.0, vAt.y))
+        // The tops stand above the warm valley haze and take the blue of the upper sky.
+        float ridge = max(0.0, vAt.y) / (max(0.0, vAt.y) + 380.0) * (1.0 - max(uMist, uRain));
+        #define FOG_LIFT (1.0 - 0.52 * ridge)
+        #define FOG_TINT mix(fogAir, linearToOutputTexel(vec4(uSkyTop * 0.64, 1.0)).rgb, ridge)
         #include <fog_fragment>
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, edge);`,
       );
@@ -692,16 +698,22 @@ function buildLamps(region: RegionData, hills: number) {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uNight: NIGHT, uTime: { value: 0 } },
+      uniforms: { uNight: NIGHT, uMist: SKY_MIST, uRain: AIR.rain },
       vertexShader: /* glsl */ `
         uniform float uNight;
+        uniform float uMist;
+        uniform float uRain;
         varying vec3 vC;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          float d = -mv.z;
+          float d = max(1.0, -mv.z);
           float r = fract(sin(dot(position.xz, vec2(12.9898, 78.233))) * 43758.5453);
-          vC = mix(vec3(1.0, 0.62, 0.3), vec3(0.85, 0.92, 1.0), step(0.62, r)) * uNight * (0.13 + 0.87 * exp(-d / 3500.0));
-          gl_PointSize = clamp(2100.0 / d, 1.5, 9.0);
+          // At the foot of the hills many lamps share a pixel. Temper their
+          // combined light at a distance, and let rain or mist close the view.
+          float veil = max(uMist, uRain);
+          float light = mix(0.038, 1.0, exp(-d / 3500.0)) * (1.0 - veil * smoothstep(100.0, 3500.0, d));
+          vC = mix(vec3(1.0, 0.62, 0.3), vec3(0.85, 0.92, 1.0), step(0.62, r)) * uNight * light;
+          gl_PointSize = clamp(2100.0 / d, 1.2, 9.0);
           gl_Position = uNight < 0.02 ? vec4(0.0, 0.0, -2.0, 1.0) : projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */ `
