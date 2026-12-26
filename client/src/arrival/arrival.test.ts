@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Link, type Guest } from './link';
+import { greetEarly, Link, type Guest } from './link';
 import { arrive, CLOUD, fall, LAND, momentAt, now, REST, VEIL, type Clock } from './path';
 import type { FromApogee, FromCity } from './protocol';
 import { Trip } from './trip';
@@ -104,6 +104,18 @@ describe('Link', () => {
   });
   const tell = (data: FromApogee | string, from: Partial<MessageEvent> = {}) =>
     hear!({ data, origin: ORIGIN, source: parent as unknown as Window, ...from });
+
+  it('greets early, before the World chunk and its Link exist', () => {
+    greetEarly(ORIGIN);
+    expect(said).toEqual([{ city: 'hello', protocol: 1 }]);
+    tell({ apogee: 'hello', protocol: 1 }, { origin: 'https://other.example' });
+    expect(said).toHaveLength(1);
+    tell({ apogee: 'hello', protocol: 1 });
+    expect(said).toEqual([
+      { city: 'hello', protocol: 1 },
+      { city: 'hello', protocol: 1 },
+    ]);
+  });
 
   it('listens to the page around it and to nobody else', () => {
     const g = guest();

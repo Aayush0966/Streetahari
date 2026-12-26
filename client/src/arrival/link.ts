@@ -7,6 +7,25 @@ export interface Guest {
   park(): void;
 }
 
+/**
+ * Answer Apogee's hello from the first bundle, before the World chunk has
+ * downloaded and Link exists. Apogee gives up on a page that stays quiet, and
+ * on a slow connection the chunk alone can outlast its patience, so the
+ * greeting must not wait for the city. Link greets again when it is built,
+ * which also replays every signal and re-sends Apogee's gentle setting, so
+ * nothing said to this early listener is lost.
+ */
+export function greetEarly(origin: string) {
+  const greet = () =>
+    window.parent.postMessage({ city: 'hello', protocol: PROTOCOL } satisfies FromCity, origin);
+  window.addEventListener('message', (event: MessageEvent<FromApogee | string>) => {
+    if (event.source !== window.parent || event.origin !== origin) return;
+    const m = event.data;
+    if (typeof m === 'object' && m !== null && m.apogee === 'hello') greet();
+  });
+  greet();
+}
+
 /** The city's end of the line to the page it is shown in. */
 export class Link {
   private readonly said = new Set<Signal>();
