@@ -79,7 +79,7 @@ vec4 marchCloud(vec3 eye, vec3 ray, float dither, vec3 haze) {
     // Light bounces many times inside: shadows are deep blue-grey, never black.
     float sunlit = 0.66 * exp(-shade * 24.0) + 0.34 * exp(-shade * 5.5);
     vec3 light = vec3(1.0, 0.93, 0.83) * sunlit * silver * 2.25;
-    light += mix(vec3(0.43, 0.51, 0.62), vec3(0.60, 0.72, 0.87), sqrt(h)) * 0.80;
+    light += mix(vec3(0.60, 0.67, 0.75), vec3(0.62, 0.73, 0.87), sqrt(h)) * 0.80;
     light = 1.0 - exp(-light * 1.55);
     light = mix(light, haze, 1.0 - exp(-t * 0.018));
     float stop = exp(-d * 24.0 * along);

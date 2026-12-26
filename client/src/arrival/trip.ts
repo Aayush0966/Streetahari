@@ -63,6 +63,8 @@ export class Trip {
       // A slow frame makes the flight longer, never a jump.
       const h = Math.min(dt, 0.1);
       c = { ...c, at: now(), s: c.s + h * c.rate, wind: c.wind + h, flow: c.flow + h * c.drift };
+      // It may have been handed over while it was still waiting: gather way again.
+      if (!this.from) c.rate += (1 - c.rate) * (1 - Math.exp(-2.5 * h));
       if (this.from) {
         this.gone += h;
         const u = this.gone / RISE;
