@@ -33,8 +33,13 @@ const step = () =>
     port2.postMessage(null);
   });
 
+/** A piece of building that took this long, in ms, tells of a machine that cannot also fly. */
+const SLOW = 180;
+
 export class Pace {
   private until = 0;
+  /** The longest piece so far: some cannot be split. */
+  private longest = 0;
 
   constructor(
     /** Milliseconds of building at a stretch. */
@@ -42,11 +47,24 @@ export class Pace {
     /** Whether a picture has to be drawn after every stretch. */
     private readonly drawing: () => boolean,
     private readonly signal: AbortSignal,
+    /** Whether the visitor is in the middle of a movement that must not stop. */
+    private readonly moving: () => boolean = () => false,
   ) {}
+
+  private time<T>(act: () => T) {
+    const from = performance.now();
+    const made = act();
+    this.longest = Math.max(this.longest, performance.now() - from);
+    return made;
+  }
 
   /** Go on if there is time left, or else let the page have its turn. */
   async rest() {
     this.signal.throwIfAborted();
+    while (this.longest > SLOW && this.moving()) {
+      await breathe();
+      this.signal.throwIfAborted();
+    }
     if (performance.now() < this.until) return;
     await (this.drawing() ? breathe() : step());
     this.signal.throwIfAborted();
@@ -57,7 +75,7 @@ export class Pace {
     for (;;) {
       await this.rest();
       do {
-        const next = steps.next();
+        const next = this.time(() => steps.next());
         if (next.done) return next.value;
       } while (performance.now() < this.until);
     }
@@ -66,13 +84,13 @@ export class Pace {
   /** Something that cannot pause. */
   async once<T>(build: () => T): Promise<T> {
     await this.rest();
-    return build();
+    return this.time(build);
   }
 
   async each<T>(list: Iterable<T>, act: (item: T) => void) {
     for (const item of list) {
       await this.rest();
-      act(item);
+      this.time(() => act(item));
     }
   }
 }

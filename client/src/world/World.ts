@@ -661,6 +661,7 @@ export class World {
       },
       () => (this.orbitHost ? this.gentle || (this.aerial && !this.parked) : true),
       this.abort.signal,
+      () => !!this.trip && !this.parked,
     );
     this.admission = new Admission(
       this.renderer,
