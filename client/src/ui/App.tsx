@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { orbitParent, trackVisit, waitForOrbit } from '../orbit';
+import { greetEarly } from '../arrival/link';
 import { useI18n, type Key } from '../i18n';
 import { QUALITIES, type Quality } from '../world/quality';
 import type { HouseFix } from '../kit/housePlan';
@@ -40,6 +41,8 @@ const arrival = orbitParent(window.parent !== window, location.search, document.
 if (!arrival) trackVisit();
 /** World and Apogee settle the flight between them (arrival/link.ts); this page only watches. */
 const flown = !!arrival && new URLSearchParams(location.search).get('arrival') === 'flight';
+// Greet Apogee now, from this bundle; Link in the World chunk greets again later.
+if (flown && arrival) greetEarly(arrival);
 
 const touch = window.matchMedia('(pointer: coarse)').matches;
 
