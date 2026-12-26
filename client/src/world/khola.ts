@@ -20,6 +20,7 @@ const QUAY = 1.18; // top of the bathing steps
 const TREAD = 0.55;
 const RISER = 0.18;
 const DECK = 3.3; // bridge surface
+const TOWN_TRAFFIC = 14; // metres past the middle of the bridge where the town's traffic ends
 const DECK_WIDTH = 11;
 const GAP = 25; // metres between the river sections in the data
 
@@ -60,6 +61,8 @@ export class Khola {
   readonly heart: { x: number; z: number; dx: number; dz: number };
   private readonly sections: Section[] = [];
   private readonly traffic: RoadTraffic;
+  private readonly road: ReturnType<typeof along>;
+  private readonly crossing: ReturnType<typeof along>[number];
   /** Metres downstream to the bridge and to the middle of the steps. */
   private readonly bridgeAt: number;
   private readonly ghatAt: number;
@@ -82,12 +85,15 @@ export class Khola {
       }
     });
     this.bridgeAt = bridgeAt;
+    this.road = road;
+    this.crossing = crossing;
     this.ghatAt = bridgeAt - 88;
     this.survey(course, fine);
     this.group.add(this.bed(), this.kans(fine), this.steps(), this.bridge(road, crossing.at));
     this.group.add(this.water(windTime, fine ? this.lamps : []));
+    // In town the highway has its own traffic (trafficView.ts), as far as the river.
     const path = road
-      .filter((_, i) => i % (STEP / 2) === 0)
+      .filter((p, i) => i % (STEP / 2) === 0 && p.x > crossing.x + TOWN_TRAFFIC)
       .map((p): RoadPoint => ({ ...p, y: this.deck(p.at - crossing.at) + 0.05 }));
     this.traffic = new RoadTraffic(
       path,
@@ -458,6 +464,21 @@ export class Khola {
   private deck(along: number) {
     const past = Math.max(0, Math.abs(along) - this.span / 2);
     return 0.02 + (DECK - 0.02) * (1 - THREE.MathUtils.smoothstep(past, 0, 95));
+  }
+
+  /** Height of the road at (x, z): 0 on the plain, up the ramp and over the bridge. */
+  surface(x: number, z: number) {
+    const [ox, oz] = [x - this.crossing.x, z - this.crossing.z];
+    if (Math.hypot(ox, oz) > this.span / 2 + 120) return 0;
+    let best = Infinity;
+    let at = 0;
+    for (const p of this.road) {
+      const d = (p.x - x) ** 2 + (p.z - z) ** 2;
+      if (d >= best) continue;
+      best = d;
+      at = p.at + (x - p.x) * p.dx + (z - p.z) * p.dz;
+    }
+    return best < DECK_WIDTH ** 2 ? this.deck(at - this.crossing.at) : 0;
   }
 
   /** Metres of bridge between the banks. */

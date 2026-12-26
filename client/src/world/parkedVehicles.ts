@@ -17,6 +17,13 @@ const MOVED = 6;
 /** Nobody sees a parked motorbike from further than this, or a bus from six times as far. */
 const SIGHT = 200;
 
+/** Standing still with its lamps off. */
+function parked(model: Model, level: 'near' | 'far', most: number) {
+  const { mesh, drive } = fleet(model, level, most);
+  for (let i = 0; i < most; i++) drive.setZ(i, -1);
+  return mesh;
+}
+
 /**
  * Every vehicle standing still in the town, one plain mesh for each model. Those close by are
  * drawn in full instead; which ones they are is worked out again only when the visitor has
@@ -45,8 +52,8 @@ export class ParkedVehicles {
     });
     for (const [model, list] of models) {
       const most = Math.min(list.length, MOST_NEAR[model] ?? 6);
-      const far = fleet(model, 'far', list.length).mesh;
-      const near = fleet(model, 'near', most).mesh;
+      const far = parked(model, 'far', list.length);
+      const near = parked(model, 'near', most);
       far.name = `parked ${model}s`;
       near.name = `parked ${model}s close by`;
       far.castShadow = near.castShadow = true;

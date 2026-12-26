@@ -1,6 +1,6 @@
 /**
  * Long work in short steps. A builder written as a generator yields wherever it could pause;
- * `run` goes straight through it, `Pace` spreads it out so that the page stays alive.
+ * `run` goes straight through it, `Work` spreads it out so that the page stays alive.
  */
 export type Steps<T> = Generator<void, T, unknown>;
 
@@ -36,7 +36,7 @@ const step = () =>
 /** A piece of building that took this long, in ms, tells of a machine that cannot also fly. */
 const SLOW = 180;
 
-export class Pace {
+export class Work {
   private until = 0;
   /** The longest piece so far: some cannot be split. */
   private longest = 0;

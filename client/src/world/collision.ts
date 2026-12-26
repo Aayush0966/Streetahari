@@ -126,6 +126,8 @@ export class CollisionWorld {
   private readonly solids = new Grid<Solid>();
   private readonly zones = new Grid<Zone>();
   wallCount = 0;
+  /** Where the world to walk in ends: gives back the nearest spot that is still part of it. */
+  hold: ((x: number, z: number) => [number, number]) | null = null;
   floorCount = 0;
 
   addWall(ax: number, az: number, bx: number, bz: number, y0 = 0, y1 = Infinity) {
@@ -260,7 +262,7 @@ export class CollisionWorld {
       }
       if (!moved) break;
     }
-    return [x, z];
+    return this.hold ? this.hold(x, z) : [x, z];
   }
 
   /** Move by (dx, dz), sliding along walls. Small sub-steps so thin walls never tunnel. */
@@ -298,6 +300,7 @@ export class CollisionWorld {
 
   /** A spot to stand near (x, z): unchanged when free, else the nearest open ground. */
   freeSpot(x: number, z: number, feet = 0): [number, number] {
+    if (this.hold) [x, z] = this.hold(x, z);
     if (!this.insideSolid(x, z, feet)) return this.resolve(x, z, feet);
     for (let r = 1; r <= 40; r += 1)
       for (let k = 0; k < 16; k++) {

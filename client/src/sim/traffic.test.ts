@@ -209,7 +209,8 @@ describe('traffic through Itahari Chowk', () => {
     });
     it('knows where the town ends', () => {
       expect(beyondTown(0, 0)).toBe(0);
-      expect(beyondTown(0, 520)).toBeGreaterThan(0);
+      expect(beyondTown(0, 700)).toBe(0);
+      expect(beyondTown(0, 1200)).toBeGreaterThan(100);
     });
   });
 });

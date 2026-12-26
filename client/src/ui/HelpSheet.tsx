@@ -107,6 +107,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
             [<K key="k">/</K>, t('help.find')],
             [<K key="k">M</K>, t('help.map')],
             [<K key="k">N</K>, t('help.sound')],
+            [<K key="k">L</K>, t('help.names')],
             [<K key="k">H</K>, t('help.clean')],
             [<K key="k">?</K>, t('help.this')],
           ])}

@@ -5,19 +5,23 @@ import { Film, SHOTS, shots } from './film';
 import type { Phase0Data } from './phase0';
 
 const stage = {
-  market: { x: 10, z: 60, dx: 1, dz: 0 },
   river: { x: 1235, z: 306, dx: -0.47, dz: 0.88 },
-  ground: () => 0,
+  hills: true,
 };
 
 describe('film', () => {
-  it('has every shot, and leaves out the market when there is none', () => {
+  it('has every shot, and stays in the town without the river and the hills', () => {
     expect(shots(stage).map((s) => s.id)).toEqual([...SHOTS]);
-    expect(shots({ ...stage, market: null }).some((s) => s.id === 'market')).toBe(false);
-    // Without the river and the hills it stays in the town.
-    const town = shots({ market: null, river: null, ground: null });
-    expect(town.map((s) => s.id)).not.toContain('chhath');
+    const town = shots({ river: null, hills: false });
+    expect(town.map((s) => s.id)).toEqual(['chowk', 'pond', 'home']);
     expect(town.every((s) => Math.hypot(...s.path[0]!) < 1000)).toBe(true);
+  });
+
+  it('is short, and sees the pond from the air', () => {
+    const all = shots(stage);
+    expect(all.reduce((t, s) => t + s.seconds, 0)).toBeLessThan(80);
+    const pond = all.find((s) => s.id === 'pond')!;
+    expect(Math.min(...pond.path.map(([, y]) => y))).toBeGreaterThan(40);
   });
 
   it('comes out of the dark, melts from shot to shot and runs to the end', () => {
@@ -37,8 +41,7 @@ describe('film', () => {
   it('never flies through a building', () => {
     const file = new URL('../../public/tiles/phase0.json', import.meta.url);
     const { buildings } = JSON.parse(readFileSync(file).toString()) as Phase0Data;
-    // The market's place is made up here; its shot is set from the stalls in the town.
-    const film = new Film(shots({ ...stage, market: null }));
+    const film = new Film(shots(stage));
     for (let state = film.step(0); state !== 'end'; state = film.step(0.1)) {
       const { x, y, z } = film.position;
       const hit = buildings.find(

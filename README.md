@@ -19,14 +19,10 @@ with Three.js. No install, no download. Open the link and you're standing at the
 
 ---
 
-> [!WARNING]
-> **Work in progress:** Streetahari is not complete yet. There are still many
-> known issues, rough edges and missing pieces, and they will be fixed over
-> time. Expect things to change, break and improve as the project grows.
->
-> **Contributions are welcome.** Anyone can contribute — fix an issue, improve
-> the city, or open a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md)
-> to get started.
+> [!NOTE]
+> **The city is complete:** everything planned for it is built. If a house or a shop
+> looks different from the real one, you can correct it in the city itself, and fixes are
+> welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 ## What you're looking at
 
@@ -73,6 +69,7 @@ Everything around the chowk is data, not decoration:
   with its houses, the Koshi Highway winding up to Bhedetar, and the snow peaks behind, all
   from elevation, forest and map data. Heights are drawn taller than life, as the eye
   remembers them. The tower at Bhedetar and Dharan's clock tower are sketched, not measured.
+  All of this is a view to fly over: walking and riding end at the edge of Itahari.
 - **Budhi Khola** — the river east of town with its sand banks and the highway bridge. This
   is where Chhath is kept. Its course and width come from the map; the bathing steps and
   the shape of the bridge are not measured.
@@ -89,18 +86,30 @@ Everything around the chowk is data, not decoration:
 - **Street life** — medians, hoardings, trees, poles with sagging wires and parked
   motorbikes, placed deterministically so the street looks the same on every load.
 - **Moving traffic** — motorbikes, tempos, cars, microbuses and buses keep to the left,
-  queue at the signals, circle the chowk clockwise and brake for you. Whoever turns left
-  uses the separate left lane, on every arm of the chowk. People walk
-  the pavements and cross on the green man. Where they go is simulated, not recorded.
+  queue at the signals, circle the chowk clockwise and brake for you. No vehicle near you
+  comes or goes in plain view. Whoever turns left uses the separate left lane, on every arm
+  of the chowk. People walk the pavements and cross on the green man. Where they go is
+  simulated, not recorded.
 - **Its people** — twelve modelled bodies with faces and hair, in sari, kurta suruwal, daura and
   dhaka topi, school uniform, shirts and jeans, dyed differently each time. They walk, stand,
   talk, carry umbrellas in the rain, sell vegetables and ride along. None is a real person.
 
-On Medium the town and the country round it take 330–630 draw calls and about 2 million
-triangles, depending on the view. Picture quality adapts to the device: computers start at
-Medium, made for an ordinary laptop, and climb while the city runs smoothly. Medium can also
-step down when it doesn't. High and Low stay as chosen; High draws finer than the screen and
-shows small details from further away. Phones skip the effects.
+On Medium the town and the country round it take 500–900 draw calls and about 2 million
+triangles, depending on the view. Almost all of the time goes into pixels, so that is where it is
+saved: solid things are drawn from near to far and the ground and sky last (`world/drawOrder.ts`),
+noise comes from a small picture instead of arithmetic (`world/noise.ts`), and grit, plaster and
+brick are only read where a pixel is small enough to show them (`world/surfaces.ts`). Screens faster
+than 90 Hz get every second or third picture, evenly (`world/pace.ts`).
+
+The city opens at Medium. Where that runs below 38 pictures a second it goes down to Low and says
+so. What the visitor chooses in Settings stays. High draws finer than the screen and shows small
+details from further away. Phones skip the effects. Settings also names what draws the city: many
+laptops have a strong graphics card but give the browser the weak one.
+
+The loading screen looks north across Itahari Chowk at dusk. Its picture comes from the city
+itself (`client/public/loading/city.webp`). The page shows it while the app starts, then reports
+progress as the streets, people and lighting come together. The picture fades after the first
+frame is drawn. Distant blocks still load as you move.
 
 A release keeps its files on the visitor's disk (`client/sw.template.js`), so the second visit
 downloads nothing and also opens without a connection. Every file carries a hash of its contents,
@@ -124,8 +133,8 @@ curves and painted in the browser (`kit/coachwork.ts`, `kit/vehicles.ts`).
 
 ## Getting around
 
-Only five buttons stay on the screen: the red plate, the menu, and Fly, Walk and Bike. The menu
-holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
+Three controls are always there: the red plate to find a place, Settings, and Fly, Walk and Bike.
+Settings holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
 
 | Mode      | Mouse and keyboard                                                                                                                                                               | Touch                                                                               |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -135,7 +144,7 @@ holds the rest. Keys `1` to `7` choose any of the seven ways to see the city:
 | **Tempo** | Follow a tempo through the chowk. Drag to look around, choose Walk to get off                                                                                                    | The same                                                                            |
 | **Tour**  | Eight stops with a short note on each. Pause, skip, or land at any of them                                                                                                       | The same                                                                            |
 
-| **Film** | A day in Itahari and the country round it in fifteen shots, drawn in 4K where the computer can. Arrow keys skip, `Esc` leaves | The same |
+| **Film** | A day in Itahari and the country round it in six shots, drawn in 4K where the computer can. Arrow keys skip, `Esc` leaves | The same |
 | **Years** | Every mapped building from 2016 to 2023: orange where one appeared, blue where one grew by a floor | The same |
 
 On the motorbike, keep left and stop at red: the traffic treats you as one of its own, and a
@@ -150,13 +159,18 @@ pulse by pulse (`world/bikeSound.ts`); no recordings are used.
 - **Sky:** open the menu and drag the sun to any hour. Below it are monsoon, winter fog, Tihar,
   Holi and Chhath, which takes you to the river.
 - **Back to the chowk:** press Fly again while flying.
-- **Stories and photos:** press a marigold pin to read a short story with its source. Pick
+- **Names:** hidden until you ask for them in the menu or with `L`. Then every known place wears its
+  name, and stories and photos their pins.
+- **Stories and photos:** choose one in the search, or press its marigold pin, to read a short
+  story with its source. Pick
   any spot to pin a photo of your own there; it stays on your device.
 - **Put a building right:** pick a building you know and choose its real colour, walls,
   floors and roof. Download your corrections and send them in
   (see [CONTRIBUTING.md](CONTRIBUTING.md)).
-- **Sound:** quiet, made in the browser, off in the menu or with `N`.
-- **Hide the controls:** `H`. **All shortcuts:** `?`.
+- **Sound:** quiet, and only on the ground: insects, now and then a dog, a little talk near the
+  bazaar while it is busy, and rain. In the sky it is silent. It starts with your first click or
+  tap; off in the menu or with `N`.
+- **Hide or show the controls:** `H`. **All shortcuts:** `?`.
 
 URL options: `?time=HH:MM` holds the sky at an Itahari time, `?weather=rain` or `fog`,
 `?festival=tihar`, `holi` or `chhath`, `?place=<landmark id>` opens at a landmark, `?cam=`
@@ -246,6 +260,11 @@ data courtesy of the U.S. Geological Survey. Some house colours
 [Itahari and Itahari Chowk Drone Shot](https://commons.wikimedia.org/wiki/File:Itahari_and_Itahari_Chowk_Drone_Shot.png)
 by Thulung Photo and shared under the same licence, CC BY-SA 4.0. Interface lettering: Mukta by
 Ek Type and Eczar by Rosetta (SIL Open Font License 1.1). Each story names its source.
+
+Insects, dogs and voices (`client/public/sound/city.mp3`, listed in
+`client/src/world/soundClips.ts`) are CC0 1.0 recordings from [Freesound](https://freesound.org)
+(FSD50K) and [OpenGameArt](https://opengameart.org), collected in
+[game-sound-effects](https://www.npmjs.com/package/game-sound-effects).
 
 The people (`client/public/people/`) are made from [MakeHuman](https://static.makehumancommunity.org/)
 bodies, skins, hair and clothes, released under CC0 1.0 by the MakeHuman team and community, and read

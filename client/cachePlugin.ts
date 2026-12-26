@@ -27,10 +27,14 @@ const AERIAL = [
 ];
 const STREETS = ['/tiles/animals.json', '/people/people.bin', '/models/props.bin'];
 
+const PICTURE = '/loading/city.webp';
+
 /** Hosts squeeze text on the way out but not these; kit/asset.ts opens them again. */
 const SQUEEZE = ['/people/people.bin', '/models/props.bin'];
 
-/** Fonts for browsers that cannot run the city anyway, pictures for link previews, the page. */
+/**
+ * Fonts for browsers that cannot run the city anyway, pictures for link previews and the page.
+ */
 const SKIP = /\.woff$|\.html$|^\/(sw\.js|card\.jpg|icon-180\.png|textures\/(skins|relief)\.webp)/;
 
 /**
@@ -65,7 +69,13 @@ export function cachePlugin(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(_html, { bundle }) {
-        if (!bundle) return [];
+        // The first paint and the React splash use one cache entry, even across updates.
+        const picture: HtmlTagDescriptor = {
+          tag: 'style',
+          children: `:root { --city-picture: url("${address(PICTURE)}"); }`,
+          injectTo: 'head',
+        };
+        if (!bundle) return [picture];
         const link = (attrs: HtmlTagDescriptor['attrs']): HtmlTagDescriptor => ({
           tag: 'link',
           attrs,
@@ -73,6 +83,9 @@ export function cachePlugin(): Plugin {
         });
         const world = Object.values(bundle).find((f) => f.type === 'chunk' && f.name === 'World');
         return [
+          // Seen first, so asked for first.
+          link({ rel: 'preload', as: 'image', fetchpriority: 'high', href: address(PICTURE) }),
+          picture,
           ...(world
             ? [link({ rel: 'modulepreload', crossorigin: true, href: `/${world.fileName}` })]
             : []),

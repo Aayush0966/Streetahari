@@ -1,44 +1,46 @@
 import { BikeSound, type BikeVoice } from './bikeSound';
 import type { Pulse } from './rhythm';
+import { CLIPS, loadClips, type Clip } from './soundClips';
 
 /**
- * The city's sound, made on the spot with Web Audio (no recordings to download): horns
- * and a tempo's putter from nearby vehicles, doves in the morning, insects at night,
- * a temple bell now and then, a cuckoo where it is green, and rain. Notes ring out in a soft
- * open space, so none sounds close to the ear; between them the street is quiet. Silent until
- * the visitor first touches the page.
- *
- * No pure tone goes above TREBLE: a bare high note sounds like an alarm, not like a town.
+ * The town as it sounds to someone standing in it, and kept low: insects, a dog now and then,
+ * a little talk near the bazaar while it is busy (recordings, soundClips.ts), and rain while it
+ * rains. Each comes, passes and leaves a silence after it. It belongs to the ground: rising
+ * into the sky fades it out, and up there nothing is heard at all. The visitor's own motorbike
+ * is the only engine. Silent until the visitor first touches the page.
  */
 export interface Ears {
   /** Metres above the ground. */
   height: number;
-  hour: number;
   night: number;
   pulse: Pulse;
   rain: number;
-  /** Nearest vehicle: distance and side (−1 left … 1 right), and whether it is a tempo. */
-  vehicle: { d: number; pan: number; tempo: boolean } | null;
-  /** Nearest temple. */
-  temple: { d: number; pan: number } | null;
-  festival: string | null;
   /** How green the place is, 0 bazaar … 1 fields and trees. */
   green?: number;
+  /** How close to the bazaar, 0 edge of town … 1 chowk. */
+  bazaar?: number;
 }
 
-const LOUDNESS = 0.5;
-/** Highest note any oscillator here may play (Hz). */
-export const TREBLE = 1200;
+const LOUDNESS = 0.6;
+/** The town itself is only just there, far below the visitor's own motorbike. */
+const TOWN = 0.42;
+/** The street is heard whole up to a first floor, and not at all above the roofs (metres). */
+const [ROOF, SKY] = [8, 30];
+export const onGround = (height: number) => Math.max(0, Math.min(1, (SKY - height) / (SKY - ROOF)));
 
 export class CitySound {
   private ctx: AudioContext | null = null;
   private out!: GainNode;
+  /** Everything of the town goes through here, so that all of it stays behind on the ground. */
+  private street!: GainNode;
   private hiss!: GainNode;
-  private putter!: { gain: GainNode; pan: StereoPannerNode; osc: OscillatorNode };
+  private clips: AudioBuffer | null = null;
+  private asked = false;
   private noise!: AudioBuffer;
   /** Send to the soft echo of the open air. */
   private space!: GainNode;
-  private next = { horn: 6, bird: 2, bell: 9, pop: 3, insects: 5, cuckoo: 7 };
+  /** Seconds until each is heard again. */
+  private next = { insects: 1.5, dog: 60, voices: 25 };
   private quiet: boolean;
   private bike: BikeSound | null = null;
   private riding = false;
@@ -61,7 +63,8 @@ export class CitySound {
   start() {
     if (this.quiet) return;
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      // Suspended before the first touch; iPhones also interrupt it for a call.
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
       return;
     }
     if (typeof AudioContext === 'undefined') return;
@@ -76,6 +79,10 @@ export class CitySound {
     warm.frequency.value = 3200;
     warm.gain.value = -7;
     this.out.connect(warm).connect(limit).connect(ctx.destination);
+
+    this.street = ctx.createGain();
+    this.street.gain.value = 0;
+    this.street.connect(this.out);
 
     const seconds = 4;
     this.noise = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
@@ -97,27 +104,13 @@ export class CitySound {
     echo.buffer = tail;
     this.space = ctx.createGain();
     this.space.gain.value = 0.55;
-    this.space.connect(echo).connect(this.out);
+    this.space.connect(echo).connect(this.street);
 
     // Only rain needs continuous noise. Looping distant traffic and voices sounded like wind.
     const rain = this.filteredNoise('highpass', 1700, 0.3);
     this.hiss = rain.gain;
     rain.src.loop = true;
     rain.src.start(0, Math.random() * seconds);
-
-    // The tempo's two-stroke putter.
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.value = 31;
-    const body = ctx.createBiquadFilter();
-    body.type = 'lowpass';
-    body.frequency.value = 340;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    const pan = ctx.createStereoPanner();
-    osc.connect(body).connect(gain).connect(pan).connect(this.out);
-    osc.start();
-    this.putter = { gain, pan, osc };
   }
 
   private filteredNoise(type: BiquadFilterType, freq: number, q: number) {
@@ -130,7 +123,7 @@ export class CitySound {
     filter.Q.value = q;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    src.connect(filter).connect(gain).connect(this.out);
+    src.connect(filter).connect(gain).connect(this.street);
     return { src, gain };
   }
 
@@ -138,175 +131,112 @@ export class CitySound {
     g.gain.setTargetAtTime(to, this.ctx!.currentTime, seconds);
   }
 
-  /** One soft note through its own envelope; `dull` takes the edge off above that pitch. */
-  private note(
-    freq: number,
-    {
-      type = 'sine' as OscillatorType,
-      gain = 0.1,
-      attack = 0.01,
-      length = 0.3,
-      pan = 0,
-      to = freq,
-      wait = 0,
-      dull = 0,
-      far = false,
-    },
+  /** A recording, or a passage of a long one that comes and goes softly. */
+  private play(
+    clip: Clip,
+    { gain = 0.2, pan = 0, rate = 1, wait = 0, dull = 0, far = 0, length = 0, fade = 0.01 },
   ) {
     const ctx = this.ctx!;
+    if (!this.clips) return;
+    const [at, whole] = CLIPS[clip];
+    const long = Math.min(length || whole, whole);
+    const from = at + Math.random() * (whole - long);
     const t = ctx.currentTime + wait;
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    if (to !== freq) o.frequency.exponentialRampToValueAtTime(to, t + length);
+    const lasts = long / rate;
+    const src = ctx.createBufferSource();
+    src.buffer = this.clips;
+    src.playbackRate.value = rate;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(gain, 0.0002), t + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + fade);
+    g.gain.setValueAtTime(gain, t + lasts - fade);
+    g.gain.linearRampToValueAtTime(0, t + lasts);
     const p = ctx.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
     if (dull) {
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = dull;
-      o.connect(f).connect(g);
-    } else o.connect(g);
-    g.connect(p).connect(this.out);
-    if (far) p.connect(this.space);
-    o.start(t);
-    o.stop(t + length + 0.05);
-    o.onended = () => p.disconnect();
+      src.connect(f).connect(g);
+    } else src.connect(g);
+    g.connect(p).connect(this.street);
+    if (far) {
+      const send = ctx.createGain();
+      send.gain.value = far;
+      p.connect(send).connect(this.space);
+    }
+    src.start(t, from, long);
+    src.onended = () => p.disconnect();
   }
 
-  private horn(near: number, pan: number, big: boolean) {
-    const base = big ? 235 : 390 + Math.random() * 90;
-    const gain = 0.022 * near;
-    const taps = Math.random() < 0.55 ? 2 : 1;
-    for (let k = 0; k < taps; k++)
-      for (const m of [1, 1.26])
-        this.note(base * m, {
-          type: 'square',
-          gain,
-          attack: 0.04,
-          dull: 900,
-          far: true,
-          length: 0.16 + 0.12 * Math.random(),
-          pan,
-          wait: k * 0.24,
-        });
-  }
-
-  private bell(near: number, pan: number) {
-    // Brass: inharmonic partials that die at their own pace.
-    const f = 410 + Math.random() * 15;
-    for (const [m, g, l] of [
-      [1, 1, 3.2],
-      [2.01, 0.55, 2.3],
-      [2.76, 0.42, 1.7],
-    ] as const)
-      // prettier-ignore
-      this.note(f * m, { gain: 0.05 * near * g, length: l * 1.3, attack: 0.006, pan, far: true });
-  }
-
-  /** A spotted dove, common on Itahari's wires: low, round, three or four coos. */
-  private dove(level: number) {
-    const pan = Math.random() * 1.6 - 0.8;
-    const f = 500 + Math.random() * 90;
-    const n = 3 + Math.floor(Math.random() * 2);
-    for (let k = 0; k < n; k++)
-      this.note(f * (k === 1 ? 1.12 : 1), {
-        gain: 0.022 * level,
-        attack: 0.09,
-        length: k === 1 ? 0.42 : 0.26,
-        to: f * 0.94,
-        far: true,
-        pan,
-        wait: k * 0.38,
-      });
-  }
-
-  /** A cuckoo somewhere over the fields: two falling notes, mostly echo. */
-  private cuckoo(level: number) {
-    const pan = Math.random() * 1.8 - 0.9;
-    const f = 640 + Math.random() * 40;
-    for (let k = 0; k < 2 + Math.floor(Math.random() * 2); k++)
-      for (const [m, at] of [
-        [1, 0],
-        [0.8, 0.36],
-      ] as const)
-        this.note(f * m, {
-          gain: 0.016 * level,
-          attack: 0.05,
-          length: 0.3,
-          pan,
-          far: true,
-          wait: k * 1.5 + at,
-        });
+  /** One dog, a street or two away: a few barks and it is content. */
+  private dog(level: number) {
+    const barks = ['dog1', 'dog2', 'dog3', 'dog4', 'dog5'] as const;
+    const bark = barks[Math.floor(Math.random() * barks.length)]!;
+    const [pan, rate] = [Math.random() * 1.6 - 0.8, 0.8 + Math.random() * 0.25];
+    let wait = 0;
+    for (let k = 0, n = 1 + Math.floor(Math.random() * 3); k < n; k++) {
+      const gain = level * (0.75 + Math.random() * 0.25);
+      this.play(bark, { gain, pan, rate, wait, dull: 1300, far: 0.9 });
+      wait += 0.4 + Math.random() * 0.5;
+    }
   }
 
   update(dt: number, e: Ears) {
     const ctx = this.ctx;
     if (!ctx || this.quiet || ctx.state !== 'running') return;
-    const near = Math.exp(-e.height / 70); // from high up the street is a murmur
-    const air = 0.4 + 0.6 * near;
-    this.glide(this.hiss, 0.085 * e.rain * (0.45 + 0.55 * near), 1);
-    const v = e.vehicle;
-    const close = v ? Math.exp(-v.d / 9) : 0;
-    this.glide(this.putter.gain, v?.tempo ? 0.08 * close : 0, 0.15);
-    if (v) {
-      this.putter.pan.pan.setTargetAtTime(v.pan * 0.8, ctx.currentTime, 0.1);
-      this.putter.osc.frequency.setTargetAtTime(27 + 7 * close, ctx.currentTime, 0.3);
+    if (!this.asked) {
+      this.asked = true;
+      loadClips(ctx).then(
+        (clips) => (this.clips = clips),
+        () => {}, // the rain and the motorbike still sound
+      );
     }
+    const here = onGround(e.height);
+    this.glide(this.street, here * TOWN, 0.5);
+    this.glide(this.hiss, 0.05 * e.rain, 1);
+    if (!here || !this.clips) return;
+    const dry = 1 - 0.8 * e.rain;
     const soon = (key: keyof typeof this.next, wait: number, play: () => void) => {
       this.next[key] -= dt;
       if (this.next[key] > 0) return;
-      this.next[key] = wait * (0.6 + Math.random() * 0.9);
+      this.next[key] = wait * (0.7 + Math.random() * 0.8);
       play();
     };
-    // Leave gaps between rustles, even on a quiet night away from traffic.
-    if (e.night > 0 && e.rain < 1)
-      soon('insects', 10, () => {
-        const level = 0.011 * e.night * (1 - e.rain) * (1 - 0.6 * e.pulse.crowd) * near;
-        const { src, gain } = this.filteredNoise('bandpass', 2300, 1.1);
-        const t = ctx.currentTime;
-        const length = 0.8;
-        gain.gain.setValueAtTime(0, t);
-        gain.gain.linearRampToValueAtTime(level, t + 0.1);
-        gain.gain.linearRampToValueAtTime(0, t + length);
-        src.start(t, Math.random() * (this.noise.duration - length), length);
-        src.onended = () => gain.disconnect();
-      });
-    if (v && v.d < 60)
-      soon('horn', 18 / Math.max(0.25, e.pulse.traffic), () =>
-        this.horn(
-          (0.25 + 0.75 * Math.exp(-v.d / 22)) * near,
-          v.pan,
-          !v.tempo && Math.random() < 0.25,
-        ),
-      );
-    const dawn = e.hour > 5 && e.hour < 9 ? 1 : e.hour > 16 && e.hour < 18.3 ? 0.6 : 0.3;
-    if (e.night < 0.5 && e.rain < 0.3) {
-      soon('bird', 6 / dawn, () => this.dove(dawn * near));
-      const green = e.green ?? 0;
-      if (green > 0.35) soon('cuckoo', 15, () => this.cuckoo(green * (0.4 + 0.6 * near)));
-    }
-    // Bells at the hours of worship, now and then in between.
-    const aarti = (e.hour > 5.5 && e.hour < 8) || (e.hour > 17.5 && e.hour < 19.5);
-    if (e.temple && e.temple.d < 170 && e.night < 0.95)
-      soon('bell', aarti ? 6 : 26, () =>
-        this.bell(Math.exp(-e.temple!.d / 60) * (0.5 + 0.5 * near), e.temple!.pan),
-      );
-    if (e.festival === 'tihar' && e.night > 0.4)
-      soon('pop', 4, () => {
-        // Crackers a few lanes away: a dull thump.
-        const thump = 170 + Math.random() * 90;
-        this.note(thump, {
-          gain: 0.05 * air,
-          length: 0.22,
-          to: thump * 0.35,
-          pan: Math.random() * 2 - 1,
+    const green = e.green ?? 0;
+    // Loud after dark, a trace of it by day, and more where it is green.
+    const insects = (0.3 + 0.7 * e.night) * (0.6 + 0.4 * green) * dry;
+    soon('insects', 16, () => {
+      // Two swarms at once: a single one, always on the same note, would sound like a beep.
+      for (const [pan, rate] of [
+        [-0.6, 0.78],
+        [0.6, 0.97],
+      ] as const)
+        this.play('night', {
+          gain: 0.2 * insects,
+          pan,
+          rate: rate + Math.random() * 0.06,
+          length: 6 + Math.random() * 3,
+          fade: 2.4,
+          dull: 2800,
+          far: 0.3,
         });
-      });
+    });
+    soon('dog', 190 - 70 * e.night, () => this.dog(0.09 * dry));
+    // Talk from across the street: dulled until no word or shout stands out of it.
+    const people = e.pulse.crowd * (e.bazaar ?? 0.5) * dry;
+    if (people > 0.12)
+      soon('voices', 100, () =>
+        this.play('voices', {
+          gain: 0.13 * Math.sqrt(people),
+          pan: Math.random() * 0.8 - 0.4,
+          rate: 0.92 + Math.random() * 0.08,
+          length: 4 + Math.random() * 2,
+          fade: 1.8,
+          dull: 1000,
+          far: 0.35,
+        }),
+      );
   }
 
   /** The visitor's motorbike, every frame while they ride; null when they get off. */

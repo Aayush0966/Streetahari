@@ -7,7 +7,8 @@
  */
 :root {
   --night: #0c1a2c;
-  --glass: rgb(12 26 44 / 0.66);
+  /* No blur of what is behind: over a moving city it would be worked out again every frame. */
+  --glass: rgb(12 26 44 / 0.8);
   --pane: rgb(12 26 44 / 0.84);
   --lift: rgb(255 255 255 / 0.1);
   --lift-more: rgb(255 255 255 / 0.18);
@@ -17,7 +18,6 @@
   --cream: #f8f5ee;
   --mist: #b9c7d8;
   --shade: 0 12px 36px rgb(4 10 20 / 0.34);
-  --blur: blur(18px) saturate(1.35);
 
   --font-ui: 'Mukta', 'Noto Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-title: 'Eczar', 'Noto Serif Devanagari', Georgia, serif;
@@ -28,15 +28,6 @@
   --safe-t: max(var(--edge), env(safe-area-inset-top));
   --safe-b: max(var(--edge), env(safe-area-inset-bottom));
   color-scheme: dark;
-}
-
-/* Blurring what is behind every panel is work a phone can use elsewhere. */
-@media (pointer: coarse) {
-  :root {
-    --glass: rgb(12 26 44 / 0.82);
-    --pane: rgb(12 26 44 / 0.95);
-    --blur: none;
-  }
 }
 
 * {
@@ -126,8 +117,6 @@ ul {
   border: 0;
   border-radius: 20px;
   background: var(--pane);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   color: var(--cream);
   box-shadow:
     inset 0 0 0 1px var(--line),
@@ -279,8 +268,6 @@ legend {
 .dock {
   border-radius: 20px;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   box-shadow:
     inset 0 0 0 1px var(--line),
     var(--shade);
@@ -683,12 +670,11 @@ legend {
 
 .hint,
 .note,
+.notice,
 .toast {
   padding: 7px 18px;
   border-radius: 20px;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   text-align: center;
   text-wrap: balance;
 }
@@ -697,6 +683,19 @@ legend {
   max-width: 560px;
   pointer-events: none;
   animation: hint 9s forwards;
+}
+
+.notice {
+  max-width: 560px;
+  pointer-events: auto;
+}
+
+.notice .link {
+  margin-left: 8px;
+}
+
+.menu-gpu {
+  margin-top: -6px;
 }
 
 @keyframes hint {
@@ -1368,8 +1367,6 @@ kbd {
 .clocks > .tool {
   border-radius: 50%;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
 }
 
 .clocks-dial {
@@ -1383,8 +1380,6 @@ kbd {
   overflow: hidden;
   border-radius: 20px;
   background: var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   color: var(--mist);
   font-variant-numeric: tabular-nums;
 }
@@ -1530,67 +1525,170 @@ kbd {
   justify-content: flex-end;
 }
 
-/* Loading: the name fills up as the city arrives */
+/* One shot of the chowk, with the caption clear of the road and the skyline. */
 .splash {
   position: fixed;
   inset: 0;
   z-index: 10;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 24px;
-  background: var(--night);
-  text-align: center;
-  transition:
-    opacity 0.7s ease 0.15s,
-    visibility 0s 0.85s;
+  overflow: hidden;
+  background: linear-gradient(165deg, #364865, #be7660 41%, var(--night) 76%);
+  transition: opacity 0.8s ease 0.1s;
 }
 
 .splash[data-done='true'] {
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  animation: splash-near 24s ease-out forwards;
+}
+
+@keyframes splash-near {
+  to {
+    scale: 1.055;
+  }
+}
+
+.splash-words {
+  --gutter: clamp(24px, 5.5vw, 110px);
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 24vh max(var(--gutter), var(--safe-r)) max(7vh, var(--safe-b))
+    max(var(--gutter), var(--safe-l));
+  background: linear-gradient(transparent, rgb(7 16 30 / 0.75) 77%, rgb(7 16 30 / 0.94));
+  transition: opacity 0.25s;
+}
+
+.splash[data-done='true'] .splash-words {
+  opacity: 0;
+}
+
+.splash-region {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.splash-region:lang(en) {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+
+.splash-region:lang(ne) {
+  font-size: 1rem;
+}
+
+.splash-region svg {
+  fill: none;
+  stroke: #ffca7c;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
 .splash-name {
-  position: relative;
-  color: rgb(255 255 255 / 0.1);
-  font-family: var(--font-title);
-  font-size: clamp(5.5rem, 24vw, 15rem);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.splash-name span {
-  position: absolute;
-  inset: 0;
-  color: var(--cream);
-  transition: clip-path 0.5s ease-out;
+  margin-top: 0.26em;
+  font: 500 clamp(3.25rem, 5.2vw, 5rem) / 1 var(--font-title);
 }
 
 .splash-text {
   display: grid;
-  justify-items: center;
-  gap: 16px;
-  max-width: 30em;
-  color: var(--mist);
-  font-size: 1.1rem;
+  justify-items: end;
+  gap: 14px;
+  max-width: 27rem;
+  text-align: right;
 }
 
-p.splash-text {
-  display: block;
+.splash-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  width: clamp(220px, 21vw, 320px);
+  gap: 10px;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
 }
 
-.splash-percent {
-  display: inline-block;
-  min-width: 3em;
-  color: var(--cream);
+.splash-number {
   font-variant-numeric: tabular-nums;
+  color: #ffca7c;
 }
 
-/* A clean view for photos and watching: H */
-.app[data-clean='true'] :is(.top, .dock, .hint, .corner-credit, .side-card, .pick-card, .years) {
-  display: none;
+.splash-bar {
+  grid-column: 1 / -1;
+  height: 2px;
+  background: rgb(255 255 255 / 0.26);
+}
+
+.splash-bar span {
+  display: block;
+  position: relative;
+  height: 100%;
+  background: linear-gradient(to right, #ed9d51, #ffda9c);
+  transition: width 0.42s ease-out;
+}
+
+.splash-bar span::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff2d8;
+  box-shadow: 0 0 10px 2px #ffb45c;
+  animation: lamp-glow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes lamp-glow {
+  to {
+    opacity: 0.6;
+    scale: 0.75;
+  }
+}
+
+@media (max-width: 620px) {
+  .splash-words {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .splash-region {
+    justify-content: center;
+  }
+
+  .splash-text {
+    text-align: center;
+    justify-items: center;
+  }
+
+  .splash-progress {
+    width: min(72vw, 280px);
+    margin-bottom: 0;
+  }
+}
+
+@media (max-height: 460px) {
+  .splash-words {
+    gap: 12px;
+    padding-bottom: var(--safe-b);
+  }
+
+  .splash-name {
+    font-size: 2.5rem;
+  }
 }
 
 .fps {
@@ -1961,7 +2059,9 @@ p.splash-text {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }

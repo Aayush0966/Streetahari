@@ -56,6 +56,25 @@ describe('traffic in the lanes', () => {
     expect(moved.length).toBeGreaterThan(20);
   });
 
+  it('comes and goes only where nobody looks', () => {
+    // Someone who sees everything within 200 m.
+    const eyes = new LaneSim(grid(), 34, 100, mulberry32(9));
+    eyes.step(0.05, 0, 0);
+    eyes.seen = (x, z) => Math.hypot(x, z) < 200;
+    let was = eyes.vehicles.map((v) => ({ ...v }));
+    for (let t = 0; t < 240; t += 0.05) {
+      if (t > 120) eyes.busy = 0.3;
+      eyes.step(0.05, 0, 0);
+      eyes.vehicles.forEach((v, i) => {
+        const w = was[i]!;
+        if (t < 2) return; // the first are there from the start
+        if (v.parked !== w.parked) expect(Math.hypot((v.parked ? w : v).x, (v.parked ? w : v).z)).toBeGreaterThan(195);
+        if (!v.parked && !w.parked) expect(Math.hypot(v.x - w.x, v.z - w.z)).toBeLessThan(1.2);
+      });
+      was = eyes.vehicles.map((v) => ({ ...v }));
+    }
+  });
+
   it('stops for someone in the way', () => {
     const v = sim.vehicles.find((o) => !o.parked && o.speed > 2 && o.fade === 1)!;
     sim.walker = { x: v.x + v.dx * 9, z: v.z + v.dz * 9, r: 0.35 };

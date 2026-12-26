@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AIR_GLSL, airUniforms } from '../world/atmosphere';
+import { MOONLIT_GLSL, NIGHT } from '../world/daylight';
 import { bananaGeometry, palmGeometry, palmMaterial } from './palms';
 import { LazyPicture } from './lazyPicture';
 import { mulberry32 } from './random';
@@ -158,6 +159,7 @@ export function leafMaterial() {
   });
   mat.onBeforeCompile = (shader) => {
     airUniforms(shader.uniforms);
+    shader.uniforms.uNight = NIGHT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nuniform float uTime;\nvarying vec3 vLeaf;`)
       .replace(
@@ -170,7 +172,16 @@ export function leafMaterial() {
         vLeaf = (instanceMatrix * vec4(transformed, 1.0)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${AIR_GLSL}\nvarying vec3 vLeaf;`)
+      .replace(
+        '#include <common>',
+        `#include <common>\n${AIR_GLSL}\n${MOONLIT_GLSL}\nvarying vec3 vLeaf;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `#include <color_fragment>
+        // Green under the street lamps, as grey as the land from far off.
+        diffuseColor.rgb = mix(diffuseColor.rgb, moonlit(diffuseColor.rgb), smoothstep(80.0, 500.0, distance(vLeaf, cameraPosition)));`,
+      )
       .replace(
         '#include <normal_fragment_begin>',
         // One soft normal on both faces: cards must not flip to dark when seen from behind.
@@ -184,7 +195,7 @@ export function leafMaterial() {
         totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.95, 0.5) * through * uSunPower * 0.5;`,
       );
   };
-  mat.customProgramCacheKey = () => 'tree-leaves-v2';
+  mat.customProgramCacheKey = () => 'tree-leaves-v3';
   return mat;
 }
 

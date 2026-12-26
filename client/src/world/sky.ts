@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AIR } from './atmosphere';
 import type { Daylight } from './daylight';
+import { NOISE_GLSL, noiseUniform } from './noise';
 
 /**
  * Sky dome: blue overhead fading to the pale haze that sits on the Terai horizon most
@@ -32,12 +33,14 @@ export function buildSky(
       windTime,
       rain: AIR.rain,
       mist: SKY_MIST,
+      uNoise: noiseUniform(),
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() {
         vDir = normalize(position);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position.z = gl_Position.w; // behind everything
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 top;
@@ -50,16 +53,11 @@ export function buildSky(
       uniform float rain;
       uniform float mist;
       varying vec3 vDir;
-      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      ${NOISE_GLSL}
       float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      float n(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
-      }
       float fbm(vec2 p) {
         float v = 0.0, a = 0.5;
-        for (int i = 0; i < 5; i++) { v += a * n(p); p *= 2.07; a *= 0.5; }
+        for (int i = 0; i < 5; i++) { v += a * gNoise(p); p *= 2.07; a *= 0.5; }
         return v;
       }
       void main() {
@@ -68,8 +66,13 @@ export function buildSky(
         vec3 c = mix(horizon, mid, smoothstep(0.0, 0.18, y));
         c = mix(c, top, smoothstep(0.18, 0.75, y));
         float day = 1.0 - night;
-        // Glow round the sun, warm when it is low; the disc itself above the horizon.
+        // At twilight the thin, warm band above the plain gives way to cooler sky.
+        // Keep that band wider to the west at sunset (east at sunrise).
+        float twilight = (1.0 - smoothstep(0.09, 0.21, abs(sunDir.y))) * (1.0 - rain);
         float sd = max(dot(d, sunDir), 0.0);
+        float blue = smoothstep(0.035, 0.27 + 0.14 * sd, y);
+        c = mix(c, top, twilight * blue * 0.88);
+        // Glow round the sun, warm when it is low; the disc itself above the horizon.
         float low = 1.0 - smoothstep(0.0, 0.5, sunDir.y);
         float up = smoothstep(-0.12, 0.02, sunDir.y);
         c += mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.62, 0.32), low) * (pow(sd, 6.0) * (0.15 + 0.3 * low) + pow(sd, 120.0) * 1.2) * up;
@@ -131,7 +134,7 @@ export function buildSky(
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 16), material);
   mesh.name = 'sky';
-  mesh.renderOrder = -1;
+  mesh.renderOrder = 6; // after all that is solid: only where it shows is it worked out
   mesh.frustumCulled = false;
   return mesh;
 }

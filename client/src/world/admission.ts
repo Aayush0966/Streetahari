@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Pace } from './steps';
+import type { Work } from './steps';
 
 /** A layer no camera of the city looks at otherwise. */
 const BACKSTAGE = 6;
@@ -28,7 +28,7 @@ export class Admission {
     private readonly camera: THREE.PerspectiveCamera,
     /** What the city is drawn into: shaders differ by it. */
     private readonly target: () => THREE.WebGLRenderTarget | null,
-    private readonly pace: Pace,
+    private readonly work: Work,
     private readonly signal: AbortSignal,
   ) {}
 
@@ -44,7 +44,7 @@ export class Admission {
   /** Shaders are ordered from the driver, which makes them while the city goes on. */
   async compile(root: THREE.Object3D) {
     for (const part of root.children.length ? [...root.children] : [root])
-      await this.pace.once(() => {
+      await this.work.once(() => {
         this.renderer.setRenderTarget(this.target());
         this.renderer.compile(part, this.camera, this.scene);
         this.renderer.setRenderTarget(null);
@@ -76,7 +76,7 @@ export class Admission {
           for (const u of Object.values(m.uniforms)) add((u as THREE.IUniform | undefined)?.value);
       }
     });
-    await this.pace.each(maps, (map) => this.renderer.initTexture(map));
+    await this.work.each(maps, (map) => this.renderer.initTexture(map));
   }
 
   /** Make everything under `group` ready, and let it into the scene. */

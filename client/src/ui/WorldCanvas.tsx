@@ -9,6 +9,8 @@ import { keepForNextTime } from './keep';
 interface Props extends WorldCallbacks {
   lang: LabelLang;
   quality: Quality;
+  /** Whether the visitor chose it: then it stays. */
+  chosen: boolean;
   tags: boolean;
   muted: boolean;
   pins: Pin[];
@@ -21,6 +23,7 @@ interface Props extends WorldCallbacks {
 export function WorldCanvas({
   lang,
   quality,
+  chosen,
   tags,
   muted,
   pins,
@@ -29,9 +32,9 @@ export function WorldCanvas({
   ...callbacks
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const latest = useRef({ lang, quality, tags, muted, pins, fixes, callbacks });
+  const latest = useRef({ lang, quality, chosen, tags, muted, pins, fixes, callbacks });
   useLayoutEffect(() => {
-    latest.current = { lang, quality, tags, muted, pins, fixes, callbacks };
+    latest.current = { lang, quality, chosen, tags, muted, pins, fixes, callbacks };
   });
 
   useEffect(() => {
@@ -50,6 +53,7 @@ export function WorldCanvas({
           onPointerLock: (l) => on().onPointerLock?.(l),
           onZone: (z) => on().onZone?.(z),
           onFps: (fps) => on().onFps?.(fps),
+          onQuality: (q) => on().onQuality?.(q),
           onClock: (c) => on().onClock?.(c),
           onMode: (m) => on().onMode?.(m),
           onPick: (p) => on().onPick?.(p),
@@ -62,7 +66,7 @@ export function WorldCanvas({
         });
         worldRef.current = world;
         world.setLanguage(latest.current.lang);
-        world.setQuality(latest.current.quality);
+        world.setQuality(latest.current.quality, latest.current.chosen);
         world.setLabels(latest.current.tags);
         world.setMuted(latest.current.muted);
         world.setPins(latest.current.pins);
@@ -85,8 +89,8 @@ export function WorldCanvas({
     worldRef.current?.setLanguage(lang);
   }, [lang, worldRef]);
   useEffect(() => {
-    worldRef.current?.setQuality(quality);
-  }, [quality, worldRef]);
+    worldRef.current?.setQuality(quality, chosen);
+  }, [quality, chosen, worldRef]);
   useEffect(() => {
     worldRef.current?.setLabels(tags);
   }, [tags, worldRef]);

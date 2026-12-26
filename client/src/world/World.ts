@@ -8,7 +8,7 @@ import { loadPicture } from '../kit/picture';
 import { Admission } from './admission';
 import { earlySteps, type EarlyRequest } from './aerial';
 import { askEarlyTown, EarlyTown, hireWorker } from './earlyTown';
-import { breathe, Pace } from './steps';
+import { breathe, Work } from './steps';
 import { standStill } from '../kit/still';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -42,13 +42,14 @@ import { NightLights } from './nightLights';
 import { buildAreas, WATER_LEVEL } from './areas';
 import { Khola } from './khola';
 import { mainPond, Pokhari } from './pokhari';
-import { clipPolyline, coreDistance, compounds, trimToCity } from './cityBounds';
+import { cityDistance, clipPolyline, coreDistance, compounds, holdInTown, inTown, trimToCity } from './cityBounds'; // prettier-ignore
 import { AIR } from './atmosphere';
 import { castTown } from './cast';
-import { CollisionWorld } from './collision';
+import { CollisionWorld, pointInPolygon } from './collision';
+import { nearFirst } from './drawOrder';
 import { loadExtras } from './extras';
 import { Festivals, FESTIVAL_TIME, FESTIVALS, type Festival } from './festivals';
-import { Film, FILM_DAY, shots, type ShotId, type Stage } from './film';
+import { Film, FILM_DAY, shots, type ShotId } from './film';
 import { layerFixes, loadColours, loadFixes, type Fixes } from './fixes';
 import { Growth } from './growth';
 import { FIRST_YEAR, LAST_YEAR } from './growthYears';
@@ -74,6 +75,7 @@ import { CameraBlend } from './cameraBlend';
 import { FlyKeys } from './FlyKeys';
 import { LandmarkLabels } from './labels';
 import type { LabelLang } from './names';
+import { shadowsFrom, softenShadowEdge } from './shadowEdge';
 import { MissingCityDataError, loadPhase0, type LandmarkRecord, type Phase0Data } from './phase0';
 import { BounceLight, SUN } from './bounce';
 import { MovingShadows } from './movingShadows';
@@ -84,7 +86,9 @@ import { GroundPin } from './pin';
 import { Pins, type Pin } from './pins';
 import { pulse } from './rhythm';
 import { PostFx } from './postfx';
-import { FrameWatch, startTier, TIERS, type Quality } from './quality';
+import { readGpu, type Gpu } from './gpu';
+import { Pace } from './pace';
+import { FrameWatch, pixelRatio, startTier, TIERS, type Quality } from './quality';
 import { buildRoadsMesh } from './roads';
 import { buildFacadeClutter, buildStreetLife } from './streetLife';
 import { TOUR_STAY, TOUR_STOPS, type TourState } from './tour';
@@ -97,9 +101,10 @@ import { WEATHERS, WeatherShow, type Weather } from './weather';
 
 export type CameraMode = 'orbit' | 'walk' | 'bike' | 'ride';
 
+type LoadingStage = 'loading' | 'streets' | 'life' | 'light';
 export type WorldStatus =
   /** `progress` runs 0..1 over the stages of loading. */
-  | { state: 'loading'; progress: number }
+  | { state: 'loading'; stage: LoadingStage; progress: number }
   | {
       state: 'ready';
       buildings: number;
@@ -133,6 +138,8 @@ export interface PickedSpot {
   x: number;
   z: number;
   near: string | null;
+  /** In town, where you can stand; the country round it is only a view. */
+  town: boolean;
   /** An ordinary building stands here that people can describe (see fixes.ts). */
   building: string | null;
 }
@@ -156,6 +163,8 @@ export interface WorldCallbacks {
   onStatus?: (status: WorldStatus) => void;
   onPointerLock?: (locked: boolean) => void;
   onFps?: (fps: number) => void;
+  /** It ran too slowly, so the picture quality is now this. */
+  onQuality?: (quality: Quality) => void;
   /** Labelled walk zone the player is in (e.g. 'zone.clothes' for an approximate shop). */
   onZone?: (zone: string | null) => void;
   /** Itahari clock shown in the HUD: "HH:MM", minutes past midnight, following real time? */
@@ -198,6 +207,10 @@ const airFromSpace = (air: [number, number], height: number) => {
   air[1] += (15000 - air[1]) * k;
 };
 const NEAR_PLANE = 0.3;
+/** What lets a page make sound, on computers and on phones. */
+const WAKES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+/** From the air over Dharan or the hills, Walk and Bike start at the chowk again. */
+const FAR_AWAY = 1.4;
 const HOLD = 4; // metres the point in view sits below the hillside
 /** Milliseconds a frame may spend on dressing the blocks one comes near. */
 const BUILD_MS = 2.5;
@@ -212,7 +225,10 @@ const ENV_TURN = 0.035;
 // Time-lapse: Itahari minutes per real second.
 const SUN_DISTANCE = 900;
 const SHADOW_MAP = 2048;
-const SHADOW_FOCUS_STEP = 4;
+// Nearer than this (m) no vehicle comes or goes before the visitor's eyes.
+const NOTICED = 190;
+/** Moving about, the shadows are drawn again each time the view has gone this part of their reach. */
+const SHADOW_STEPS = 16;
 // The shadow frustum follows the view: tight near the street, wider from the air.
 const SHADOW_SPANS = [120, 260, 560];
 // Radius (m) round the chowk where the photo-survey kits model the street furniture.
@@ -240,9 +256,11 @@ const STREET_VIEW = 4; // shared views from below this height are on foot
 /** "You are here" reaches this far from a landmark. */
 const NEAR = { ground: 55, air: 90 };
 const compass = (dx: number, dz: number) => ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
-/** How far the loading bar is when everything stands and only shaders are waited for. */
-const LOADED = 0.7;
+// Reserve the last part of the bar for nearby blocks and shader compilation.
+const FIRST_VIEW = 0.74;
+const LIGHTING = 0.86;
 
+type Progress = (p: number, stage?: LoadingStage) => void;
 type Air = Awaited<ReturnType<World['raiseAir']>>;
 type Streets = Awaited<ReturnType<World['raiseStreets']>>;
 
@@ -297,10 +315,8 @@ export class World {
   private readonly weather = new WeatherShow();
   private readonly sound = new CitySound(false);
   private readonly pins: Pins;
-  private temples: LandmarkRecord[] = [];
   private listen = 0;
   private film: Film | null = null;
-  private stage: Pick<Stage, 'market'> = { market: null };
   /** Black cloth over the picture between shots of the film. */
   private readonly curtain = document.createElement('div');
   /** The last picture of a shot, melting away over the next one. */
@@ -315,7 +331,12 @@ export class World {
   private years: { year: number; playing: boolean; hidden: THREE.Object3D[] } | null = null;
   /** Ground, roads, water and the country round the town: stays for the years view. */
   private readonly landscape = new Set<THREE.Object3D>();
-  private quality: Quality = 'auto';
+  private quality: Quality = 'medium';
+  /** The visitor's own choice stays; the city's may go down where it is too much. */
+  private adapts = true;
+  private readonly pace = new Pace();
+  /** What draws the city, where the browser tells. */
+  readonly gpu: Gpu | null;
   private readonly desktop: boolean;
   private watch: FrameWatch;
   private ready = false;
@@ -340,7 +361,7 @@ export class World {
   private drew = false;
   /** The visitor sees the weather and the hour of the flight until they choose their own. */
   private flightDay = false;
-  private readonly pace: Pace;
+  private readonly work: Work;
   private readonly admission: Admission;
   private arrivalComplete: (() => void) | null = null;
   private orbitExitSent = false;
@@ -504,6 +525,7 @@ export class World {
     this.orbitExitSent = false;
     this.watch.reset();
     this.startFlight(HOME.position, HOME.target, 5.2);
+    this.opening = true;
     this.arrivalComplete = done;
   }
 
@@ -512,6 +534,8 @@ export class World {
     this.awaitingOrbit = parked;
     if (parked) this.arrivalComplete = null;
   }
+  /** The flight that opens the city, down to HOME. */
+  private opening = false;
   /** Slow opening spin until the visitor takes over. */
   private idle = false;
   private tour: (TourState & { ids: TourState['id'][]; stay: number }) | null = null;
@@ -604,12 +628,14 @@ export class World {
       antialias: true,
       powerPreference: 'high-performance',
     });
+    this.gpu = readGpu(this.renderer.getContext());
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Asking a shader for its errors makes the browser wait for it.
     this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.setOpaqueSort(nearFirst as (a: THREE.RenderItem, b: THREE.RenderItem) => number);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
@@ -640,8 +666,8 @@ export class World {
     this.curtain.className = 'curtain';
     this.still.className = 'still';
     container.append(this.still, this.curtain);
-    window.addEventListener('pointerdown', this.wakeSound);
-    window.addEventListener('keydown', this.wakeSound);
+    // A finger only counts for the browser once it is lifted.
+    for (const e of WAKES) window.addEventListener(e, this.wakeSound, true);
     this.orbit.addEventListener('start', () => this.takeOver());
     dom0.addEventListener('pointerdown', () => this.catchTrip());
     dom0.addEventListener('wheel', () => this.catchTrip(), { passive: true });
@@ -652,7 +678,7 @@ export class World {
     dom.addEventListener('pointerup', this.onPointerUp);
     dom.addEventListener('pointercancel', this.onPointerUp);
 
-    this.pace = new Pace(
+    this.work = new Work(
       () => {
         // Alone behind the loading screen there is no need to hurry back.
         if (!this.orbitHost) return this.aerial && this.ready ? 5 : 120;
@@ -668,7 +694,7 @@ export class World {
       this.scene,
       this.camera,
       () => this.fx?.target ?? null,
-      this.pace,
+      this.work,
       this.abort.signal,
     );
     if (this.orbitHost && new URLSearchParams(location.search).get('arrival') === 'flight') {
@@ -764,9 +790,7 @@ export class World {
     this.sound.mute(on);
   }
 
-  private wakeSound = () => {
-    if (this.ready) this.sound.start();
-  };
+  private wakeSound = () => this.sound.start();
 
   // ------------------------------------------------------------------------ the film
 
@@ -782,9 +806,8 @@ export class World {
     this.remember();
     this.film = new Film(
       shots({
-        ...this.stage,
         river: this.khola?.heart ?? null,
-        ground: this.north ? (x, z) => this.north!.height(x, z) : null,
+        hills: !!this.north,
       }),
     );
     this.orbit.enabled = this.keys.enabled = false;
@@ -1047,6 +1070,7 @@ export class World {
       return;
     }
     const far = this.orbit.target.distanceTo(toTarget) + this.camera.position.distanceTo(toPos);
+    this.opening = false;
     this.flight = {
       fromPos: this.camera.position.clone(),
       fromTarget: this.orbit.target.clone(),
@@ -1074,6 +1098,7 @@ export class World {
   landAt(x: number, z: number) {
     this.endTour();
     this.clearPick();
+    [x, z] = holdInTown(x, z);
     const forward = this.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     // Look down the street, whichever way is closer to how the visitor was looking.
     const way = this.viewpoints?.along(x, z, forward) ?? forward;
@@ -1129,6 +1154,7 @@ export class World {
     facing: { x: number; z: number } = this.camera.getWorldDirection(new THREE.Vector3()),
   ) {
     if (!this.bike) return;
+    [x, z] = holdInTown(x, z, 0.99);
     const from = this.camera.position.clone();
     this.leaveView();
     if (this.mode === 'bike') this.clearPick();
@@ -1212,17 +1238,18 @@ export class World {
             : this.orbit.target;
       const near = this.nearest(x, z, 22);
       const plaza = this.plazaView;
+      const away = cityDistance(x, z) > FAR_AWAY;
       if (this.mode === 'orbit' && plaza && this.orbit.target.distanceTo(this.rowTarget) < 1)
         this.enterWalk(plaza.street.x, plaza.street.z, this.rowTarget, this.rowTarget.y);
-      else if (this.mode === 'orbit' && (near === 'chowk' || !this.ready))
+      else if (this.mode === 'orbit' && (near === 'chowk' || away || !this.ready))
         this.enterWalk(WALK_START.x, WALK_START.z, { x: 0, z: 0 });
       else if (this.mode === 'orbit' && near) this.visit(this.landmarks.get(near)!);
       else this.landAt(x, z);
     } else if (mode === 'bike') {
       // The bike waits on the road nearest to wherever the view is.
       const { x, z } = this.mode === 'orbit' ? this.orbit.target : this.camera.position;
-      const far = this.mode === 'orbit' && Math.hypot(x, z) < 60;
-      if (far) this.mount(BIKE_START.x, BIKE_START.z, { x: 0, z: -1 });
+      const chowk = Math.hypot(x, z) < 60 || cityDistance(x, z) > FAR_AWAY;
+      if (this.mode === 'orbit' && chowk) this.mount(BIKE_START.x, BIKE_START.z, { x: 0, z: -1 });
       else this.mount(x, z);
     } else if (mode === 'ride') {
       if (!this.traffic?.board(this.timer.getElapsed())) return;
@@ -1392,7 +1419,7 @@ export class World {
     if (this.mode === 'orbit') {
       const hit = this.pickGround(down.x, down.y);
       if (!hit) this.clearPick();
-      else if (double) this.landAt(hit.x, hit.z);
+      else if (double && inTown(hit.x, hit.z)) this.landAt(hit.x, hit.z);
       else this.pick(hit.x, hit.z, hit.y);
     } else if (this.mode === 'walk') {
       if (double) this.hopTo(down.x, down.y);
@@ -1407,7 +1434,7 @@ export class World {
     this.pin.show(x, z, y);
     const building = this.houses?.at(x, z)?.id ?? null;
     this.houses?.highlight(building);
-    this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45), building });
+    this.callbacks.onPick?.({ x, z, near: this.nearest(x, z, 45), town: inTown(x, z), building }); // prettier-ignore
   }
 
   clearPick() {
@@ -1496,24 +1523,21 @@ export class World {
 
   // ------------------------------------------------------------------------ picture quality
 
-  setQuality(quality: Quality) {
+  /** `chosen`: by the visitor, and not to be changed again. */
+  setQuality(quality: Quality, chosen: boolean) {
+    this.adapts = !chosen;
     if (quality === this.quality) return;
     this.quality = quality;
     this.watch = this.newWatch();
     this.applyTier();
   }
 
-  /** High and Low stay as chosen; Medium may step down for a slow laptop, never up. */
-  private get adapts() {
-    return this.quality === 'auto' || this.quality === 'medium';
-  }
-
   private newWatch() {
     // Two WebGL contexts share the GPU on approach. Start without postprocessing,
     // then let the existing frame monitor increase detail as headroom returns.
-    if (this.orbitHost && this.quality === 'auto') return new FrameWatch(5, 4);
     const start = startTier(this.quality, this.desktop);
-    return new FrameWatch(start, this.desktop && this.quality === 'auto' ? 0 : start);
+    if (this.orbitHost && this.adapts) return new FrameWatch(5, start);
+    return new FrameWatch(start, start);
   }
 
   /**
@@ -1522,6 +1546,14 @@ export class World {
    * the side and the picture changes over when they are ready.
    */
   private async changeTier(before: number) {
+    // Below the effects there is only one thing left to be, on a computer: Low.
+    const low = startTier('low', this.desktop);
+    if (this.desktop && this.watch.tier > before && !TIERS[this.watch.tier]!.samples)
+      this.watch.tier = Math.max(low, this.watch.tier);
+    if (this.watch.tier >= low && before < low && this.quality !== 'low') {
+      this.quality = 'low';
+      this.callbacks.onQuality?.('low');
+    }
     if (TIERS[before]!.samples && !TIERS[this.watch.tier]!.samples) {
       this.changing = true;
       this.renderer.setRenderTarget(null);
@@ -1547,7 +1579,7 @@ export class World {
   private applyTier() {
     const tier = TIERS[this.watch.tier]!;
     const { clientWidth: w, clientHeight: h } = this.container;
-    let ratio = THREE.MathUtils.clamp(window.devicePixelRatio, tier.finer ?? 0, tier.ratio);
+    let ratio = pixelRatio(tier, window.devicePixelRatio, w, h);
     // The film is drawn 4K wide where the machine can: finer than the screen is still
     // sharper on it. Phones get their own full resolution.
     if (this.film && this.fineFilm && tier.samples)
@@ -1622,6 +1654,7 @@ export class World {
 
     const sun = new THREE.DirectionalLight('#FFC88E', 3.4);
     sun.castShadow = true;
+    softenShadowEdge();
     sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = SUN_DISTANCE * 2;
@@ -1725,15 +1758,18 @@ export class World {
     };
   }
 
+  private report(stage: LoadingStage, progress: number) {
+    this.callbacks.onStatus?.({ state: 'loading', stage, progress });
+  }
+
   /**
    * The city goes up in three stages: what is seen from the air, then the streets and houses in
    * detail, then everybody who lives there. Each is built in short steps and let into the
    * picture in one piece (admission.ts), so it can go on while the visitor flies.
    */
   private async loadCity() {
-    const progress = (p: number) =>
-      this.callbacks.onStatus?.({ state: 'loading', progress: p < 1 ? p * LOADED : 1 });
-    progress(0.08);
+    const progress = (p: number, stage: LoadingStage = 'streets') => this.report(stage, p);
+    progress(0.08, 'loading');
     try {
       const air = await this.raiseAir(progress);
       const streets = await this.raiseStreets(air, progress);
@@ -1752,8 +1788,8 @@ export class World {
   }
 
   /** The country, the roads and the whole town in simple shapes: complete from a few hundred metres. */
-  private async raiseAir(progress: (p: number) => void) {
-    const { pace, admission } = this;
+  private async raiseAir(progress: Progress) {
+    const { work, admission } = this;
     const files = this.request();
     const worker = hireWorker();
     this.abort.signal.addEventListener('abort', () => worker.terminate(), { once: true });
@@ -1770,10 +1806,10 @@ export class World {
     this.abort.signal.throwIfAborted();
     this.link?.signal('assets-ready');
     const later = this.requestStreets();
-    progress(0.4);
-    await pace.once(() => this.lightUp());
+    progress(0.24);
+    await work.once(() => this.lightUp());
     // Only the town inside the owner's limits is modelled; see cityBounds.ts.
-    const { data, townRoads, coreRoads } = await pace.once(() => trimToCity(all));
+    const { data, townRoads, coreRoads } = await work.once(() => trimToCity(all));
     this.green = green;
     this.facadeAtlas = atlas;
     this.sharedFixes = fixes;
@@ -1789,7 +1825,7 @@ export class World {
     const answer = askEarlyTown(worker, request).catch((err: unknown) => {
       this.abort.signal.throwIfAborted();
       console.warn('the aerial worker failed; its work is done here', err);
-      return pace.spread(earlySteps(request));
+      return work.spread(earlySteps(request));
     });
     answer.catch(() => {});
 
@@ -1798,10 +1834,10 @@ export class World {
       for (const o of parts) this.landscape.add(o);
       stage.add(...parts);
     };
-    const index = await pace.once(() => new TownIndex(data.buildings, data.roads));
+    const index = await work.once(() => new TownIndex(data.buildings, data.roads));
     // Baked ground AO + dust, potholes, puddles on the flat layers.
     const yardKinds = new Set(['school', 'pitch', 'buses', 'depot', 'hospital']);
-    const groundAO = await pace.once(() =>
+    const groundAO = await work.once(() =>
       buildGroundAO(
         data.buildings,
         real.fields,
@@ -1812,18 +1848,18 @@ export class World {
     this.groundAO = groundAO;
     // The surveyed middle and the highways in detail, the lanes round them in tiles.
     const wide = new Set(['trunk', 'primary']);
-    const roads = await pace.once(() => {
+    const roads = await work.once(() => {
       const mesh = buildRoadsMesh([...coreRoads.filter((r) => !wide.has(r.cls)), ...data.roads.filter((r) => wide.has(r.cls))]); // prettier-ignore
       applyGroundDetail(mesh.material as THREE.MeshLambertMaterial, 'road', groundAO);
       return mesh;
     });
-    const outer = await pace.once(
+    const outer = await work.once(
       () =>
       data.roads
         .filter((r) => !wide.has(r.cls))
         .flatMap((r) => clipPolyline(r.pts, 1, (x, z) => 2 - coreDistance(x, z)).map((pts) => ({ ...r, pts }))), // prettier-ignore
     );
-    const lanes = await pace.once(() => {
+    const lanes = await work.once(() => {
       const look = { asphalt: laneMaterial(), earth: laneMaterial() };
       applyGroundDetail(look.asphalt, 'road', groundAO);
       applyGroundDetail(look.earth, 'track', groundAO);
@@ -1833,11 +1869,11 @@ export class World {
     if (pond) {
       const pavilion = data.landmarks.find((lm) => lm.id === 'mechikali_pokhari') ?? null;
       const solid = (x: number, z: number) => !!index.building(x, z);
-      this.pokhari = await pace.once(() => new Pokhari(pond, WATER_LEVEL, solid, pavilion));
+      this.pokhari = await work.once(() => new Pokhari(pond, WATER_LEVEL, solid, pavilion));
       stage.add(this.pokhari.group);
       this.extraLamps.push(...this.pokhari.lamps);
     }
-    const areas = await pace.once(() =>
+    const areas = await work.once(() =>
       buildAreas(data.areas, this.windTime, this.desktop ? this.pokhari?.lamps : []),
     );
     for (const a of areas)
@@ -1845,13 +1881,13 @@ export class World {
         applyGroundDetail(a.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
     // The ground again, now that the fields inside the city are known.
     const bare = this.scene.getObjectByName('town-ground');
-    const town = await pace.once(() => buildTownGround(real.fields));
+    const town = await work.once(() => buildTownGround(real.fields));
     for (const m of town.children as THREE.Mesh[])
       applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'earth', groundAO);
     land(town, roads, lanes, ...areas);
-    land(await pace.once(() => buildTrees(treeSpots(extras.farTrees))));
-    land(await pace.once(() => buildOutskirts(extras)));
-    const streams = await pace.spread(streamSteps(real.streams, index, this.windTime));
+    land(await work.once(() => buildTrees(treeSpots(extras.farTrees))));
+    land(await work.once(() => buildOutskirts(extras, data.roads)));
+    const streams = await work.spread(streamSteps(real.streams, index, this.windTime));
     land(streams.group);
     // The forest, Dharan, Bhedetar and the ranges behind them.
     const [region, ground, strip] = north ?? [];
@@ -1859,30 +1895,33 @@ export class World {
     let river: Khola | null = null;
     let fringe: ReturnType<typeof buildFringe> | null = null;
     if (region && ground && strip) {
-      hills = await pace.spread(North.steps(region, ground, this.desktop));
-      await pace.once(() => this.mountains.set(region, strip));
+      hills = await work.spread(North.steps(region, ground, this.desktop));
+      await work.once(() => this.mountains.set(region, strip));
       const { khola, bridge } = region.doc;
-      river = await pace.once(() => new Khola(khola, bridge, this.windTime, this.desktop));
+      river = await work.once(() => new Khola(khola, bridge, this.windTime, this.desktop));
       this.extraLamps.push(...river.lamps);
-      fringe = await pace.once(() => buildFringe(extras, khola, this.desktop));
+      fringe = await work.once(() => buildFringe(extras, khola, this.desktop));
       land(hills.group, river.group, fringe.group);
     }
     this.link?.signal('terrain-ready');
-    progress(0.5);
+    progress(0.32);
 
     // The trees the canopy map sees; those of yards and gardens come with the streets.
+    const ponds = data.areas.filter((a) => a.kind === 'water').flatMap((a) => a.polys.map((p) => p[0]!)); // prettier-ignore
+    const dry = (t: TreeSpot) => !ponds.some((ring) => pointInPolygon(ring, t.x, t.z));
     const seen = treeSpots(extras.trees).filter(
       (t) =>
+        dry(t) &&
         !index.building(t.x, t.z) &&
         !index.onRoad(t.x, t.z, Math.hypot(t.x, t.z) < SURVEY_RADIUS ? 5 : 0.3),
     );
-    const trees = await pace.once(() => new TownTrees(seen));
+    const trees = await work.once(() => new TownTrees(seen));
     stage.add(trees.group);
     const made = await answer;
-    this.roadMap = await pace.once(() => buildRoadMap(made.roadMap));
-    const early = await pace.spread(EarlyTown.steps(data.buildings, atlas, made));
+    this.roadMap = await work.once(() => buildRoadMap(made.roadMap));
+    const early = await work.spread(EarlyTown.steps(data.buildings, atlas, made));
     stage.add(early.group);
-    await pace.once(() => this.dress());
+    await work.once(() => this.dress());
     const rehearsal = early.rehearsal();
     if (rehearsal) await admission.compile(rehearsal);
     await admission.compile(this.scene);
@@ -1902,14 +1941,14 @@ export class World {
     this.renderer.shadowMap.needsUpdate = true;
     this.aerial = true;
     this.link?.signal('aerial-view-ready');
-    progress(0.6);
-    return { all, data, townRoads, coreRoads, doc, atlas, extras, real, green, groundAO, wide, outer, pond, streams, trees, early, later }; // prettier-ignore
+    progress(0.4);
+    return { all, data, townRoads, coreRoads, doc, atlas, extras, real, green, groundAO, wide, outer, pond, dry, streams, trees, early, later }; // prettier-ignore
   }
 
   /** The hand-built middle of town, the final houses and what stands along the streets. */
-  private async raiseStreets(air: Air, progress: (p: number) => void) {
-    const { pace, admission, collider } = this;
-    const { data, doc, atlas, extras, real, green, groundAO, wide, outer, streams } = air;
+  private async raiseStreets(air: Air, progress: Progress) {
+    const { work, admission, collider } = this;
+    const { data, doc, atlas, extras, real, green, groundAO, wide, outer, dry, streams } = air;
     const [plazaDetail, rowDetail, rowsTexture, aitabareTexture, bazaarTexture] =
       await air.later.sheets;
     const stage = admission.backstage();
@@ -1930,6 +1969,7 @@ export class World {
     this.rowsTexture = rowsTexture;
     this.aitabareTexture = aitabareTexture;
     this.bazaarTexture = bazaarTexture;
+    collider.hold = (x, z) => holdInTown(x, z);
     let ordinaryBuildings = data.buildings;
     // QFX Central Plaza and its street row carry their own painted signage.
     const surveyed = new Set<string>();
@@ -1939,13 +1979,13 @@ export class World {
       data.buildings.filter((b) => b.lm === 'central_plaza').map((b) => b.id),
     );
     if (footprint && detail) {
-      const plaza = await pace.once(() =>
+      const plaza = await work.once(() =>
         buildCentralPlaza(footprint, detail, atlas?.texture, plazaSet, collider),
       );
       stage.add(plaza);
       ordinaryBuildings = data.buildings.filter((b) => b.lm !== 'central_plaza');
       if (streetRow) {
-        const row = await pace.once(() =>
+        const row = await work.once(() =>
           buildQfxStreetRow(ordinaryBuildings, footprint, streetRow, collider),
         );
         stage.add(row.group);
@@ -1968,7 +2008,7 @@ export class World {
     }
     let rows: ReturnType<typeof buildChowkRows> | null = null;
     if (rowsTexture) {
-      const built = await pace.spread(
+      const built = await work.spread(
         chowkRowSteps(ordinaryBuildings, rowsTexture, collider, data.roads),
       );
       rows = built;
@@ -1977,17 +2017,17 @@ export class World {
       for (const id of built.replaced) surveyed.add(id);
       ordinaryBuildings = ordinaryBuildings.filter((b) => !built.replaced.has(b.id));
       const signs = [...getSurveyDynamicSigns(), ...sangitSigns];
-      const shops = await pace.once(() =>
+      const shops = await work.once(() =>
         buildDistrictFrontages(ordinaryBuildings, rowsTexture, signs, collider),
       );
       if (shops.meshes.length) stage.add(...shops.meshes);
       for (const id of shops.replaced) surveyed.add(id);
       ordinaryBuildings = ordinaryBuildings.filter((b) => !shops.replaced.has(b.id));
     }
-    progress(0.66);
+    progress(0.44);
     if (aitabareTexture) {
       // Aitabare Path, the Dharan-line corner row and the Gorkha mobile-shop lane.
-      const district = await pace.spread(
+      const district = await work.spread(
         aitabareSteps(ordinaryBuildings, aitabareTexture, collider),
       );
       stage.add(district.group);
@@ -2000,7 +2040,7 @@ export class World {
       if (pavement instanceof THREE.Mesh) asphalt.push(pavement);
       for (const ring of district.footprints) lotFootprints.push({ polys: [[ring]] });
       // Area Police Office: barracks, name-panel gate and forecourt (landmark captures).
-      const police = await pace.once(() =>
+      const police = await work.once(() =>
         buildPoliceStation(ordinaryBuildings, aitabareTexture, collider),
       );
       if (police) {
@@ -2012,7 +2052,7 @@ export class World {
     const labelTops: Record<string, number> = {};
     if (bazaarTexture) {
       // Bishal Bazaar, the CG building and National Galli (owner's captures, Dec 2026).
-      const bazaar = await pace.once(() =>
+      const bazaar = await work.once(() =>
         buildBishalBazaar(ordinaryBuildings, bazaarTexture, collider),
       );
       stage.add(bazaar.group);
@@ -2021,7 +2061,7 @@ export class World {
       Object.assign(labelTops, bazaar.tops);
       this.extraLamps.push(...bazaar.lamps);
       // Shree Radha Krishna Shiva Mandir and the puja market in front (owner's captures).
-      const mandir = await pace.once(() =>
+      const mandir = await work.once(() =>
         buildRadhaKrishnaMandir(ordinaryBuildings, bazaarTexture, collider),
       );
       if (mandir) {
@@ -2034,14 +2074,14 @@ export class World {
     }
     for (const lm of data.landmarks)
       if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
-    await pace.once(() => {
+    await work.once(() => {
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
     });
-    progress(0.74);
-    const junction = await pace.once(() => buildJunction(collider));
+    progress(0.48);
+    const junction = await work.once(() => buildJunction(collider));
     stage.add(junction.group);
-    const leftLanes = await pace.once(() => buildLeftLanes());
+    const leftLanes = await work.once(() => buildLeftLanes());
     stage.add(leftLanes.group);
     for (const p of leftLanes.posts) collider.addCircle(p.x, p.z, 0.08, 0, 3, 6);
     asphalt.push(leftLanes.surface);
@@ -2052,21 +2092,22 @@ export class World {
     for (const m of asphalt)
       applyGroundDetail(m.material as THREE.MeshLambertMaterial, 'asphalt', groundAO);
 
-    const index = await pace.once(
+    const index = await work.once(
       () => new TownIndex([...data.buildings, ...lotFootprints], data.roads),
     );
     this.town = index;
     // The ordinary houses: planned from footprint, height, neighbours and roof colour.
-    const houses = await pace.spread(
+    const houses = await work.spread(
       Houses.steps(
         { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO, early: air.early }, // prettier-ignore
         layerFixes(this.sharedFixes, this.fixes),
       ),
     );
-    progress(0.82);
+    progress(0.52);
     // Trees where the canopy map sees them, off the paved chowk and out of the shops.
     const trees = treeSpots(extras.trees).filter(
       (t) =>
+        dry(t) &&
         !index.building(t.x, t.z) &&
         !index.onRoad(t.x, t.z, Math.hypot(t.x, t.z) < SURVEY_RADIUS ? 5 : 0.3) &&
         !collider.insideSolid(t.x, t.z),
@@ -2074,10 +2115,10 @@ export class World {
     for (const t of trees) if (t.h > 3) collider.addCircle(t.x, t.z, 0.3, 0, 3, 6);
     for (const { tree } of houses.yards.values()) if (tree) trees.push(tree);
     const boards = new Nameboards();
-    const grounds = await pace.once(() => buildGrounds(real.grounds, index, collider, boards));
+    const grounds = await work.once(() => buildGrounds(real.grounds, index, collider, boards));
     stage.add(grounds.group);
-    const inTraffic = await pace.once(() => Traffic.lanes(data.roads));
-    const streetside = await pace.once(
+    const inTraffic = await work.once(() => Traffic.lanes(data.roads));
+    const streetside = await work.once(
       () =>
         new Streetside({
           lanes: outer,
@@ -2089,7 +2130,7 @@ export class World {
         }),
     );
     this.extraLamps.push(...streetside.lamps);
-    await pace.once(() => {
+    await work.once(() => {
       const names = real.places.filter((p) => coreDistance(p.x, p.z) > 0.8);
       hangNames(boards, names, houses.plans.values());
       stage.add(boards.build());
@@ -2097,9 +2138,9 @@ export class World {
     const free = (t: TreeSpot) => !index.building(t.x, t.z) && !index.onRoad(t.x, t.z, 0.6) && !collider.insideSolid(t.x, t.z); // prettier-ignore
     trees.push(...streams.trees.filter(free));
     trees.push(
-      ...(await pace.spread(gardenSteps({ green, town: index, collider, real, known: trees }))),
+      ...(await work.spread(gardenSteps({ green, town: index, collider, real, known: trees }))),
     );
-    const wood = await pace.once(() => new TownTrees(trees));
+    const wood = await work.once(() => new TownTrees(trees.filter(dry)));
     stage.add(streetside.group, houses.group, wood.group);
     // A few dressed blocks, so that the shaders of balconies, tanks and wires are made now
     // and not when the visitor comes to the first of them.
@@ -2107,11 +2148,11 @@ export class World {
     const middle = new THREE.Vector3(0, 2, 0);
     for (let i = 0; i < 6; i++) {
       const soon = () => ({ until: performance.now() + 9 });
-      await pace.once(() => houses.update(middle, false, Infinity, 90, soon()));
-      await pace.once(() => streetside.update(middle, 420, soon()));
+      await work.once(() => houses.update(middle, false, Infinity, 90, soon()));
+      await work.once(() => streetside.update(middle, 420, soon()));
     }
-    await pace.once(() => this.dress(stage));
-    progress(0.88);
+    await work.once(() => this.dress(stage));
+    progress(0.57);
     await admission.admit(stage);
     // The same frame: what stood in for these goes.
     air.early.retire();
@@ -2126,13 +2167,13 @@ export class World {
     this.walk.setCollider(collider);
     this.viewpoints = new Viewpoints(air.townRoads, collider);
     this.link?.signal('interactive-ready');
-    progress(0.9);
+    progress(0.6, 'life');
     return { index, houses, streetside, grounds, inTraffic, rows, handBuilt, surveyed };
   }
 
   /** Traffic, people, animals, wares and litter. */
-  private async raiseLife(air: Air, streets: Streets, progress: (p: number) => void) {
-    const { pace, admission, collider } = this;
+  private async raiseLife(air: Air, streets: Streets, progress: Progress) {
+    const { work, admission, collider } = this;
     const { data, townRoads, coreRoads, wide, green, pond, extras, all } = air;
     const { index, houses, streetside, grounds, inTraffic, rows, handBuilt, surveyed } = streets;
     const stage = admission.backstage();
@@ -2143,7 +2184,7 @@ export class World {
     const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
     const centre = chowk ? { x: chowk.x, z: chowk.z } : { x: 0, z: 0 };
     // Inside ~165 m the photo-survey kits own the street furniture and shop signs.
-    const life = await pace.once(() =>
+    const life = await work.once(() =>
       buildStreetLife(
         coreRoads,
         data.buildings,
@@ -2155,15 +2196,20 @@ export class World {
       ),
     );
     const lanesOnly = data.roads.filter((r) => !wide.has(r.cls) && r.w >= 3);
-    const traffic = await pace.spread(Traffic.steps(data.roads, lanesOnly));
-    if (traffic) stage.add(traffic.group);
-    const bike = await pace.once(
+    const traffic = await work.spread(Traffic.steps(data.roads, lanesOnly));
+    if (traffic) {
+      stage.add(traffic.group);
+      traffic.surface = (x, z) => this.khola?.surface(x, z) ?? 0;
+      traffic.seen = (x, z) => this.notices(x, z);
+    }
+    const bike = await work.once(
       () => new BikeRide(this.camera, collider, () => this.vehicles(), traffic?.rules() ?? null),
     );
     bike.park(life.vehicles);
+    await work.once(() => bike.prepare(this.renderer));
     const standing: Parked[] = [...life.vehicles, ...streetside.parked, ...grounds.vehicles];
     this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
-    const parked = await pace.once(() => new ParkedVehicles(standing));
+    const parked = await work.once(() => new ParkedVehicles(standing));
     const { stalls } = streetside;
     const props = await air.later.props;
     let clutter: Clutter | null = null;
@@ -2173,8 +2219,8 @@ export class World {
         if (o instanceof THREE.Mesh && /footways|service aprons|lane asphalt/.test(o.name))
           paving.push(o);
       });
-      const floor = await pace.once(() => floorOf(paving));
-      const things = await pace.spread(
+      const floor = await work.once(() => floorOf(paving));
+      const things = await work.spread(
         strewSteps({
           roads: data.roads.filter((r) => r.w >= 3 && !unpaved(r)),
           town: index,
@@ -2184,7 +2230,7 @@ export class World {
           floor,
         }),
       );
-      clutter = await pace.once(() => new Clutter(props, things));
+      clutter = await work.once(() => new Clutter(props, things));
       clutter.finish = (block) => this.dress(block);
       stage.add(clutter.group);
     }
@@ -2192,19 +2238,19 @@ export class World {
     let animals: Animals | null = null;
     if (models && green) {
       const highways = data.roads.filter((r) => wide.has(r.cls));
-      animals = await pace.once(() => new Animals(models, { highways, stalls, green, town: index, collider, inTraffic }, this.windTime)); // prettier-ignore
+      animals = await work.once(() => new Animals(models, { highways, stalls, green, town: index, collider, inTraffic }, this.windTime)); // prettier-ignore
       stage.add(animals.group);
     }
     stage.add(parked.group);
     if (pond) bike.parked.addRing([...pond], 0, 3);
     stage.add(bike.group);
-    progress(0.94);
+    progress(0.66, 'life');
     // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
     const spots = [...life.people, ...grounds.people];
     this.scene.traverse((o) => {
       for (const p of (o.userData.people ?? []) as typeof spots) spots.push({ ...p, reach: 0 });
     });
-    const cast = await pace.once(() =>
+    const cast = await work.once(() =>
       castTown({
         roads: townRoads,
         plans: houses.plans.values(),
@@ -2214,9 +2260,8 @@ export class World {
         market: data.landmarks.find((lm) => lm.id === 'rct_market') ?? null,
       }),
     );
-    const market = await pace.once(() => buildMarket(cast.stalls));
-    this.stage = { market: cast.stalls[0] ?? null };
-    const festivals = await pace.once(
+    const market = await work.once(() => buildMarket(cast.stalls));
+    const festivals = await work.once(
       () =>
         new Festivals(
           () => this.houses?.plans.values() ?? [],
@@ -2230,13 +2275,13 @@ export class World {
     );
     festivals.finish = (part) => this.dress(part);
     const people = await air.later.people;
-    const folk = await pace.once(
+    const folk = await work.once(
       () => new Townsfolk([...cast.people, ...festivals.people], people),
     );
     stage.add(folk.crowd.group, market, festivals.group, life.group);
     stage.add(
       // Flex banners, hanging boards and AC units over the shopfronts (captures).
-      await pace.once(() =>
+      await work.once(() =>
         buildFacadeClutter(data.buildings, coreRoads, centre, handBuilt, SURVEY_RADIUS, surveyed),
       ),
     );
@@ -2260,9 +2305,9 @@ export class World {
       collider.addCircle(lm.x, lm.z, 3.35, 0, MONUMENT_HEIGHT, 20);
       lm.top = Math.max(lm.top, MONUMENT_HEIGHT);
     }
-    await pace.once(() => this.prepareNight(stage));
+    await work.once(() => this.prepareNight(stage));
     this.bounce?.setTown(data.buildings, (id) => houses.plans.get(id)?.wall);
-    await pace.once(() => this.dress(stage));
+    await work.once(() => this.dress(stage));
     await admission.admit(stage);
     this.traffic = traffic;
     this.bike = bike;
@@ -2272,10 +2317,9 @@ export class World {
     this.market = market;
     this.festivals = festivals;
     this.folk = folk;
-    this.temples = data.landmarks.filter((lm) => lm.kind === 'temple');
     this.renderer.shadowMap.needsUpdate = true;
-    await pace.once(() => this.settle());
-    progress(0.96);
+    await work.once(() => this.settle());
+    progress(0.71, 'life');
     return { places: [...data.landmarks, ...(this.north?.places ?? [])] };
   }
 
@@ -2286,17 +2330,20 @@ export class World {
     let placed = false;
     if (!this.link) {
       placed = this.placeCamera();
+      this.report('life', FIRST_VIEW);
+      await this.furnishFirstView((part) =>
+        this.report('life', FIRST_VIEW + (LIGHTING - FIRST_VIEW) * part),
+      );
+      if (this.abort.signal.aborted) return;
       // Draw once behind the loading screen, so shaders are compiled before it lifts.
-      await this.warmUp((part) => {
-        const p = LOADED + (0.99 - LOADED) * part;
-        this.callbacks.onStatus?.({ state: 'loading', progress: p });
-      });
+      this.report('light', LIGHTING);
+      await this.warmUp((part) => this.report('light', LIGHTING + (0.99 - LIGHTING) * part));
       if (this.abort.signal.aborted) return;
     }
     this.ready = true;
     if (!this.link) {
-      this.frame(performance.now());
-      this.callbacks.onStatus?.({ state: 'loading', progress: 1 });
+      // A fast refresh may otherwise skip this draw and uncover an empty canvas.
+      this.frame(performance.now(), true);
       await breathe();
       if (this.abort.signal.aborted) return;
     }
@@ -2311,6 +2358,32 @@ export class World {
       measuredHeights: data.buildings.filter((b) => MEASURED.has(b.hs)).length,
       landmarks: places,
     });
+  }
+
+  /** Dress the blocks round `eye`, for so many milliseconds. True when something new stands. */
+  private furnish(eye: THREE.Vector3, street: boolean, ms: number) {
+    const tier = TIERS[this.watch.tier]!;
+    const budget = { until: performance.now() + ms };
+    return [
+      this.houses?.update(eye, street, tier.walkBuildings, tier.details, budget),
+      this.streetside?.update(eye, tier.details * 1.7, budget),
+      this.clutter?.update(eye, tier.details * 0.5, budget),
+    ].includes(true);
+  }
+
+  /** Everything round the first view, so that nothing appears after the loading screen lifts. */
+  private async furnishFirstView(progress: (part: number) => void) {
+    const eye = this.opening ? HOME.position : this.camera.position;
+    const left = () =>
+      (this.houses?.pending ?? 0) + (this.streetside?.pending ?? 0) + (this.clutter?.pending ?? 0);
+    const until = performance.now() + 8000;
+    for (let all = 0; performance.now() < until && !this.abort.signal.aborted;) {
+      this.furnish(eye, this.mode !== 'orbit', this.orbitHost ? 8 : 60);
+      if (!left()) return;
+      all = Math.max(all, left());
+      progress(1 - left() / all);
+      await breathe();
+    }
   }
 
   /** Put the camera where the address says; false when it says nothing. */
@@ -2363,6 +2436,7 @@ export class World {
       if (prefersReducedMotion()) this.camera.position.copy(HOME.position);
       else {
         this.startFlight(HOME.position, HOME.target, 4.5);
+        this.opening = true;
         this.idle = true;
       }
       this.orbit.update();
@@ -2372,6 +2446,10 @@ export class World {
 
   /** Let the graphics driver compile the city's shaders side by side where it can. */
   private async warmUp(progress: (part: number) => void) {
+    this.dress();
+    this.renderer.setRenderTarget(this.fx?.target ?? null); // shaders differ by target
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.setRenderTarget(null);
     if (this.folk && this.traffic)
       this.movers?.prepare(this.renderer, this.folk.crowd.bodies, this.traffic.bodies);
     await this.compiled(12, progress);
@@ -2433,7 +2511,8 @@ export class World {
       : this.camera.position;
   }
 
-  private frame(time: number) {
+  private frame(time: number, first = false) {
+    if (!first && this.quality !== 'high' && !this.pace.due(time)) return;
     this.timer.update(time);
     if (this.parked && this.order && this.aerial) this.beginArrival(this.order);
     if (this.awaitingOrbit || this.parked) return this.admission.feed(HIDDEN_BYTES);
@@ -2508,12 +2587,9 @@ export class World {
     this.setNearPlane();
     const low = !!this.film && eye.y < 14;
     const street = low || (this.mode !== 'orbit' && !this.blend.active);
-    const budget = { until: performance.now() + (this.film || this.settleLight ? 60 : BUILD_MS) };
-    const built = [
-      this.houses?.update(eye, street, tier.walkBuildings, tier.details, budget),
-      this.streetside?.update(eye, tier.details * 1.7, budget),
-      this.clutter?.update(eye, tier.details * 0.5, budget),
-    ].includes(true);
+    // What was made ready where the opening flight ends stays there until it arrives.
+    const from = (this.opening && this.flight) || this.trip?.way === 'in' ? HOME.position : eye;
+    const built = this.furnish(from, street, this.film || this.settleLight ? 60 : BUILD_MS);
     // New things cast their shadows twice a second, not with every block that comes in.
     this.unshaded = built || this.unshaded > 0 ? this.unshaded + dt : 0;
     if (this.unshaded > 0.5 || (this.unshaded > 0 && !built)) {
@@ -2603,17 +2679,29 @@ export class World {
       this.arrivalComplete = null;
     }
     this.hear(frameSeconds, now);
-    if (this.adapts && !this.changing && document.visibilityState === 'visible') {
+    // The picture keeps its sharpness for as long as the flight from space or back lasts.
+    if (this.adapts && !this.changing && !this.trip && document.visibilityState === 'visible') {
       const { tier: before } = this.watch;
       const change = this.watch.frame(frameSeconds);
       // In the film the extra pixels go first.
       if (change !== null && change > before && this.film && this.fineFilm) {
         this.fineFilm = false;
-        this.watch = new FrameWatch(before, this.desktop ? 0 : before);
+        this.watch = new FrameWatch(before, before);
         this.due.tier = true;
       } else if (change !== null) void this.changeTier(before);
     }
   }
+
+  /** Whether a vehicle that comes or goes at (x, z) would be noticed: in view, and not far off. */
+  private notices(x: number, z: number) {
+    const { x: ex, y: ey, z: ez } = this.camera.position;
+    if (Math.hypot(x - ex, ey, z - ez) > NOTICED) return false;
+    const p = this.spot.set(x, 1, z).applyMatrix4(this.camera.matrixWorldInverse);
+    if (p.z > 6) return false; // behind
+    const wide = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
+    return Math.abs(p.x) < Math.max(0, -p.z) * wide + 8;
+  }
+  private readonly spot = new THREE.Vector3();
 
   /** In the hills the view rides over the ground instead of the plain's level. */
   private overGround(dt: number) {
@@ -2626,7 +2714,8 @@ export class World {
       target.y += by;
       eye.y += by;
     }
-    if (eye.z < -FLAT) eye.y = Math.max(eye.y, this.north.height(eye.x, eye.z) + 14);
+    // Over the country the view stays clear of the hillsides and the tree tops.
+    if (cityDistance(eye.x, eye.z) > 1.2) eye.y = Math.max(eye.y, this.north.above(eye.x, eye.z));
   }
 
   /** From high up nothing is close: a further near plane keeps far hills from flickering. */
@@ -2644,33 +2733,13 @@ export class World {
     this.listen += dt;
     if (this.listen < 0.2) return;
     const eye = this.camera.position;
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
-    const pan = (x: number, z: number) => {
-      const d = Math.hypot(x - eye.x, z - eye.z) || 1;
-      return ((x - eye.x) * right.x + (z - eye.z) * right.z) / d;
-    };
-    let vehicle: { d: number; pan: number; tempo: boolean } | null = null;
-    if (eye.y < 60 && this.traffic)
-      for (const v of this.traffic.positions()) {
-        const d = Math.hypot(v.x - eye.x, v.z - eye.z, eye.y);
-        if (!vehicle || d < vehicle.d)
-          vehicle = { d, pan: pan(v.x, v.z), tempo: v.kind === 'tempo' };
-      }
-    let temple: { d: number; pan: number } | null = null;
-    for (const t of this.temples) {
-      const d = Math.hypot(t.x - eye.x, t.z - eye.z, eye.y);
-      if (!temple || d < temple.d) temple = { d, pan: pan(t.x, t.z) };
-    }
     this.sound.update(this.listen, {
       height: eye.y,
-      hour: AIR.hour.value,
       night: NIGHT.value,
       pulse: now,
       rain: this.weather.now.rain,
-      vehicle,
-      temple,
-      festival: this.festivals?.now ?? null,
       green: this.green?.near(eye.x, eye.z) ?? 0,
+      bazaar: Math.max(0, 1 - cityDistance(eye.x, eye.z)),
     });
     this.listen = 0;
   }
@@ -2754,6 +2823,7 @@ export class World {
     const want = street
       ? SHADOW_SPANS[0]!
       : (SHADOW_SPANS.find((s) => s >= dist * 0.9) ?? SHADOW_SPANS[SHADOW_SPANS.length - 1]!);
+    this.sun.shadow.intensity = street ? 1 : shadowsFrom(dist);
     const cam = this.sun.shadow.camera;
     const spanChanged = want !== this.shadowSpan;
     if (spanChanged) {
@@ -2762,8 +2832,9 @@ export class World {
       cam.right = cam.top = want;
       cam.updateProjectionMatrix();
     }
-    this.focus.x = Math.round(this.focus.x / SHADOW_FOCUS_STEP) * SHADOW_FOCUS_STEP;
-    this.focus.z = Math.round(this.focus.z / SHADOW_FOCUS_STEP) * SHADOW_FOCUS_STEP;
+    const step = want / SHADOW_STEPS;
+    this.focus.x = Math.round(this.focus.x / step) * step;
+    this.focus.z = Math.round(this.focus.z / step) * step;
     if (!spanChanged && this.focus.equals(this.sun.target.position)) return;
     this.sun.target.position.copy(this.focus);
     this.sun.position.copy(this.focus).addScaledVector(this.keyDir, SUN_DISTANCE);
@@ -2913,6 +2984,9 @@ export class World {
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (w === 0 || h === 0) return;
+    const tier = TIERS[this.watch.tier]!;
+    // The film has a sharpness of its own (applyTier).
+    if (!this.film) this.renderer.setPixelRatio(pixelRatio(tier, window.devicePixelRatio, w, h));
     this.renderer.setSize(w, h, false);
     this.fx?.setSize(w, h);
     this.labels.setSize(w, h);
@@ -2950,8 +3024,7 @@ export class World {
     dom.removeEventListener('pointermove', this.onPointerMove);
     dom.removeEventListener('pointerup', this.onPointerUp);
     dom.removeEventListener('pointercancel', this.onPointerUp);
-    window.removeEventListener('pointerdown', this.wakeSound);
-    window.removeEventListener('keydown', this.wakeSound);
+    for (const e of WAKES) window.removeEventListener(e, this.wakeSound, true);
     this.sound.dispose();
     this.pins.dispose();
     this.curtain.remove();

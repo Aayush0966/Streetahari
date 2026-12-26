@@ -1,3 +1,4 @@
+import { inTown } from './cityBounds';
 import type { CollisionWorld } from './collision';
 import type { LandmarkRecord, RoadRecord } from './phase0';
 
@@ -23,7 +24,7 @@ export class Viewpoints {
             const o = side * (r.w / 2 - 0.4);
             const x = ax + dx * t - dz * o;
             const z = az + dz * t + dx * o;
-            if (!collider.insideSolid(x, z)) this.spots.push({ x, z, dx, dz });
+            if (inTown(x, z) && !collider.insideSolid(x, z)) this.spots.push({ x, z, dx, dz });
           }
       }
     }

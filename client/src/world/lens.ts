@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { AIR_GLSL, airUniforms } from './atmosphere';
 import { GROUND_NOISE } from './groundShading';
+import { noiseUniform } from './noise';
 
 /**
  * What the air and the lens do to the picture, in one pass over the finished frame while it
@@ -75,6 +76,7 @@ export class LensPass extends Pass {
         uniform float uLampOn;
         varying vec2 vUv;
         ${AIR_GLSL}
+        #define NOISE_SHARP
         ${GROUND_NOISE}
         vec3 world(vec2 uv, float depth) {
           vec4 p = uInverse * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
@@ -225,6 +227,7 @@ export class LensPass extends Pass {
         }`,
     });
     airUniforms(this.material.uniforms);
+    this.material.uniforms.uNoise = noiseUniform();
     this.quad = new FullScreenQuad(this.material);
   }
 

@@ -24,15 +24,18 @@ export function PickCard({
   return (
     <section className="panel card pick-card" aria-live="polite">
       <h2>{near ? t('pick.near', { place: shortName(near, lang) }) : t('pick.spot')}</h2>
+      {!spot.town && <p>{t('pick.view')}</p>}
       <div className="card-actions">
-        <button
-          type="button"
-          className="action"
-          onClick={() => worldRef.current?.landAt(spot.x, spot.z)}
-        >
-          <Icon name="land" />
-          {t('pick.land')}
-        </button>
+        {spot.town && (
+          <button
+            type="button"
+            className="action"
+            onClick={() => worldRef.current?.landAt(spot.x, spot.z)}
+          >
+            <Icon name="land" />
+            {t('pick.land')}
+          </button>
+        )}
         <button
           type="button"
           className="tool"

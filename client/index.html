@@ -41,6 +41,19 @@
     />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      html {
+        background: #0c1a2c;
+      }
+      #root:empty {
+        position: fixed;
+        inset: 0;
+      }
+      #root:empty,
+      .splash::before {
+        background: var(--city-picture) center / cover no-repeat;
+      }
+    </style>
     <title>Itahari, Alive</title>
   </head>
   <body>
