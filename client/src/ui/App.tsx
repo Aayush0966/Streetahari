@@ -77,7 +77,11 @@ type Card = { kind: 'story' | 'photo' | 'house'; id: string } | null;
 
 export function App() {
   const { t, lang, setLang } = useI18n();
-  const [status, setStatus] = useState<WorldStatus>({ state: 'loading', progress: 0 });
+  const [status, setStatus] = useState<WorldStatus>({
+    state: 'loading',
+    stage: 'loading',
+    progress: 0,
+  });
   const [mode, setMode] = useState<CameraMode>('orbit');
   const [locked, setLocked] = useState(false);
   const [fps, setFps] = useState<number | null>(null);

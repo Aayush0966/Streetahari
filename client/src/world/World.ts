@@ -92,9 +92,10 @@ import { WEATHERS, WeatherShow, type Weather } from './weather';
 
 export type CameraMode = 'orbit' | 'walk' | 'bike' | 'ride';
 
+type LoadingStage = 'loading' | 'streets' | 'life' | 'light';
 export type WorldStatus =
   /** `progress` runs 0..1 over the stages of loading. */
-  | { state: 'loading'; progress: number }
+  | { state: 'loading'; stage: LoadingStage; progress: number }
   | {
       state: 'ready';
       buildings: number;
@@ -231,8 +232,9 @@ const STREET_VIEW = 4; // shared views from below this height are on foot
 /** "You are here" reaches this far from a landmark. */
 const NEAR = { ground: 55, air: 90 };
 const compass = (dx: number, dz: number) => ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
-/** How far the loading bar is when everything stands and only shaders are waited for. */
-const LOADED = 0.7;
+// Reserve the last part of the bar for nearby blocks and shader compilation.
+const FIRST_VIEW = 0.74;
+const LIGHTING = 0.86;
 
 const breathe = () =>
   new Promise<void>((resolve) => {
@@ -1531,12 +1533,20 @@ export class World {
   }
 
   private async loadCity() {
-    const progress = async (p: number) => {
-      this.callbacks.onStatus?.({ state: 'loading', progress: p < 1 ? p * LOADED : 1 });
-      await breathe();
+    const report = (stage: LoadingStage, progress: number) =>
+      this.callbacks.onStatus?.({ state: 'loading', stage, progress });
+    let lastPaint = performance.now();
+    const progress = async (p: number, stage: LoadingStage = 'streets') => {
+      // Give the loader regular chances to paint without waiting an extra frame
+      // for every small step. Orbit needs every pause for its flight.
+      if (this.orbitHost || performance.now() - lastPaint >= 32 || stage !== 'streets') {
+        report(stage, p);
+        await breathe();
+        lastPaint = performance.now();
+      }
       return this.abort.signal.aborted;
     };
-    this.callbacks.onStatus?.({ state: 'loading', progress: 0.08 });
+    report('loading', 0.08);
     try {
       const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const rowSigns = [...getSurveyDynamicSigns(), ...sangitSigns];
@@ -1623,7 +1633,7 @@ export class World {
         if ('error' in result) throw result.error;
         return;
       }
-      if (await progress(0.4)) return;
+      if (await progress(0.24)) return;
       this.lightUp();
       // Only the town inside the owner's limits is modelled; see cityBounds.ts.
       const { data, townRoads, coreRoads } = trimToCity(result.data);
@@ -1699,7 +1709,7 @@ export class World {
         for (const id of districtShops.replaced) surveyed.add(id);
         ordinaryBuildings = ordinaryBuildings.filter((b) => !districtShops.replaced.has(b.id));
       }
-      if (await progress(0.58)) return;
+      if (await progress(0.32)) return;
       if (aitabareTexture) {
         // Aitabare Path, the Dharan-line corner row and the Gorkha mobile-shop lane.
         const district = buildAitabare(ordinaryBuildings, aitabareTexture, collider);
@@ -1720,7 +1730,7 @@ export class World {
           ordinaryBuildings = ordinaryBuildings.filter((b) => !police.replaced.has(b.id));
         }
       }
-      if (await progress(0.7)) return;
+      if (await progress(0.37)) return;
       const labelTops: Record<string, number> = {};
       if (bazaarTexture) {
         // Bishal Bazaar, the CG building and National Galli (owner's captures, Dec 2026).
@@ -1744,9 +1754,7 @@ export class World {
         if (labelTops[lm.id]) lm.top = Math.max(lm.top, labelTops[lm.id]!);
       for (const b of ordinaryBuildings)
         for (const rings of b.polys) for (const ring of rings) collider.addRing(ring, 0, b.h);
-      if (await progress(0.8)) return;
-      // On sibling domains the city and orbit often share a main thread.
-      // Let the flight paint between the expensive construction passes.
+      if (await progress(0.42)) return;
       this.junction = buildJunction(collider);
       this.scene.add(this.junction.group);
       const leftLanes = buildLeftLanes();
@@ -1761,7 +1769,7 @@ export class World {
         real.grounds.filter((g) => yardKinds.has(g.k)).map((g) => g.ring),
         green,
       );
-      if (this.orbitHost && (await progress(0.82))) return;
+      if (await progress(0.44)) return;
       const paved = data.roads.filter((r) => !unpaved(r));
       this.roadMap = buildRoadMap(roadLines(paved, [{ x: 0, z: 0, r: 58 }]));
       // The surveyed middle and the highways in detail, the lanes round them in tiles.
@@ -1773,7 +1781,7 @@ export class World {
       const outer = data.roads
         .filter((r) => !wide.has(r.cls))
         .flatMap((r) => clipPolyline(r.pts, 1, (x, z) => 2 - coreDistance(x, z)).map((pts) => ({ ...r, pts }))); // prettier-ignore
-      if (this.orbitHost && (await progress(0.84))) return;
+      if (await progress(0.46)) return;
       const lanes = buildLaneRoads(outer, laneLook);
       const pond = mainPond(data);
       if (pond) {
@@ -1811,7 +1819,7 @@ export class World {
       this.scene.add(town);
       this.groundAO = groundAO;
       this.prepare();
-      if (await progress(0.86)) return;
+      if (await progress(0.48)) return;
       const extras = await extrasRequest;
       this.sharedFixes = await fixesRequest;
       const index = new TownIndex([...data.buildings, ...lotFootprints], data.roads);
@@ -1821,7 +1829,7 @@ export class World {
         { records: ordinaryBuildings, atlas, town: index, roofs: extras.roofs, collider, groundAO },
         layerFixes(this.sharedFixes, this.fixes),
       );
-      if (this.orbitHost && (await progress(0.87))) return;
+      if (await progress(0.5)) return;
       // Trees where the canopy map sees them, off the paved chowk and out of the shops.
       const ponds = data.areas.filter((a) => a.kind === 'water').flatMap((a) => a.polys.map((p) => p[0]!)); // prettier-ignore
       const dry = (t: TreeSpot) => !ponds.some((ring) => pointInPolygon(ring, t.x, t.z));
@@ -1841,7 +1849,7 @@ export class World {
       const boards = new Nameboards();
       const grounds = buildGrounds(real.grounds, index, collider, boards);
       this.scene.add(grounds.group);
-      if (this.orbitHost && (await progress(0.88))) return;
+      if (await progress(0.52)) return;
       const inTraffic = Traffic.lanes(data.roads);
       this.streetside = new Streetside({
         lanes: outer,
@@ -1853,7 +1861,7 @@ export class World {
       });
       this.extraLamps.push(...this.streetside.lamps);
       this.scene.add(this.streetside.group);
-      if (this.orbitHost && (await progress(0.89))) return;
+      if (await progress(0.54)) return;
       const names = real.places.filter((p) => coreDistance(p.x, p.z) > 0.8);
       hangNames(boards, names, this.houses.plans.values());
       this.scene.add(boards.build());
@@ -1870,7 +1878,7 @@ export class World {
       ];
       for (const o of country) this.landscape.add(o);
       this.scene.add(...country, this.houses.group, this.trees.group);
-      if (this.orbitHost && (await progress(0.9))) return;
+      if (await progress(0.56)) return;
       // The forest, Dharan, Bhedetar and the ranges behind them.
       const [region, ground, strip] = (await northRequest) ?? [];
       if (region && ground && strip) {
@@ -1887,7 +1895,7 @@ export class World {
         this.landscape.add(this.fringe.group);
         this.scene.add(this.fringe.group);
       }
-      if (this.orbitHost && (await progress(0.91))) return;
+      if (await progress(0.58)) return;
       const slabs = compounds(result.data.buildings);
       const mapped = result.data.buildings.filter((b) => !slabs.has(b.id));
       this.makeGrowth = () => new Growth(mapped, extras);
@@ -1897,10 +1905,10 @@ export class World {
       const middle = new THREE.Vector3(0, 2, 0);
       const soon = () => ({ until: performance.now() + 60 });
       this.houses.update(middle, false, Infinity, 90, soon());
-      if (this.orbitHost && (await progress(0.915))) return;
+      if (await progress(0.59)) return;
       this.streetside.update(middle, 420, soon());
       this.prepare();
-      if (await progress(0.92)) return;
+      if (await progress(0.6, 'life')) return;
       this.disposeObject(this.placeholder);
       // Street clutter and life round the chowk (instanced; see streetLife.ts).
       const chowk = data.landmarks.find((lm) => lm.monument === 'itahari_chowk');
@@ -1932,7 +1940,7 @@ export class World {
       const standing: Parked[] = [...life.vehicles, ...this.streetside.parked, ...grounds.vehicles];
       this.scene.traverse((o) => standing.push(...((o.userData.vehicles ?? []) as Parked[])));
       this.parked = new ParkedVehicles(standing);
-      if (this.orbitHost && (await progress(0.93))) return;
+      if (await progress(0.64, 'life')) return;
       const props = await propsRequest;
       if (props) {
         const paving: THREE.Mesh[] = [];
@@ -1965,7 +1973,7 @@ export class World {
       this.scene.add(this.parked.group);
       if (pond) this.bike.parked.addRing([...pond], 0, 3);
       this.scene.add(this.bike.group);
-      if (this.orbitHost && (await progress(0.94))) return;
+      if (await progress(0.68, 'life')) return;
       // Everybody on foot: from the surveyed streets, the pavements, the lanes and the shops.
       const spots = [...life.people, ...grounds.people];
       this.scene.traverse((o) => {
@@ -2019,7 +2027,7 @@ export class World {
       }
       const places = [...data.landmarks, ...(this.north?.places ?? [])];
       this.landmarks = new Map(places.map((lm) => [lm.id, lm]));
-      if (this.orbitHost && (await progress(0.95))) return;
+      if (await progress(0.71, 'life')) return;
       this.prepareNight();
       this.bounce?.setTown(data.buildings, (id) => this.houses?.plans.get(id)?.wall);
       this.dress();
@@ -2081,21 +2089,20 @@ export class World {
         }
         this.orbit.update();
       }
-      await this.furnishFirstView((part) => {
-        const p = LOADED * (0.95 + 0.01 * part);
-        this.callbacks.onStatus?.({ state: 'loading', progress: p });
-      });
+      if (await progress(FIRST_VIEW, 'life')) return;
+      await this.furnishFirstView((part) =>
+        report('life', FIRST_VIEW + (LIGHTING - FIRST_VIEW) * part),
+      );
       if (this.abort.signal.aborted) return;
       // Draw once behind the loading screen, so shaders are compiled before it lifts.
-      if (await progress(0.96)) return;
-      await this.warmUp((part) => {
-        const p = LOADED + (0.99 - LOADED) * part;
-        this.callbacks.onStatus?.({ state: 'loading', progress: p });
-      });
+      if (await progress(LIGHTING, 'light')) return;
+      await this.warmUp((part) => report('light', LIGHTING + (0.99 - LIGHTING) * part));
       if (this.abort.signal.aborted) return;
       this.ready = true;
-      this.frame(performance.now());
-      if (await progress(1)) return;
+      // A fast refresh may otherwise skip this draw and uncover an empty canvas.
+      this.frame(performance.now(), true);
+      await breathe();
+      if (this.abort.signal.aborted) return;
       this.watch.reset();
       this.callbacks.onStatus?.({
         state: 'ready',
@@ -2249,8 +2256,8 @@ export class World {
       : this.camera.position;
   }
 
-  private frame(time: number) {
-    if (this.quality !== 'high' && !this.pace.due(time)) return;
+  private frame(time: number, first = false) {
+    if (!first && this.quality !== 'high' && !this.pace.due(time)) return;
     this.timer.update(time);
     if (this.awaitingOrbit) return;
     const frameSeconds = this.timer.getDelta();

@@ -1,7 +1,12 @@
 {
   "app.title": "Itahari, Alive",
   "app.city": "Itahari",
+  "app.region": "Koshi, Nepal",
   "status.loading": "Loading the city",
+  "status.streets": "Building the streets",
+  "status.life": "Adding street life",
+  "status.light": "Lighting the city",
+  "status.ready": "Ready",
   "status.error": "The city could not be loaded. Check your connection and try again.",
   "status.retry": "Try again",
   "welcome.text": "Watch a day in the city, or find your own way through it.",

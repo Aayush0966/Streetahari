@@ -106,8 +106,10 @@ so. What the visitor chooses in Settings stays. High draws finer than the screen
 details from further away. Phones skip the effects. Settings also names what draws the city: many
 laptops have a strong graphics card but give the browser the weak one.
 
-While the city loads, a picture of it is shown, taken in the city itself (`client/public/loading/`).
-It lifts when everything round the first view stands, and the motorbike too, so nothing appears later.
+The loading screen looks north across Itahari Chowk at dusk. Its picture comes from the city
+itself (`client/public/loading/city.webp`). The page shows it while the app starts, then reports
+progress as the streets, people and lighting come together. The picture fades after the first
+frame is drawn. Distant blocks still load as you move.
 
 A release keeps its files on the visitor's disk (`client/sw.template.js`), so the second visit
 downloads nothing and also opens without a connection. Every file carries a hash of its contents,

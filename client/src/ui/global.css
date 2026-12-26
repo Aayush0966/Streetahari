@@ -1525,75 +1525,170 @@ kbd {
   justify-content: flex-end;
 }
 
-/* Loading: a picture of the city, its name, and a thin line that fills up */
+/* One shot of the chowk, with the caption clear of the road and the skyline. */
 .splash {
   position: fixed;
   inset: 0;
   z-index: 10;
   overflow: hidden;
-  background: var(--night);
-  transition:
-    opacity 0.9s ease 0.1s,
-    visibility 0s 1s;
+  background: linear-gradient(165deg, #364865, #be7660 41%, var(--night) 76%);
+  transition: opacity 0.8s ease 0.1s;
 }
 
 .splash[data-done='true'] {
   opacity: 0;
-  visibility: hidden;
+  pointer-events: none;
 }
 
-.splash img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  animation: splash-near 30s ease-out forwards;
+.splash::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  animation: splash-near 24s ease-out forwards;
 }
 
 @keyframes splash-near {
   to {
-    scale: 1.07;
+    scale: 1.055;
   }
 }
 
 .splash-words {
+  --gutter: clamp(24px, 5.5vw, 110px);
   position: absolute;
   inset: auto 0 0;
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  padding: 30vh 24px max(9vh, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgb(8 17 30 / 0.58), transparent);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 24vh max(var(--gutter), var(--safe-r)) max(7vh, var(--safe-b))
+    max(var(--gutter), var(--safe-l));
+  background: linear-gradient(transparent, rgb(7 16 30 / 0.75) 77%, rgb(7 16 30 / 0.94));
+  transition: opacity 0.25s;
+}
+
+.splash[data-done='true'] .splash-words {
+  opacity: 0;
+}
+
+.splash-region {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.splash-region:lang(en) {
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+
+.splash-region:lang(ne) {
+  font-size: 1rem;
+}
+
+.splash-region svg {
+  fill: none;
+  stroke: #ffca7c;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
 .splash-name {
-  font-family: var(--font-title);
-  font-size: clamp(3rem, 7vw, 5.4rem);
-  font-weight: 600;
-  line-height: 1.1;
-  text-shadow: 0 2px 30px rgb(8 17 30 / 0.5);
+  margin-top: 0.26em;
+  font: 500 clamp(3.25rem, 5.2vw, 5rem) / 1 var(--font-title);
 }
 
 .splash-text {
   display: grid;
-  justify-items: center;
-  gap: 16px;
-  text-align: center;
+  justify-items: end;
+  gap: 14px;
+  max-width: 27rem;
+  text-align: right;
+}
+
+.splash-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  width: clamp(220px, 21vw, 320px);
+  gap: 10px;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+}
+
+.splash-number {
+  font-variant-numeric: tabular-nums;
+  color: #ffca7c;
 }
 
 .splash-bar {
-  overflow: hidden;
-  width: min(280px, 60vw);
-  height: 3px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.28);
+  grid-column: 1 / -1;
+  height: 2px;
+  background: rgb(255 255 255 / 0.26);
 }
 
 .splash-bar span {
   display: block;
+  position: relative;
   height: 100%;
-  background: #fff;
-  transform-origin: left;
-  transition: scale 0.5s ease-out;
+  background: linear-gradient(to right, #ed9d51, #ffda9c);
+  transition: width 0.42s ease-out;
+}
+
+.splash-bar span::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff2d8;
+  box-shadow: 0 0 10px 2px #ffb45c;
+  animation: lamp-glow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes lamp-glow {
+  to {
+    opacity: 0.6;
+    scale: 0.75;
+  }
+}
+
+@media (max-width: 620px) {
+  .splash-words {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .splash-region {
+    justify-content: center;
+  }
+
+  .splash-text {
+    text-align: center;
+    justify-items: center;
+  }
+
+  .splash-progress {
+    width: min(72vw, 280px);
+    margin-bottom: 0;
+  }
+}
+
+@media (max-height: 460px) {
+  .splash-words {
+    gap: 12px;
+    padding-bottom: var(--safe-b);
+  }
+
+  .splash-name {
+    font-size: 2.5rem;
+  }
 }
 
 .fps {
@@ -1964,7 +2059,9 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }
